@@ -121,6 +121,10 @@ public class Battle
                 Console.Write("  6) " + EnemyPlayer.Creatures[2].Name + "\n");
                 creature.SetTargetZone(int.Parse(Console.ReadLine()!));
                 break;
+
+            case TargetType.RandomAlly:
+            case TargetType.RandomEnemy:
+                SetRandomTarget(creature);
         }
     }
     
@@ -130,10 +134,12 @@ public class Battle
         {
             case TargetType.SingleAlly:
             case TargetType.SingleEnemy:
+            case TargetType.RandomEnemy:
                 creature.SetTargetZone(Random.Shared.Next(1, 4));
                 break;
             
             case TargetType.SingleOtherAlly:
+            case TargetType.RandomAlly:
                 int randomNumber;
                 int actorZone = EnemyPlayer.Creatures.IndexOf(creature) + 1;
 
@@ -221,10 +227,12 @@ public class Battle
                     
                 case TargetType.SingleAlly:
                 case TargetType.SingleOtherAlly:
+                case TargetType.RandomAlly:
                     ApplyAction(action, creature, allies[creature.TargetZone-1]);
                     break;
                     
                 case TargetType.SingleEnemy:
+                case TargetType.RandomEnemy:
                     ApplyAction(action, creature, enemies[creature.TargetZone-1]);
                     break;
                     
@@ -273,11 +281,14 @@ public class Battle
 
     public void ApplyAction (Action action, BattleCreature actor, BattleCreature target)
     {
+        if (target.IsDead || actor.IsDead)
+            return;
+
+        if (!ConditionsPassed(action, target))
+            return;
+
         for (int hit = 0; hit < action.HitCount; hit++)
-        {
-            if (target.IsDead || actor.IsDead)
-                return;
-            
+        {   
             switch (action.Effect)
             {
                 case EffectType.Damage:
@@ -313,6 +324,16 @@ public class Battle
                     break;
             }
         }
+    }
+
+    public bool ConditionsPassed(Action action, BattleCreature target)
+    {
+        ElementType element = action.CondElement;
+
+        if(element == ElementType.None || element == target.Element)
+            return true;
+
+        return false;
     }
     
     public int GetCritMultiplier(Action action)

@@ -7,16 +7,17 @@ public class ActionDefinition
     public TargetType           Target              { get; init; } = TargetType.None;
     public ElementType          Element             { get; init; } = ElementType.Neutral;
     public ValueRange           Amount              { get; init; } = new ValueRange();
-    public int                  HitCount            { get; init; } = 1;
+    public ValueRange           HitCount            { get; init; } = new ValueRange(1, 1);
     public StatType             Stat                { get; init; } = StatType.None;
     public StatModifierType     Modifier            { get; init; } = StatModifierType.None;
     public StatusType           Status              { get; init; } = StatusType.None;
-    public ValueRange           StatusStacks        { get; init; } = new ValueRange();
+    public ValueRange           StatusStacks        { get; init; } = new ValueRange(1, 1);
     public ValueRange           StatusChance        { get; init; } = new ValueRange(100, 100);
     public StatusType           CureStatus          { get; init; } = StatusType.None;
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
+    public ElementType          CondElement         { get; init; } = ElementType.None;
 //______________________________________________________________________________________________________
 
 
@@ -31,7 +32,7 @@ public class ActionDefinition
             Target          =       this.Target,
             Element         =       this.Element,
             Amount          =       this.Amount.Roll(),
-            HitCount        =       this.HitCount,
+            HitCount        =       this.HitCount.Roll(),
             Stat            =       this.Stat,
             Modifier        =       this.Modifier,
             Status          =       this.Status,

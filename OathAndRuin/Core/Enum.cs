@@ -15,6 +15,8 @@ public enum TargetType
     SingleOtherAlly,
     SingleEnemy,
     Anyone,
+    RandomAlly,
+    RandomEnemy,
     AllAllies,
     AllOtherAllies,
     AllEnemies,
@@ -57,5 +59,6 @@ public enum ElementType
     Ice,
     Earth,
     Forest,
-    Electric
+    Electric,
+    None
 }

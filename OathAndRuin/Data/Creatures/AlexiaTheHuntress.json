@@ -9,28 +9,43 @@
 
   "MoveAPossibilities": [
     {
-      "Name": "Poison Arrow",
+      "Name": "Poisoned Arrow Barrage",
       "Target": "SingleEnemy",
       "Actions": [
         {
           "Effect": "Damage",
           "Target": "SingleEnemy",
           "Element": "Forest",
+          "HitCount": { "Min": 3, "Max": 4 },
           "Status": "Poison",
-          "StatusStacks": { "Min": 5, "Max": 10 },
-          "Amount": { "Min": 100, "Max": 130 }
+          "StatusStacks": { "Min": 3, "Max": 6 },
+          "Amount": { "Min": 40, "Max": 60 }
         }
       ]
     },
     {
-      "Name": "Earthquake",
-      "Target": "AllEnemies",
+      "Name": "Piercing Arrow",
+      "Target": "SingleEnemy",
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "AllEnemies",
-          "Element": "Earth",
-          "Amount": { "Min": 30, "Max": 50 }
+          "Target": "SingleEnemy",
+          "IsPiercing": true,
+          "CritChance": {"Min": 15, "Max": 30},
+          "Amount": { "Min": 100, "Max": 120 }
+        }
+      ]
+    },
+    {
+      "Name": "Flaming Arrow",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "Status": "Burn",
+          "StatusChance": {"Min": 15, "Max": 30 },
+          "Amount": { "Min": 100, "Max": 120 }
         }
       ]
     }
@@ -38,45 +53,39 @@
 
   "MoveBPossibilities": [
     {
-      "Name": "Ancient Harden",
-      "Target": "Self",
+      "Name": "Poisoned Dagger",
+      "Target": "SingleEnemy",
       "Actions": [
         {
-          "Effect": "Heal",
-          "Target": "Self",
-          "Amount": { "Min": 800, "Max": 1500 }
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "CritChance": { "Min": 50, "Max": 75},
+          "Status": "Poison",
+          "StatusStacks": { "Min": 5, "Max": 10 },
+          "Amount": { "Min": 65, "Max": 85 }
         },
         {
-          "Effect": "StatChange",
-          "Target": "Self",
-          "Amount": { "Min": 200, "Max": 400 },
-          "Stat": "Armor",
-          "Modifier": "Flat"
+          "Effect": "ApplyStatus",
+          "Target": "SingleEnemy",
+          "Status": "Bleed",
+          "StatusChance": { "Min": 25, "Max": 50 }
         }
       ]
     },
     {
-      "Name": "Reckless Sharpen",
-      "Target": "Self",
+      "Name": "Healing Forest Floor",
+      "Target": "AllAllies",
       "Actions": [
         {
-          "Effect": "Damage",
-          "Target": "Self",
-          "Amount": { "Min": 15, "Max": 30 }
+          "Effect": "Heal",
+          "Target": "AllAllies",
+          "Amount": { "Min": 700, "Max": 1000 }
         },
         {
-          "Effect": "StatChange",
-          "Target": "Self",
-          "Amount": { "Min": 500, "Max": 800 },
-          "Stat": "Attack",
-          "Modifier": "Flat"
-        },
-        {
-          "Effect": "StatChange",
-          "Target": "Self",
-          "Amount": { "Min": 20, "Max": 40 },
-          "Stat": "Speed",
-          "Modifier": "Flat"
+          "Effect": "Heal",
+          "Target": "AllAllies",
+          "CondElement": "Forest",
+          "Amount": { "Min": 500, "Max": 750 }
         }
       ]
     }

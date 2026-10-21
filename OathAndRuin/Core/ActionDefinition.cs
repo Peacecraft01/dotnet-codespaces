@@ -12,7 +12,7 @@ public class ActionDefinition
     public StatModifierType     Modifier            { get; init; } = StatModifierType.None;
     public StatusType           Status              { get; init; } = StatusType.None;
     public ValueRange           StatusStacks        { get; init; } = new ValueRange();
-    public ValueRange           StatusChance        { get; init; } = new ValueRange();
+    public ValueRange           StatusChance        { get; init; } = new ValueRange(100, 100);
     public StatusType           CureStatus          { get; init; } = StatusType.None;
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;

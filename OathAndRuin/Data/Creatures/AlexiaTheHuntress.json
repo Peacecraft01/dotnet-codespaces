@@ -1,0 +1,84 @@
+{
+  "Name": "Alexia the Huntress",
+  "HealthRange": { "Min": 6000, "Max": 8000 },
+  "AttackRange": { "Min": 2000, "Max": 3500 },
+  "SpeedRange": { "Min": 220, "Max": 280 },
+  "ArmorRange": { "Min": 0, "Max": 0 },
+  "Element": "Forest",
+  "Prize": 3000,
+
+  "MoveAPossibilities": [
+    {
+      "Name": "Poison Arrow",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "Element": "Forest",
+          "Status": "Poison",
+          "StatusStacks": { "Min": 5, "Max": 10 },
+          "Amount": { "Min": 100, "Max": 130 }
+        }
+      ]
+    },
+    {
+      "Name": "Earthquake",
+      "Target": "AllEnemies",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "AllEnemies",
+          "Element": "Earth",
+          "Amount": { "Min": 30, "Max": 50 }
+        }
+      ]
+    }
+  ],
+
+  "MoveBPossibilities": [
+    {
+      "Name": "Ancient Harden",
+      "Target": "Self",
+      "Actions": [
+        {
+          "Effect": "Heal",
+          "Target": "Self",
+          "Amount": { "Min": 800, "Max": 1500 }
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "Self",
+          "Amount": { "Min": 200, "Max": 400 },
+          "Stat": "Armor",
+          "Modifier": "Flat"
+        }
+      ]
+    },
+    {
+      "Name": "Reckless Sharpen",
+      "Target": "Self",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "Self",
+          "Amount": { "Min": 15, "Max": 30 }
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "Self",
+          "Amount": { "Min": 500, "Max": 800 },
+          "Stat": "Attack",
+          "Modifier": "Flat"
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "Self",
+          "Amount": { "Min": 20, "Max": 40 },
+          "Stat": "Speed",
+          "Modifier": "Flat"
+        }
+      ]
+    }
+  ]
+}

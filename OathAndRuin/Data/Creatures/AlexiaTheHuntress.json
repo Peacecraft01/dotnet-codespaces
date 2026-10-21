@@ -68,6 +68,7 @@
           "Effect": "ApplyStatus",
           "Target": "SingleEnemy",
           "Status": "Bleed",
+          "StatusStacks": { "Min": 3, "Max": 6 },
           "StatusChance": { "Min": 25, "Max": 50 }
         }
       ]

@@ -1,0 +1,47 @@
+public class ActionDefinition
+{
+//******************************************************************************************************
+// PROPERTIES
+//******************************************************************************************************
+    public EffectType           Effect              { get; init; } = EffectType.None;
+    public TargetType           Target              { get; init; } = TargetType.None;
+    public ElementType          Element             { get; init; } = ElementType.Neutral;
+    public ValueRange           Amount              { get; init; } = new ValueRange();
+    public int                  HitCount            { get; init; } = 1;
+    public StatType             Stat                { get; init; } = StatType.None;
+    public StatModifierType     Modifier            { get; init; } = StatModifierType.None;
+    public StatusType           Status              { get; init; } = StatusType.None;
+    public ValueRange           StatusStacks        { get; init; } = new ValueRange();
+    public ValueRange           StatusChance        { get; init; } = new ValueRange();
+    public StatusType           CureStatus          { get; init; } = StatusType.None;
+    public ValueRange           CritChance          { get; init; } = new ValueRange();
+    public int                  CritMultiplier      { get; init; } = 150;
+    public bool                 IsPiercing          { get; init; } = false;
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// GENERAL FUNCTIONS
+//******************************************************************************************************
+    public Action GenerateAction()
+    {
+        return new Action()
+        {
+            Effect          =       this.Effect,
+            Target          =       this.Target,
+            Element         =       this.Element,
+            Amount          =       this.Amount.Roll(),
+            HitCount        =       this.HitCount,
+            Stat            =       this.Stat,
+            Modifier        =       this.Modifier,
+            Status          =       this.Status,
+            StatusStacks    =       this.StatusStacks.Roll(),
+            StatusChance    =       this.StatusChance.Roll(),
+            CureStatus      =       this.CureStatus,
+            CritChance      =       this.CritChance.Roll(),
+            CritMultiplier  =       this.CritMultiplier,
+            IsPiercing      =       this.IsPiercing
+        };
+    }
+//______________________________________________________________________________________________________
+}

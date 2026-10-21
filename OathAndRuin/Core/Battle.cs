@@ -1,0 +1,457 @@
+public class Battle
+{
+//******************************************************************************************************
+// PROPERTIES
+//******************************************************************************************************
+    public Player       UserPlayer          { get; private set; } = new Player();
+    public Player       EnemyPlayer         { get; private set; } = new Player();
+    public int          Turn                { get; private set; } = 1;
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// CONSTRUCTORS AND GETTERS/SETTERS
+//******************************************************************************************************
+    public Battle (Player user, Player enemy)
+    {
+        UserPlayer = user;
+        EnemyPlayer = enemy;
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// TURN ORDER OF OPERATIONS
+//******************************************************************************************************
+    public void ExecuteTurn()
+    {
+        //START TURN
+        Console.Write(PrintGameState());
+        //---Draw Phase (TODO)
+        //---Creature Set Phase (TODO)
+        ExecuteMoveSelectionPhase();//---Move Selection Phase
+        ExecuteBattlePhase();
+        ExecuteStatusEffects();
+        //---Apply Statuses Phase (TODO)
+        //END TURN
+    }
+//______________________________________________________________________________________________________
+    
+    
+    
+//******************************************************************************************************
+// MOVE/TARGET SELECTIONS
+//******************************************************************************************************
+    public void ExecuteMoveSelectionPhase()
+    {
+        //GET SELECTED MOVE
+        foreach (BattleCreature creature in UserPlayer.Creatures)
+        {
+            if (creature.IsEmpty || creature.IsDead)
+            {
+                Console.Write("Creature " + creature.Name + " IsEmpty = " + creature.IsEmpty + ", IsDead = " + creature.IsDead + "\n");
+                continue;
+            }
+            
+            Console.Write("Select which move to use for " + creature.Name + "\n");
+            Console.Write("1) " + creature.MoveA + "\n");
+            Console.Write("2) " + creature.MoveB + "\n");
+            Console.Write("3) Skip\n");
+                
+            int moveSelection = int.Parse(Console.ReadLine()!);
+            if (moveSelection == 1)
+                creature.SetActiveMove(creature.MoveA);
+            else if (moveSelection == 2)
+                creature.SetActiveMove(creature.MoveB);
+            else
+                creature.SetActiveMove(new CreatureMove());
+                
+            SetSelectedTarget(creature);
+        }
+        
+        foreach (BattleCreature creature in EnemyPlayer.Creatures)
+        {
+            if (creature.IsEmpty || creature.IsDead) 
+                continue;
+            
+            if (Random.Shared.Next(2) == 0)
+                creature.SetActiveMove(creature.MoveA);
+            else
+                creature.SetActiveMove(creature.MoveB);
+                
+            SetRandomTarget(creature);
+        }
+    }
+    
+    public void SetSelectedTarget(BattleCreature creature)
+    {
+        switch (creature.ActiveMove.Target)
+        {
+            case TargetType.SingleAlly:
+                Console.Write("Select target ally:\n");
+                Console.Write("  1) " + UserPlayer.Creatures[0].Name + "\n");
+                Console.Write("  2) " + UserPlayer.Creatures[1].Name + "\n");
+                Console.Write("  3) " + UserPlayer.Creatures[2].Name + "\n");
+                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
+                break;
+            
+            case TargetType.SingleOtherAlly:
+                Console.Write("Select target ally (not itself):\n");
+                Console.Write("  1) " + UserPlayer.Creatures[0].Name + "\n");
+                Console.Write("  2) " + UserPlayer.Creatures[1].Name + "\n");
+                Console.Write("  3) " + UserPlayer.Creatures[2].Name + "\n");
+                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
+                break;
+            
+            case TargetType.SingleEnemy:
+                Console.Write("Select target enemy:\n");
+                Console.Write("  1) " + EnemyPlayer.Creatures[0].Name + "\n");
+                Console.Write("  2) " + EnemyPlayer.Creatures[1].Name + "\n");
+                Console.Write("  3) " + EnemyPlayer.Creatures[2].Name + "\n");
+                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
+                break;
+            
+            case TargetType.Anyone:
+                Console.Write("Select target:\n");
+                Console.Write("  1) " + UserPlayer.Creatures[0].Name + "\n");
+                Console.Write("  2) " + UserPlayer.Creatures[1].Name + "\n");
+                Console.Write("  3) " + UserPlayer.Creatures[2].Name + "\n");
+                Console.Write("  4) " + EnemyPlayer.Creatures[0].Name + "\n");
+                Console.Write("  5) " + EnemyPlayer.Creatures[1].Name + "\n");
+                Console.Write("  6) " + EnemyPlayer.Creatures[2].Name + "\n");
+                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
+                break;
+        }
+    }
+    
+    public void SetRandomTarget(BattleCreature creature)
+    {
+        switch (creature.ActiveMove.Target)
+        {
+            case TargetType.SingleAlly:
+            case TargetType.SingleEnemy:
+                creature.SetTargetZone(Random.Shared.Next(1, 4));
+                break;
+            
+            case TargetType.SingleOtherAlly:
+                int randomNumber;
+                int actorZone = EnemyPlayer.Creatures.IndexOf(creature) + 1;
+
+                do
+                {
+                    randomNumber = Random.Shared.Next(1, 4);
+                }
+                while (randomNumber == actorZone);
+
+                creature.SetTargetZone(randomNumber);
+                break;
+            
+            case TargetType.Anyone:
+                creature.SetTargetZone(Random.Shared.Next(1, 7));
+                break;
+        }
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// BATTLE PHASE FUNCTIONS
+//******************************************************************************************************
+    public void ExecuteBattlePhase()
+    {
+        while (true)
+        {
+            BattleCreature nextCreature = GetNextFastestCreature();
+            if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
+            ExecuteNextMove(nextCreature);
+        }
+    }
+    
+    public BattleCreature GetNextFastestCreature()
+    {
+        BattleCreature fastest = new BattleCreature();
+        int tiedCount = 0;
+        
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        {
+            if (creature.ActiveMove.NoMove || creature.IsDead || creature.IsEmpty)
+                continue;
+            else if (fastest.IsEmpty)
+            {
+                fastest = creature;
+                tiedCount = 1;
+            }
+            else if (creature.GetEffectiveSpeed() > fastest.GetEffectiveSpeed())
+            {
+                fastest = creature;
+                tiedCount = 1;
+            }
+            else if (creature.GetEffectiveSpeed() == fastest.GetEffectiveSpeed())
+            {
+                tiedCount++;
+
+                if (Random.Shared.Next(tiedCount) == 0)
+                    fastest = creature;
+            }
+        }
+        return fastest;
+    }
+    
+    public void ExecuteNextMove(BattleCreature creature)
+    {
+        Console.Write(creature.Name + " uses " + creature.ActiveMove.Name + "\n");
+        
+        bool isUserCreature = UserPlayer.Creatures.Contains(creature);
+
+        List<BattleCreature> allies = isUserCreature
+            ? UserPlayer.Creatures
+            : EnemyPlayer.Creatures;
+
+        List<BattleCreature> enemies = isUserCreature
+            ? EnemyPlayer.Creatures
+            : UserPlayer.Creatures;
+            
+        foreach (Action action in creature.ActiveMove.Actions)
+        {
+            switch (action.Target)
+            {
+                case TargetType.Self:
+                    ApplyAction(action, creature, creature);
+                    break;
+                    
+                case TargetType.SingleAlly:
+                case TargetType.SingleOtherAlly:
+                    ApplyAction(action, creature, allies[creature.TargetZone-1]);
+                    break;
+                    
+                case TargetType.SingleEnemy:
+                    ApplyAction(action, creature, enemies[creature.TargetZone-1]);
+                    break;
+                    
+                case TargetType.Anyone:
+                    if (creature.TargetZone < 4)
+                        ApplyAction(action, creature, allies[creature.TargetZone-1]);
+                    else
+                        ApplyAction(action, creature, enemies[creature.TargetZone-4]);
+                    break;
+                    
+                case TargetType.AllAllies:
+                    foreach (BattleCreature curCreature in allies)
+                        ApplyAction(action, creature, curCreature);
+                    break;
+                
+                case TargetType.AllOtherAllies:
+                    foreach (BattleCreature curCreature in allies)
+                    {
+                        if (curCreature != creature)
+                            ApplyAction(action, creature, curCreature);
+                    }
+                    break;
+                    
+                case TargetType.AllEnemies:
+                    foreach (BattleCreature curCreature in enemies)
+                        ApplyAction(action, creature, curCreature);
+                    break;
+                    
+                case TargetType.AllOthers:
+                    foreach (BattleCreature curCreature in allies.Concat(enemies))
+                    {
+                        if (curCreature != creature)
+                            ApplyAction(action, creature, curCreature);
+                    }
+                    break;
+                    
+                case TargetType.All:
+                    foreach (BattleCreature curCreature in allies.Concat(enemies))
+                        ApplyAction(action, creature, curCreature);
+                    break;
+            }
+        }
+        CheckForDeaths();
+        creature.ClearActiveMove();
+    }
+
+    public void ApplyAction (Action action, BattleCreature actor, BattleCreature target)
+    {
+        for (int hit = 0; hit < action.HitCount; hit++)
+        {
+            if (target.IsDead || actor.IsDead)
+                return;
+            
+            switch (action.Effect)
+            {
+                case EffectType.Damage:
+                    int damage = (int)(
+                        (long)actor.GetEffectiveAttack() * action.Amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
+                        / 1_000_000);
+                    
+                    //account for target's armor if not self damage and damage isn't piercing
+                    if (actor != target && !action.IsPiercing)
+                        damage -= target.Armor;
+                        
+                    target.ApplyDamage(damage);
+                
+                    if (RollStatusChance(action.StatusChance))
+                        target.ApplyStatus(action.Status, action.StatusStacks);
+                    break;
+                
+                case EffectType.StatChange:
+                    target.ApplyStatChange(action.Stat, action.Amount, action.Modifier);
+                    break;
+                
+                case EffectType.Heal:
+                    target.ApplyHeal(action.Amount);
+                    break;
+                
+                case EffectType.ApplyStatus:
+                    if (RollStatusChance(action.StatusChance))
+                        target.ApplyStatus(action.Status, action.StatusStacks);
+                    break;
+                    
+                case EffectType.CureStatus:
+                    target.CureStatus(action.CureStatus);
+                    break;
+            }
+        }
+    }
+    
+    public int GetCritMultiplier(Action action)
+    {
+        if (RollCritChance(action.CritChance))
+        {
+            Console.Write("  CRIT!\n");
+            return action.CritMultiplier;
+        }
+        else
+            return 100;
+    }
+    
+    public int GetElementalModifier(Action action, BattleCreature target)
+    {
+        bool superEffective = action.Element switch
+        {
+            ElementType.Fire =>
+                target.Element is ElementType.Ice or ElementType.Forest,
+
+            ElementType.Water =>
+                target.Element is ElementType.Fire or ElementType.Earth,
+
+            ElementType.Ice =>
+                target.Element is ElementType.Earth or ElementType.Forest,
+
+            ElementType.Earth =>
+                target.Element is ElementType.Fire or ElementType.Electric,
+
+            ElementType.Forest =>
+                target.Element is ElementType.Water or ElementType.Electric,
+
+            ElementType.Electric =>
+                target.Element is ElementType.Water or ElementType.Ice,
+
+            _ => false
+        };
+
+        if (superEffective)
+        {
+            Console.Write("  Super Effective!\n");
+            return 125;
+        }
+        else
+            return 100;
+    }
+    
+    public bool RollStatusChance(int statusChance)
+    {
+        return Random.Shared.Next(100) < statusChance;
+    }
+    
+    public bool RollCritChance(int critChance)
+    {
+        return Random.Shared.Next(100) < critChance;
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// STATUS EFFECT FUNCTIONS
+//******************************************************************************************************
+    public void ExecuteStatusEffects()
+    {
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        {
+            if (!creature.IsDead && !creature.IsEmpty)
+                creature.ApplyCurrentStatuses();
+        }
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// GENERAL FUNCTIONS
+//******************************************************************************************************
+    public void CheckForDeaths()
+    {
+        for (int i = 0; i < UserPlayer.Creatures.Count; i++)
+        {
+            BattleCreature creature = UserPlayer.Creatures[i];
+
+            if (creature.IsEmpty)
+                continue;
+
+            if (creature.IsDead)
+            {
+                UserPlayer.DealPrizeDamage(creature.Prize);
+                UserPlayer.Creatures[i] = new BattleCreature();
+            }
+        }
+        
+        if (UserPlayer.NoMoreCreatures())
+            UserPlayer.Kill();
+        if (EnemyPlayer.NoMoreCreatures())
+            EnemyPlayer.Kill();
+    }
+    
+    public bool WeHaveAWinner()
+    {
+        return (EnemyPlayer.IsDead || UserPlayer.IsDead);
+    }
+    
+    public void AnnounceTheWinner()
+    {
+        Console.Write("\n");
+        if (EnemyPlayer.IsDead && UserPlayer.IsDead)
+        {
+            Console.Write("THE GAME ENDED IN A DRAW!!!\n");
+        }
+        else if (EnemyPlayer.IsDead)
+        {
+            Console.Write(UserPlayer.Name + " WON!!!\n");
+        }
+        else
+        {
+            Console.Write(UserPlayer.Name + " LOST :(\n");
+        }
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// PRINTING FUNCTIONS
+//******************************************************************************************************
+    public string PrintGameState()
+    {
+        return
+            "\n" +
+            "===== TURN " + Turn + " ============================================================\n" +
+            EnemyPlayer.Name + ": HP(" + EnemyPlayer.Health + ")" + "\n" +
+            "  Creature 1: " + EnemyPlayer.Creatures[0].ToShortString() + "\n" +
+            "  Creature 2: " + EnemyPlayer.Creatures[1].ToShortString() + "\n" +
+            "  Creature 3: " + EnemyPlayer.Creatures[2].ToShortString() + "\n" +
+            "\n" +
+            UserPlayer.Name + ": HP(" + UserPlayer.Health + ")" + "\n" +
+            "  Creature 1: " + UserPlayer.Creatures[0].ToShortString() + "\n" +
+            "  Creature 2: " + UserPlayer.Creatures[1].ToShortString() + "\n" +
+            "  Creature 3: " + UserPlayer.Creatures[2].ToShortString() + "\n" +
+            "===========================================================================\n\n";
+    }
+}

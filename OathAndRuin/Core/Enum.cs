@@ -1,0 +1,61 @@
+public enum EffectType
+{
+    Damage,
+    StatChange,
+    Heal,
+    ApplyStatus,
+    CureStatus,
+    None
+}
+
+public enum TargetType
+{
+    Self,
+    SingleAlly,
+    SingleOtherAlly,
+    SingleEnemy,
+    Anyone,
+    AllAllies,
+    AllOtherAllies,
+    AllEnemies,
+    AllOthers,
+    All,
+    None
+}
+
+public enum StatType
+{
+    MaxHealth,
+    Attack,
+    Speed,
+    Armor,
+    None
+}
+
+public enum StatModifierType
+{
+    Percentage,
+    Flat,
+    None
+}
+
+public enum StatusType
+{
+    Burn,
+    Poison,
+    Paralyze,
+    Bleed,
+    Frostbite,
+    None
+}
+
+public enum ElementType
+{
+    Neutral,
+    Fire,
+    Water,
+    Ice,
+    Earth,
+    Forest,
+    Electric
+}

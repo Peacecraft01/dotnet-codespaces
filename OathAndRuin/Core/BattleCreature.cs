@@ -1,0 +1,310 @@
+public class BattleCreature
+{
+//******************************************************************************************************
+// PROPERTIES
+//******************************************************************************************************
+    public string           Name                { get; private set; } = "Empty";
+    public int              BaseMaxHealth       { get; private set; } = 0;
+    public int              BaseAttack          { get; private set; } = 0;
+    public int              BaseSpeed           { get; private set; } = 0;
+    public int              BaseArmor           { get; private set; } = 0;
+    public int              Health              { get; private set; } = 0;
+    public int              MaxHealth           { get; private set; } = 0;
+    public int              Attack              { get; private set; } = 0;
+    public int              Speed               { get; private set; } = 0;
+    public int              Armor               { get; private set; } = 0;
+    public ElementType      Element             { get; private set; } = ElementType.Neutral;
+    public int              Prize               { get; private set; } = 0;
+    public CreatureMove     MoveA               { get; private set; } = new CreatureMove();
+    public CreatureMove     MoveB               { get; private set; } = new CreatureMove();
+    public List<Status>     Statuses            { get; private set; } = new List<Status>();
+    public bool             IsDead              { get; private set; } = false;
+    public bool             IsEmpty             { get; private set; } = false;
+    public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
+    public int              TargetZone          { get; private set; } = 0;
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// CONSTRUCTORS AND GETTERS/SETTERS
+//******************************************************************************************************
+    public BattleCreature(string name, int health, int attack, int speed, int armor, ElementType element, int prize, CreatureMove moveA, CreatureMove moveB)
+    {
+        Name            = name;
+        BaseMaxHealth   = health;
+        BaseAttack      = attack;
+        BaseSpeed       = speed;
+        BaseArmor       = armor;
+        Prize           = prize;
+        MoveA           = moveA;
+        MoveB           = moveB;
+        
+        Reset();
+    }
+    
+    public BattleCreature()
+    {
+        IsEmpty = true;
+    }
+    
+    public void SetActiveMove (CreatureMove move)
+    {
+        ActiveMove = move;
+    }
+    
+    public void SetTargetZone (int zone)
+    {
+        TargetZone = zone;
+    }
+    
+    public int GetEffectiveSpeed()
+    {
+        int flatModifier = 0;
+        int percentModifier = 0;
+
+        foreach (Status status in Statuses)
+        {
+            if (!status.IsActive())
+                continue;
+
+            int modifier = status.SpeedBuffPerStack * status.Stacks;
+
+            if (status.Modifier == StatModifierType.Percentage)
+                percentModifier += modifier;
+            else
+                flatModifier += modifier;
+        }
+
+        int effectiveSpeed = Speed
+            + (Speed * percentModifier / 100)
+            + flatModifier;
+
+        return Math.Max(0, effectiveSpeed);
+    }
+    
+    public int GetEffectiveAttack()
+    {
+        int flatModifier = 0;
+        int percentModifier = 0;
+
+        foreach (Status status in Statuses)
+        {
+            if (!status.IsActive())
+                continue;
+
+            int modifier = status.AttackBuffPerStack * status.Stacks;
+
+            if (status.Modifier == StatModifierType.Percentage)
+                percentModifier += modifier;
+            else
+                flatModifier += modifier;
+        }
+
+        int effectiveAttack = Attack
+            + (Attack * percentModifier / 100)
+            + flatModifier;
+
+        return Math.Max(0, effectiveAttack);
+    }
+//______________________________________________________________________________________________________
+
+    
+//******************************************************************************************************
+// GENERAL FUNCTIONS
+//******************************************************************************************************
+    public void Reset()
+    {
+        Health = BaseMaxHealth;
+        MaxHealth = BaseMaxHealth;
+        Attack = BaseAttack;
+        Speed = BaseSpeed;
+        Armor = BaseArmor;
+        IsDead = false;
+    }
+    
+    public void ApplyDamage(int damage)
+    {
+        if (damage <= 0) return;
+            
+        Health -= damage;
+        
+        Console.Write("  " + Name + " took " + damage + " damage. Reamining HP: " + Health + "\n");
+        
+        if (Health <= 0)
+        {
+            Health = 0;
+            Kill();
+        }
+    }
+    
+    public void ApplyStatusDamage(int damage, StatusType status)
+    {
+        if (damage <= 0) return;
+        
+        Health -= damage;
+        
+        Console.Write("  " + Name + " took " + damage + status + " damage. Reamining HP: " + Health + "\n");
+        
+        if (Health <= 0)
+        {
+            Health = 0;
+            Kill();
+        }
+    }
+    
+    public void ApplyStatChange(StatType stat, int amount, StatModifierType modifier)
+    {
+        if(modifier == StatModifierType.Percentage)
+            Console.Write("  " + Name + "'s " + stat + " was increased by " + amount + "%\n");
+        else
+            Console.Write("  " + Name + "'s " + stat + " was increased by " + amount + "\n");
+            
+        switch (stat)
+        {
+            case StatType.Attack:
+            {
+                int change = CalculateStatChange(Attack, BaseAttack, amount, modifier);
+                Attack = Math.Max(0, Attack + change); //minimum 0 attack
+                break;
+            }
+
+            case StatType.Speed:
+            {
+                int change = CalculateStatChange(Speed, BaseSpeed, amount, modifier);
+                Speed = Math.Max(0, Speed + change); //minimum 0 speed
+                break;
+            }
+
+            case StatType.MaxHealth:
+            {
+                int change = CalculateStatChange(MaxHealth, BaseMaxHealth, amount, modifier);
+
+                MaxHealth = Math.Max(1, MaxHealth + change); //minimum 1 health
+                Health = Math.Max(1, Health + change);
+                Health = Math.Min(Health, MaxHealth);
+                break;
+            }
+            
+            case StatType.Armor:
+            {
+                int change = CalculateStatChange(Armor, BaseArmor, amount, modifier);
+                Armor = Math.Max(0, Armor + change); //minimum 0 armor
+                break;
+            }
+        }
+    }
+    
+    public void ApplyHeal(int amount)
+    {
+        Health += amount;
+        Health = Math.Min(Health, MaxHealth);
+        
+        Console.Write("  " + Name + " has been healed by " + amount + ", Health = " + Health + "\n");
+    }
+
+    private int CalculateStatChange(int currentStat, int baseStat, int amount, StatModifierType type)
+    {
+        if (type == StatModifierType.Percentage)
+            return (int)(baseStat * (amount / 100f));
+
+        return amount;
+    }
+    
+    public void ApplyStatus(StatusType statusType, int stacks)
+    {
+        Console.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
+        
+        foreach (Status status in Statuses)
+        {
+            if (status.Type == statusType)
+            {
+                status.AddStacks(stacks);
+            }
+        }
+    }
+    
+    public void CureStatus(StatusType statusType)
+    {
+        Console.Write("  Cured " + Name + " of " + statusType + "\n");
+        foreach (Status status in Statuses)
+            if (status.Type == statusType)
+            {
+                status.Cure();
+            }
+    }
+    
+    public void ApplyCurrentStatuses()
+    {
+        foreach (Status status in Statuses)
+        {
+            if (status.IsActive())
+            {
+                ApplyStatusDamage(status.GetDamage(), status.Type);
+                status.DecrementTurn();
+            }
+        }
+    }
+    
+    public void Kill()
+    {
+        Console.Write("  " + Name + " has been killed!\n");
+        IsDead = true;
+        ClearActiveMove();
+    }
+    
+    public void ClearActiveMove()
+    {
+        ActiveMove = new CreatureMove();
+    }
+//______________________________________________________________________________________________________
+
+    
+//******************************************************************************************************
+// PRINTING FUNCTIONS
+//******************************************************************************************************
+    public override string ToString()
+    {
+        return
+        $"=== {Name} ===\n" +
+        $"Health: {Health:N0} / {MaxHealth:N0} (Base Max: {BaseMaxHealth:N0})\n" +
+        $"Attack: {Attack:N0} (Base: {BaseAttack:N0})\n" +
+        $"Speed:  {Speed:N0} (Base: {BaseSpeed:N0})\n" +
+        $"Armor:  {Armor:N0} (Base: {BaseArmor:N0})\n" +
+        $"Element: {Element}\n" +
+        $"\n" +
+        $"--- Move A ---\n" +
+        $"{MoveA}\n" +
+        $"--- Move B ---\n" +
+        $"{MoveB}";
+    }
+    
+    public string ToShortString()
+    {
+        if (IsEmpty)
+            return Name;
+            
+        return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + Attack + ") - Spd(" + Speed + ") - Armor(" + Armor + ")" + GetStatusStrings();
+    }
+    
+    public string GetStatusStrings()
+    {
+        string statusesString = "\nStatuses: ";
+        bool hasStatuses = false;
+        
+        foreach (Status status in Statuses)
+        {
+            if(status.IsActive())
+            {
+                hasStatuses = true;
+                statusesString += status.Type + "(" + status.Stacks + ") ";
+            }
+        }
+        statusesString += "\n";
+        
+        if (hasStatuses)
+            return statusesString;
+        else
+            return "";
+    }
+//______________________________________________________________________________________________________
+}

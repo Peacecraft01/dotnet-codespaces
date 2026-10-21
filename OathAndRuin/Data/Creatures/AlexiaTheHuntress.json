@@ -82,6 +82,11 @@
           "Amount": { "Min": 700, "Max": 1000 }
         },
         {
+          "Effect": "CureStatus",
+          "Target": "AllAllies",
+          "CureStatus": "Bleed"
+        },
+        {
           "Effect": "Heal",
           "Target": "AllAllies",
           "CondElement": "Forest",

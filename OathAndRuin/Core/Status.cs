@@ -3,33 +3,17 @@ public class Status
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string               Name                    { get; private set; } = "Blank";
-    public StatusType           Type                    { get; private set; } = StatusType.None;
+    public string               Name                    { get; init; } = "Blank";
+    public StatusType           Type                    { get; init; } = StatusType.None;
+    public int                  MaxStacks               { get; init; } = 0;
+    public int                  MaxDuration             { get; init; } = 0;
+    public int                  DamagePerStack          { get; init; } = 0;
+    public int                  SpeedBuffPerStack       { get; init; } = 0;
+    public int                  AttackBuffPerStack      { get; init; } = 0;
+    public int                  ArmorBuffPerStack       { get; init; } = 0;
+    public StatModifierType     Modifier                { get; init; } = StatModifierType.Flat;
     public int                  Stacks                  { get; private set; } = 0;
-    public int                  MaxStacks               { get; private set; } = 0;
     public int                  CurrentDuration         { get; private set; } = 0;
-    public int                  MaxDuration             { get; private set; } = 0;
-    public int                  DamagePerStack          { get; private set; } = 0;
-    public int                  SpeedBuffPerStack       { get; private set; } = 0;
-    public int                  AttackBuffPerStack      { get; private set; } = 0;
-    public StatModifierType     Modifier                { get; private set; } = StatModifierType.None;
-//______________________________________________________________________________________________________
-    
-    
-//******************************************************************************************************
-// CONSTRUCTORS AND GETTERS/SETTERS
-//******************************************************************************************************
-    public Status(string name, StatusType type, int maxStacks, int maxDuration, int damagePerStack,
-                  int speedBuffPerStack, int attackBuffPerStack, StatModifierType modifier)
-    {
-        Name = name;
-        Type = type;
-        MaxStacks = maxStacks;
-        MaxDuration = maxDuration;
-        DamagePerStack = damagePerStack;
-        SpeedBuffPerStack = speedBuffPerStack;
-        AttackBuffPerStack = attackBuffPerStack;
-    }
 //______________________________________________________________________________________________________
     
 

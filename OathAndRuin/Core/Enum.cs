@@ -48,6 +48,7 @@ public enum StatusType
     Paralyze,
     Bleed,
     Frostbite,
+    Blocking,
     None
 }
 

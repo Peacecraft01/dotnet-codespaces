@@ -33,6 +33,7 @@ public class Battle
         ExecuteBattlePhase();
         ExecuteStatusEffects();
         //---Apply Statuses Phase (TODO)
+        Turn++;
         //END TURN
     }
 //______________________________________________________________________________________________________
@@ -130,32 +131,71 @@ public class Battle
     
     public void SetRandomTarget(BattleCreature creature)
     {
+        bool isUserCreature = UserPlayer.Creatures.Contains(creature);
+
+        List<BattleCreature> allies = isUserCreature
+            ? UserPlayer.Creatures
+            : EnemyPlayer.Creatures;
+
+        List<BattleCreature> enemies = isUserCreature
+            ? EnemyPlayer.Creatures
+            : UserPlayer.Creatures;
+
+        List<int> validZones = new();
+
         switch (creature.ActiveMove.Target)
         {
             case TargetType.SingleAlly:
+            case TargetType.RandomAlly:
+            case TargetType.SingleOtherAlly:
+                for (int i = 0; i < allies.Count; i++)
+                {
+                    BattleCreature target = allies[i];
+
+                    if (target.IsEmpty || target.IsDead)
+                        continue;
+
+                    if (creature.ActiveMove.Target == TargetType.SingleOtherAlly
+                        && target == creature)
+                        continue;
+
+                    validZones.Add(i + 1);
+                }
+                break;
+
             case TargetType.SingleEnemy:
             case TargetType.RandomEnemy:
-                creature.SetTargetZone(Random.Shared.Next(1, 4));
-                break;
-            
-            case TargetType.SingleOtherAlly:
-            case TargetType.RandomAlly:
-                int randomNumber;
-                int actorZone = EnemyPlayer.Creatures.IndexOf(creature) + 1;
-
-                do
+                for (int i = 0; i < enemies.Count; i++)
                 {
-                    randomNumber = Random.Shared.Next(1, 4);
+                    if (!enemies[i].IsEmpty && !enemies[i].IsDead)
+                        validZones.Add(i + 1);
                 }
-                while (randomNumber == actorZone);
-
-                creature.SetTargetZone(randomNumber);
                 break;
-            
+
             case TargetType.Anyone:
-                creature.SetTargetZone(Random.Shared.Next(1, 7));
+                for (int i = 0; i < allies.Count; i++)
+                {
+                    if (!allies[i].IsEmpty && !allies[i].IsDead)
+                        validZones.Add(i + 1);
+                }
+
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    if (!enemies[i].IsEmpty && !enemies[i].IsDead)
+                        validZones.Add(i + 4);
+                }
                 break;
         }
+
+        if (validZones.Count == 0)
+        {
+            creature.SetTargetZone(0);
+            return;
+        }
+
+        int selectedZone = validZones[Random.Shared.Next(validZones.Count)];
+
+        creature.SetTargetZone(selectedZone);
     }
 //______________________________________________________________________________________________________
 
@@ -177,29 +217,52 @@ public class Battle
     {
         BattleCreature fastest = new BattleCreature();
         int tiedCount = 0;
-        
+
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
         {
+            // Skip creatures that cannot act
             if (creature.ActiveMove.NoMove || creature.IsDead || creature.IsEmpty)
                 continue;
-            else if (fastest.IsEmpty)
-            {
-                fastest = creature;
-                tiedCount = 1;
-            }
-            else if (creature.GetEffectiveSpeed() > fastest.GetEffectiveSpeed())
-            {
-                fastest = creature;
-                tiedCount = 1;
-            }
-            else if (creature.GetEffectiveSpeed() == fastest.GetEffectiveSpeed())
-            {
-                tiedCount++;
 
-                if (Random.Shared.Next(tiedCount) == 0)
+            // First eligible creature
+            if (fastest.IsEmpty)
+            {
+                fastest = creature;
+                tiedCount = 1;
+                continue;
+            }
+
+            int priority = creature.ActiveMove.Priority;
+            int fastestPriority = fastest.ActiveMove.Priority;
+
+            int speed = creature.GetEffectiveSpeed();
+            int fastestSpeed = fastest.GetEffectiveSpeed();
+
+            // Higher priority always wins, regardless of speed
+            if (priority > fastestPriority)
+            {
+                fastest = creature;
+                tiedCount = 1;
+            }
+            // Same priority: compare speed
+            else if (priority == fastestPriority)
+            {
+                if (speed > fastestSpeed)
+                {
                     fastest = creature;
+                    tiedCount = 1;
+                }
+                // Same priority AND speed: randomly break tie
+                else if (speed == fastestSpeed)
+                {
+                    tiedCount++;
+
+                    if (Random.Shared.Next(tiedCount) == 0)
+                        fastest = creature;
+                }
             }
         }
+
         return fastest;
     }
     
@@ -298,7 +361,7 @@ public class Battle
                     
                     //account for target's armor if not self damage and damage isn't piercing
                     if (actor != target && !action.IsPiercing)
-                        damage -= target.Armor;
+                        damage -= target.GetEffectiveArmor();
                         
                     target.ApplyDamage(damage);
                 
@@ -403,6 +466,8 @@ public class Battle
             if (!creature.IsDead && !creature.IsEmpty)
                 creature.ApplyCurrentStatuses();
         }
+
+        CheckForDeaths();
     }
 //______________________________________________________________________________________________________
 
@@ -415,6 +480,20 @@ public class Battle
         for (int i = 0; i < UserPlayer.Creatures.Count; i++)
         {
             BattleCreature creature = UserPlayer.Creatures[i];
+
+            if (creature.IsEmpty)
+                continue;
+
+            if (creature.IsDead)
+            {
+                UserPlayer.DealPrizeDamage(creature.Prize);
+                UserPlayer.Creatures[i] = new BattleCreature();
+            }
+        }
+
+        for (int i = 0; i < EnemyPlayer.Creatures.Count; i++)
+        {
+            BattleCreature creature = EnemyPlayer.Creatures[i];
 
             if (creature.IsEmpty)
                 continue;

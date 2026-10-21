@@ -41,7 +41,8 @@ public class ActionDefinition
             CureStatus      =       this.CureStatus,
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
-            IsPiercing      =       this.IsPiercing
+            IsPiercing      =       this.IsPiercing,
+            CondElement     =       this.CondElement
         };
     }
 //______________________________________________________________________________________________________

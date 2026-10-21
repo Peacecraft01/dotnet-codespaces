@@ -6,6 +6,7 @@ public class CreatureMoveDefinition
     public string                   Name            { get; private set; } = "Empty";
     public TargetType               Target          { get; private set; } = TargetType.None;
     public List<ActionDefinition>   Actions         { get; private set; } = new List<ActionDefinition>();
+    public int                      Priority        { get; init; } = 0;
 //______________________________________________________________________________________________________
 
 
@@ -33,7 +34,7 @@ public class CreatureMoveDefinition
             generatedActions.Add(action.GenerateAction());
         }
         
-        return new CreatureMove(Name, Target, generatedActions);
+        return new CreatureMove(Name, Target, generatedActions, Priority);
     }
 //______________________________________________________________________________________________________
 }

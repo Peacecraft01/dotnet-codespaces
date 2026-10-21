@@ -17,7 +17,7 @@ public class BattleCreature
     public int              Prize               { get; private set; } = 0;
     public CreatureMove     MoveA               { get; private set; } = new CreatureMove();
     public CreatureMove     MoveB               { get; private set; } = new CreatureMove();
-    public List<Status>     Statuses            { get; private set; } = new List<Status>();
+    public List<Status>     Statuses            { get; private set; } = StatusLibrary.GenerateStatusList();
     public bool             IsDead              { get; private set; } = false;
     public bool             IsEmpty             { get; private set; } = false;
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
@@ -35,6 +35,7 @@ public class BattleCreature
         BaseAttack      = attack;
         BaseSpeed       = speed;
         BaseArmor       = armor;
+        Element         = element;
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;
@@ -105,6 +106,28 @@ public class BattleCreature
             + flatModifier;
 
         return Math.Max(0, effectiveAttack);
+    }
+
+    public int GetEffectiveArmor()
+    {
+        int flatModifier = 0;
+        int percentModifier = 0;
+
+        foreach (Status status in Statuses)
+        {
+            if (!status.IsActive())
+                continue;
+
+            int modifier = status.ArmorBuffPerStack * status.Stacks;
+
+            if (status.Modifier == StatModifierType.Percentage)
+                percentModifier += modifier;
+            else
+                flatModifier += modifier;
+        }
+
+        return Math.Max(0,
+            Armor + (Armor * percentModifier / 100) + flatModifier);
     }
 //______________________________________________________________________________________________________
 

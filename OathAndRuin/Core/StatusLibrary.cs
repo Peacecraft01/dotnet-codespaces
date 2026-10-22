@@ -12,7 +12,7 @@ public static class StatusLibrary
                 MaxDuration = 5,
                 DamagePerStack = 500,
                 AttackBuffPerStack = -25,
-                Modifier = ModifierType.Percentage
+                Modifier = StatModifierType.Percentage
             },
             new Status
             {
@@ -29,7 +29,7 @@ public static class StatusLibrary
                 MaxStacks = 1,
                 MaxDuration = 3,
                 SpeedBuffPerStack = -50,
-                Modifier = ModifierType.Percentage
+                Modifier = StatModifierType.Percentage
             },
             new Status
             {
@@ -43,7 +43,7 @@ public static class StatusLibrary
             new Status
             {
                 Name = "Frostbite",
-                Type = StatusType.Frostbyte,
+                Type = StatusType.Frostbite,
                 MaxStacks = 99,
                 MaxDuration = 9999,
                 DamagePerStack = 10,
@@ -57,6 +57,6 @@ public static class StatusLibrary
                 MaxDuration = 1,
                 ArmorBuffPerStack = 500
             }
-        }
+        };
     }
 }

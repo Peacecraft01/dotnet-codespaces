@@ -17,6 +17,7 @@ public class Action
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
+	public ElementType          CondElement        	{ get; init; } = ElementType.None;
 //______________________________________________________________________________________________________
 
     

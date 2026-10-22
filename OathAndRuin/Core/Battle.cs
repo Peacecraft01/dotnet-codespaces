@@ -126,6 +126,7 @@ public class Battle
             case TargetType.RandomAlly:
             case TargetType.RandomEnemy:
                 SetRandomTarget(creature);
+                break;
         }
     }
     

@@ -10,8 +10,7 @@ public class CreatureDefinition
     public ValueRange                       ArmorRange              { get; private set; } = new ValueRange();
     public ElementType                      Element                 { get; private set; } = ElementType.Neutral;
     public int                              Prize                   { get; private set; } = 0;
-    public List<CreatureMoveDefinition>     MoveAPossibilities      { get; private set; } = new List<CreatureMoveDefinition>();
-    public List<CreatureMoveDefinition>     MoveBPossibilities      { get; private set; } = new List<CreatureMoveDefinition>();
+    public List<CreatureMoveDefinition>     MovePossibilities       { get; private set; } = new List<CreatureMoveDefinition>();
 //______________________________________________________________________________________________________
 
     
@@ -19,7 +18,7 @@ public class CreatureDefinition
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, 
-                              ElementType element, int prize, List<CreatureMoveDefinition> moveAPossibilities, List<CreatureMoveDefinition> moveBPossibilities)
+                              ElementType element, int prize, List<CreatureMoveDefinition> movePossibilities)
     {
         Name                = name;
         HealthRange         = healthRange;
@@ -28,8 +27,7 @@ public class CreatureDefinition
         ArmorRange          = armorRange;
         Element             = element;
         Prize               = prize;
-        MoveAPossibilities  = moveAPossibilities;
-        MoveBPossibilities  = moveBPossibilities;
+        MovePossibilities   = movePossibilities;
     }
 //______________________________________________________________________________________________________
 
@@ -39,6 +37,22 @@ public class CreatureDefinition
 //******************************************************************************************************
     public CreatureCard GenerateCreatureCard()
     {
+        var validCombinations = (
+        from a in MovePossibilities
+        from b in MovePossibilities
+        where (a.Slot == MoveSlot.A || a.Slot == MoveSlot.Either)
+        && (b.Slot == MoveSlot.B || b.Slot == MoveSlot.Either)
+        && a != b
+        select (A: a, B: b)
+        ).ToList();
+
+        if (validCombinations.Count == 0)
+            throw new InvalidOperationException("No valid move combinations!");
+
+        var selected = validCombinations[
+            Random.Shared.Next(validCombinations.Count)
+        ];
+
         return new CreatureCard
         (
             Name,
@@ -48,8 +62,8 @@ public class CreatureDefinition
             ArmorRange.Roll(),
             Element,
             Prize,
-            MoveAPossibilities[Random.Shared.Next(MoveAPossibilities.Count)].GenerateCreatureMove(),
-            MoveBPossibilities[Random.Shared.Next(MoveBPossibilities.Count)].GenerateCreatureMove()
+            selected.A.GenerateCreatureMove(),
+            selected.B.GenerateCreatureMove()
         );
     }
 //______________________________________________________________________________________________________

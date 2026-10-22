@@ -1,0 +1,94 @@
+{
+  "Name": "Hydra",
+  "HealthRange": { "Min": 10000, "Max": 13000 },
+  "AttackRange": { "Min": 1000, "Max": 1500 },
+  "SpeedRange": { "Min": 120, "Max": 160 },
+  "ArmorRange": { "Min": 0, "Max": 0 },
+  "Element": "Neutral",
+  "Prize": 3000,
+
+  "MovePossibilities": [
+    {
+      "Name": "Toxic Breath",
+      "Target": "AllEnemies",
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Target": "AllEnemies",
+          "Status": "Poison",
+          "StatusStacks": { "Min": 20, "Max": 30 },
+          "Amount": { "Min": 40, "Max": 60 }
+        }
+      ]
+    },
+    {
+      "Name": "Toxic Claws",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "Amount": { "Min": 100, "Max": 120 },
+          "Status": "Poison",
+          "StatusStacks": { "Min": 10, "Max": 20 }
+        }
+      ]
+    },
+    {
+      "Name": "Flaming Arrow",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "Status": "Burn",
+          "StatusChance": {"Min": 15, "Max": 30 },
+          "Amount": { "Min": 100, "Max": 120 }
+        }
+      ]
+    },
+    {
+      "Name": "Poisoned Dagger",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "CritChance": { "Min": 50, "Max": 75},
+          "Status": "Poison",
+          "StatusStacks": { "Min": 5, "Max": 10 },
+          "Amount": { "Min": 65, "Max": 85 }
+        },
+        {
+          "Effect": "ApplyStatus",
+          "Target": "SingleEnemy",
+          "Status": "Bleed",
+          "StatusStacks": { "Min": 3, "Max": 6 },
+          "StatusChance": { "Min": 25, "Max": 50 }
+        }
+      ]
+    },
+    {
+      "Name": "Healing Forest Floor",
+      "Target": "AllAllies",
+      "Actions": [
+        {
+          "Effect": "Heal",
+          "Target": "AllAllies",
+          "Amount": { "Min": 700, "Max": 1000 }
+        },
+        {
+          "Effect": "CureStatus",
+          "Target": "AllAllies",
+          "CureStatus": "Bleed"
+        },
+        {
+          "Effect": "Heal",
+          "Target": "AllAllies",
+          "CondElement": "Forest",
+          "Amount": { "Min": 500, "Max": 750 }
+        }
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@
   "Element": "Forest",
   "Prize": 3000,
 
-  "MoveAPossibilities": [
+  "MovePossibilities": [
     {
       "Name": "Poisoned Arrow Barrage",
       "Target": "SingleEnemy",
@@ -48,21 +48,16 @@
           "Amount": { "Min": 100, "Max": 120 }
         }
       ]
-    }
-  ],
-
-  "MoveBPossibilities": [
+    },
     {
-      "Name": "Poisoned Dagger",
+      "Name": "Hidden Dagger",
       "Target": "SingleEnemy",
       "Actions": [
         {
           "Effect": "Damage",
           "Target": "SingleEnemy",
-          "CritChance": { "Min": 50, "Max": 75},
-          "Status": "Poison",
-          "StatusStacks": { "Min": 5, "Max": 10 },
-          "Amount": { "Min": 65, "Max": 85 }
+          "CritChance": { "Min": 75, "Max": 100},
+          "Amount": { "Min": 70, "Max": 90 }
         },
         {
           "Effect": "ApplyStatus",
@@ -76,6 +71,7 @@
     {
       "Name": "Healing Forest Floor",
       "Target": "AllAllies",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "Heal",

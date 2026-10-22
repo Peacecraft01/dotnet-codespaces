@@ -7,7 +7,7 @@
   "Element": "Earth",
   "Prize": 3000,
 
-  "MoveAPossibilities": [
+  "MovePossibilities": [
     {
       "Name": "Crushing Fist",
       "Target": "SingleEnemy",
@@ -36,13 +36,11 @@
           "Amount": { "Min": 30, "Max": 50 }
         }
       ]
-    }
-  ],
-
-  "MoveBPossibilities": [
+    },
     {
       "Name": "Ancient Harden",
       "Target": "Self",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "Heal",
@@ -61,6 +59,7 @@
     {
       "Name": "Reckless Sharpen",
       "Target": "Self",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "Damage",

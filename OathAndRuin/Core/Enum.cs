@@ -63,3 +63,10 @@ public enum ElementType
     Electric,
     None
 }
+
+public enum MoveSlot
+{
+    A,
+    B,
+    Either
+}

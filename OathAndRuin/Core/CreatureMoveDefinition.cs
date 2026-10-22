@@ -7,6 +7,7 @@ public class CreatureMoveDefinition
     public TargetType               Target          { get; private set; } = TargetType.None;
     public List<ActionDefinition>   Actions         { get; private set; } = new List<ActionDefinition>();
     public int                      Priority        { get; init; } = 0;
+    public MoveSlot                 Slot            { get; init; } = MoveSlot.Either;
 //______________________________________________________________________________________________________
 
 

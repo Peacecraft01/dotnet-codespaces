@@ -54,7 +54,7 @@
     },
     {
         "Name": "Shield Bash",
-        "Target": "SingleTarget",
+        "Target": "SingleEnemy",
         "Slot": "B",
         "Priority": 1,
         "Actions": [

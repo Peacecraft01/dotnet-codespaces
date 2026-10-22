@@ -71,7 +71,7 @@ public enum MoveSlot
     Either
 }
 
-public enum CreatureStates
+public enum CreatureState
 {
     FullHealth,
     BelowHalfHealth,

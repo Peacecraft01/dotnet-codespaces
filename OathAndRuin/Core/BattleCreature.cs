@@ -134,7 +134,7 @@ public class BattleCreature
     {
         foreach (Status status in Statuses)
         {
-            if (status.StatusType == statusType)
+            if (status.Type == statusType)
                 return status.IsActive();
         }
         return false;
@@ -146,10 +146,10 @@ public class BattleCreature
         {
             case CreatureState.FullHealth:
                 return (Health == MaxHealth);
-                break;
+
             case CreatureState.BelowHalfHealth:
                 return (Health < MaxHealth/2);
-                break;
+
             default:
                 return false;
         }

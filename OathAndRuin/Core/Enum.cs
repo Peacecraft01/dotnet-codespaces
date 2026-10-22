@@ -77,3 +77,9 @@ public enum CreatureState
     BelowHalfHealth,
     None
 }
+
+public enum ConditionSubject
+{
+    Target,
+    Actor
+}

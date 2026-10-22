@@ -20,6 +20,7 @@ public class ActionDefinition
     public ElementType          CondElement         { get; init; } = ElementType.None;
     public StatusType           CondStatus          { get; init; } = StatusType.None;
     public CreatureState        CondState           { get; init; } = CreatureState.None;
+    public ConditionSubject     CondSubject         { get; init; } = ConditionSubject.Target;
 //______________________________________________________________________________________________________
 
 
@@ -46,7 +47,8 @@ public class ActionDefinition
             IsPiercing      =       this.IsPiercing,
             CondElement     =       this.CondElement,
             CondStatus      =       this.CondStatus,
-            CondState       =       this.CondState
+            CondState       =       this.CondState,
+            CondSubject     =       this.CondSubject
         };
     }
 //______________________________________________________________________________________________________

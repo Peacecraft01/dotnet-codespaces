@@ -20,6 +20,7 @@ public class Action
 	public ElementType          CondElement        	{ get; init; } = ElementType.None;
 	public StatusType 			CondStatus			{ get; init; } = StatusType.None;
 	public CreatureState 		CondState			{ get; init; } = CreatureState.None;
+	public ConditionSubject     CondSubject 		{ get; init; } = ConditionSubject.Target;
 //______________________________________________________________________________________________________
 
     

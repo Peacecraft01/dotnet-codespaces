@@ -347,7 +347,7 @@ public class Battle
         if (target.IsDead || actor.IsDead)
             return;
 
-        if (!ConditionsPassed(action, target))
+        if (!ConditionsPassed(action, actor, target))
             return;
 
         for (int hit = 0; hit < action.HitCount; hit++)
@@ -389,26 +389,26 @@ public class Battle
         }
     }
 
-    public bool ConditionsPassed(Action action, BattleCreature target)
+    public bool ConditionsPassed(Action action, BattleCreature actor, BattleCreature target)
     {
-        ElementType element = action.CondElement;
-        StatusType status = action.CondStatus;
-        CreatureState state = action.CondState;
+        BattleCreature subject =
+            action.CondSubject == ConditionSubject.Actor
+                ? actor
+                : target;
 
-        bool elementPassed = false;
-        bool statusPassed = false;
-        bool statePassed = false;
+        bool elementPassed =
+            action.CondElement == ElementType.None ||
+            action.CondElement == subject.Element;
 
-        if(element == ElementType.None || element == target.Element)
-            elementPassed = true;
+        bool statusPassed =
+            action.CondStatus == StatusType.None ||
+            subject.HasStatus(action.CondStatus);
 
-        if(status == StatusType.None || target.HasStatus(status))
-            statusPassed = true;
+        bool statePassed =
+            action.CondState == CreatureState.None ||
+            subject.IsInState(action.CondState);
 
-        if(state == CreatureState.None || target.IsInState(state))
-            statePassed = true;
-
-        return (elementPassed && statusPassed && statePassed);
+        return elementPassed && statusPassed && statePassed;
     }
     
     public int GetCritMultiplier(Action action)
@@ -512,8 +512,8 @@ public class Battle
 
             if (creature.IsDead)
             {
-                UserPlayer.DealPrizeDamage(creature.Prize);
-                UserPlayer.Creatures[i] = new BattleCreature();
+                EnemyPlayer.DealPrizeDamage(creature.Prize);
+                EnemyPlayer.Creatures[i] = new BattleCreature();
             }
         }
         

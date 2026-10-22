@@ -1,25 +1,24 @@
 {
   "Name": "Alexia the Huntress",
-  "HealthRange": { "Min": 6000, "Max": 8000 },
-  "AttackRange": { "Min": 2000, "Max": 3500 },
-  "SpeedRange": { "Min": 220, "Max": 280 },
-  "ArmorRange": { "Min": 0, "Max": 0 },
+  "HealthRange": [6000, 8000],
+  "AttackRange": [2000, 3500],
+  "SpeedRange": [220, 280],
+  "ArmorRange": 0,
   "Element": "Forest",
   "Prize": 3000,
 
   "MovePossibilities": [
     {
-      "Name": "Poisoned Arrow Barrage",
+      "Name": "Poisoned Arrow",
       "Target": "SingleEnemy",
       "Actions": [
         {
           "Effect": "Damage",
           "Target": "SingleEnemy",
           "Element": "Forest",
-          "HitCount": { "Min": 3, "Max": 4 },
           "Status": "Poison",
-          "StatusStacks": { "Min": 3, "Max": 6 },
-          "Amount": { "Min": 40, "Max": 60 }
+          "StatusStacks": [10, 20],
+          "Amount": [100, 120]
         }
       ]
     },
@@ -31,8 +30,8 @@
           "Effect": "Damage",
           "Target": "SingleEnemy",
           "IsPiercing": true,
-          "CritChance": {"Min": 15, "Max": 30},
-          "Amount": { "Min": 100, "Max": 120 }
+          "CritChance": [15, 30],
+          "Amount": [100, 120]
         }
       ]
     },
@@ -43,28 +42,30 @@
         {
           "Effect": "Damage",
           "Target": "SingleEnemy",
+          "Element": "Fire",
           "Status": "Burn",
-          "StatusChance": {"Min": 15, "Max": 30 },
-          "Amount": { "Min": 100, "Max": 120 }
+          "StatusChance": [15, 30],
+          "Amount": [100, 120]
         }
       ]
     },
     {
       "Name": "Hidden Dagger",
       "Target": "SingleEnemy",
+      "Priority": 1,
       "Actions": [
         {
           "Effect": "Damage",
           "Target": "SingleEnemy",
-          "CritChance": { "Min": 75, "Max": 100},
-          "Amount": { "Min": 70, "Max": 90 }
+          "CritChance": [75, 100],
+          "Amount": [70, 90]
         },
         {
           "Effect": "ApplyStatus",
           "Target": "SingleEnemy",
           "Status": "Bleed",
-          "StatusStacks": { "Min": 3, "Max": 6 },
-          "StatusChance": { "Min": 25, "Max": 50 }
+          "StatusStacks": [3, 6],
+          "StatusChance": [25, 50]
         }
       ]
     },
@@ -76,7 +77,7 @@
         {
           "Effect": "Heal",
           "Target": "AllAllies",
-          "Amount": { "Min": 700, "Max": 1000 }
+          "Amount": [700, 1000]
         },
         {
           "Effect": "CureStatus",
@@ -87,7 +88,7 @@
           "Effect": "Heal",
           "Target": "AllAllies",
           "CondElement": "Forest",
-          "Amount": { "Min": 500, "Max": 750 }
+          "Amount": [500, 750]
         }
       ]
     }

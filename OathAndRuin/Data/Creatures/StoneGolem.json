@@ -1,9 +1,9 @@
 {
   "Name": "Stone Golem",
-  "HealthRange": { "Min": 8000, "Max": 11000 },
-  "AttackRange": { "Min": 3000, "Max": 4500 },
-  "SpeedRange": { "Min": 100, "Max": 150 },
-  "ArmorRange": { "Min": 0, "Max": 0 },
+  "HealthRange": [8000, 11000],
+  "AttackRange": [3000, 4500],
+  "SpeedRange": [100, 150],
+  "ArmorRange": 0,
   "Element": "Earth",
   "Prize": 3000,
 
@@ -16,12 +16,12 @@
           "Effect": "Damage",
           "Target": "SingleEnemy",
           "Element": "Earth",
-          "Amount": { "Min": 100, "Max": 130 }
+          "Amount": [100, 130]
         },
         {
           "Effect": "Damage",
           "Target": "Self",
-          "Amount": { "Min": 10, "Max": 20 }
+          "Amount": [10, 20]
         }
       ]
     },
@@ -33,7 +33,7 @@
           "Effect": "Damage",
           "Target": "AllEnemies",
           "Element": "Earth",
-          "Amount": { "Min": 30, "Max": 50 }
+          "Amount": [30, 50]
         }
       ]
     },
@@ -45,12 +45,12 @@
         {
           "Effect": "Heal",
           "Target": "Self",
-          "Amount": { "Min": 800, "Max": 1500 }
+          "Amount": [800, 1500]
         },
         {
           "Effect": "StatChange",
           "Target": "Self",
-          "Amount": { "Min": 200, "Max": 400 },
+          "Amount": [200, 400],
           "Stat": "Armor",
           "Modifier": "Flat"
         }
@@ -64,19 +64,19 @@
         {
           "Effect": "Damage",
           "Target": "Self",
-          "Amount": { "Min": 15, "Max": 30 }
+          "Amount": [15, 30]
         },
         {
           "Effect": "StatChange",
           "Target": "Self",
-          "Amount": { "Min": 500, "Max": 800 },
+          "Amount": [500, 800],
           "Stat": "Attack",
           "Modifier": "Flat"
         },
         {
           "Effect": "StatChange",
           "Target": "Self",
-          "Amount": { "Min": 20, "Max": 40 },
+          "Amount": [20, 40],
           "Stat": "Speed",
           "Modifier": "Flat"
         }

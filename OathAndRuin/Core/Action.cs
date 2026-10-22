@@ -18,6 +18,8 @@ public class Action
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
 	public ElementType          CondElement        	{ get; init; } = ElementType.None;
+	public StatusType 			CondStatus			{ get; init; } = StatusType.None;
+	public CreatureState 		CondState			{ get; init; } = CreatureState.None;
 //______________________________________________________________________________________________________
 
     

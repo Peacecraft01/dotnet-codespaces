@@ -129,6 +129,31 @@ public class BattleCreature
         return Math.Max(0,
             Armor + (Armor * percentModifier / 100) + flatModifier);
     }
+
+    public bool HasStatus(StatusType statusType)
+    {
+        foreach (Status status in Statuses)
+        {
+            if (status.StatusType == statusType)
+                return status.IsActive();
+        }
+        return false;
+    }
+
+    public bool IsInState(CreatureState state)
+    {
+        switch (state)
+        {
+            case CreatureState.FullHealth:
+                return (Health == MaxHealth);
+                break;
+            case CreatureState.BelowHalfHealth:
+                return (Health < MaxHealth/2);
+                break;
+            default:
+                return false;
+        }
+    }
 //______________________________________________________________________________________________________
 
     

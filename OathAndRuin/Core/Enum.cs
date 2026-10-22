@@ -70,3 +70,10 @@ public enum MoveSlot
     B,
     Either
 }
+
+public enum CreatureStates
+{
+    FullHealth,
+    BelowHalfHealth,
+    None
+}

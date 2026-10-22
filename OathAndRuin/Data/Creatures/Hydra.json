@@ -1,9 +1,9 @@
 {
   "Name": "Hydra",
-  "HealthRange": { "Min": 10000, "Max": 13000 },
-  "AttackRange": { "Min": 1000, "Max": 1500 },
-  "SpeedRange": { "Min": 120, "Max": 160 },
-  "ArmorRange": { "Min": 0, "Max": 0 },
+  "HealthRange": [10000, 13000],
+  "AttackRange": [1000, 1500],
+  "SpeedRange": [120, 160],
+  "ArmorRange": 0,
   "Element": "Neutral",
   "Prize": 3000,
 
@@ -16,8 +16,7 @@
           "Effect": "ApplyStatus",
           "Target": "AllEnemies",
           "Status": "Poison",
-          "StatusStacks": { "Min": 20, "Max": 30 },
-          "Amount": { "Min": 40, "Max": 60 }
+          "StatusStacks": [20, 30]
         }
       ]
     },
@@ -28,65 +27,67 @@
         {
           "Effect": "Damage",
           "Target": "SingleEnemy",
-          "Amount": { "Min": 100, "Max": 120 },
+          "Amount": [100, 120],
           "Status": "Poison",
-          "StatusStacks": { "Min": 10, "Max": 20 }
-        }
-      ]
-    },
-    {
-      "Name": "Flaming Arrow",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Target": "SingleEnemy",
-          "Status": "Burn",
-          "StatusChance": {"Min": 15, "Max": 30 },
-          "Amount": { "Min": 100, "Max": 120 }
-        }
-      ]
-    },
-    {
-      "Name": "Poisoned Dagger",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Target": "SingleEnemy",
-          "CritChance": { "Min": 50, "Max": 75},
-          "Status": "Poison",
-          "StatusStacks": { "Min": 5, "Max": 10 },
-          "Amount": { "Min": 65, "Max": 85 }
+          "StatusStacks": [10, 20]
         },
         {
           "Effect": "ApplyStatus",
           "Target": "SingleEnemy",
           "Status": "Bleed",
-          "StatusStacks": { "Min": 3, "Max": 6 },
-          "StatusChance": { "Min": 25, "Max": 50 }
+          "StatusChance": [50, 75],
+          "StatusStacks": [5, 10]
         }
       ]
     },
     {
-      "Name": "Healing Forest Floor",
-      "Target": "AllAllies",
+      "Name": "Multi-Headed Strike",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "Amount": [25, 40],
+          "Status": "Poison",
+          "StatusChance": [50, 75],
+          "StatusStacks": [5, 10],
+          "HitCount": [4, 5]
+        }
+      ]
+    },
+    {
+      "Name": "Regrow Head",
+      "Target": "Self",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "Heal",
-          "Target": "AllAllies",
-          "Amount": { "Min": 700, "Max": 1000 }
+          "Target": "Self",
+          "Amount": [1000, 1500]
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "Self",
+          "Stat": "Attack",
+          "Amount": [100, 200]
+        }
+      ]
+    },
+    {
+      "Name": "Toxic Feasting Bite",
+      "Target": "SingleEnemy",
+      "Slot": "B",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Target": "SingleEnemy",
+          "CondStatus": "Poison",
+          "Amount": [300, 400]
         },
         {
           "Effect": "CureStatus",
-          "Target": "AllAllies",
-          "CureStatus": "Bleed"
-        },
-        {
-          "Effect": "Heal",
-          "Target": "AllAllies",
-          "CondElement": "Forest",
-          "Amount": { "Min": 500, "Max": 750 }
+          "Target": "SingleEnemy",
+          "CureStatus": "Poison"
         }
       ]
     }

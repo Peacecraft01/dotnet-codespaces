@@ -9,7 +9,7 @@ public class ActionDefinition
     public ValueRange           Amount              { get; init; } = new ValueRange();
     public ValueRange           HitCount            { get; init; } = new ValueRange(1, 1);
     public StatType             Stat                { get; init; } = StatType.None;
-    public StatModifierType     Modifier            { get; init; } = StatModifierType.None;
+    public StatModifierType     Modifier            { get; init; } = StatModifierType.Flat;
     public StatusType           Status              { get; init; } = StatusType.None;
     public ValueRange           StatusStacks        { get; init; } = new ValueRange(1, 1);
     public ValueRange           StatusChance        { get; init; } = new ValueRange(100, 100);
@@ -18,6 +18,8 @@ public class ActionDefinition
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
     public ElementType          CondElement         { get; init; } = ElementType.None;
+    public StatusType           CondStatus          { get; init; } = StatusType.None;
+    public CreatureState        CondState           { get; init; } = CreatureState.None;
 //______________________________________________________________________________________________________
 
 
@@ -42,7 +44,9 @@ public class ActionDefinition
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
             IsPiercing      =       this.IsPiercing,
-            CondElement     =       this.CondElement
+            CondElement     =       this.CondElement,
+            CondStatus      =       this.CondStatus,
+            CondState       =       this.CondState
         };
     }
 //______________________________________________________________________________________________________

@@ -263,7 +263,6 @@ public class Battle
                 }
             }
         }
-
         return fastest;
     }
     
@@ -393,11 +392,23 @@ public class Battle
     public bool ConditionsPassed(Action action, BattleCreature target)
     {
         ElementType element = action.CondElement;
+        StatusType status = action.CondStatus;
+        CreatureState state = action.CondState;
+
+        bool elementPassed = false;
+        bool statusPassed = false;
+        bool statePassed = false;
 
         if(element == ElementType.None || element == target.Element)
-            return true;
+            elementPassed = true;
 
-        return false;
+        if(status == StatusType.None || target.HasStatus(status))
+            statusPassed = true;
+
+        if(state == CreatureState.None || target.IsInState(state))
+            statePassed = true;
+
+        return (elementPassed && statusPassed && statePassed);
     }
     
     public int GetCritMultiplier(Action action)

@@ -143,6 +143,15 @@ public class BattleCreature
         return false;
     }
 
+    public int GetStatusStacks(StatusType statusType)
+    {
+        foreach (Status status in Statuses)
+            if (status.Type == statusType)
+                return status.Stacks;
+
+        return 0;
+    }
+
     public bool IsInState(CreatureState state)
     {
         switch (state)

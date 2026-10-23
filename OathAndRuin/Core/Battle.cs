@@ -347,8 +347,14 @@ public class Battle
         if (target.IsDead || actor.IsDead)
             return;
 
+        //We check if the action's conditions are passed. If they don't, then
+        //check if there is a conditioned failed amount to use, if not then skip
+        int amount = action.Amount;
         if (!ConditionsPassed(action, actor, target))
-            return;
+            if (action.CondFailAmount == null)
+                return;
+            else 
+                amount = action.CondFailAmount;
 
         for (int hit = 0; hit < action.HitCount; hit++)
         {   
@@ -356,7 +362,7 @@ public class Battle
             {
                 case EffectType.Damage:
                     int damage = (int)(
-                        (long)actor.GetEffectiveAttack() * action.Amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
+                        (long)actor.GetEffectiveAttack() * amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
                         / 1_000_000);
                     
                     //account for target's armor if not self damage and damage isn't piercing
@@ -370,11 +376,11 @@ public class Battle
                     break;
                 
                 case EffectType.StatChange:
-                    target.ApplyStatChange(action.Stat, action.Amount, action.Modifier);
+                    target.ApplyStatChange(action.Stat, amount, action.Modifier);
                     break;
                 
                 case EffectType.Heal:
-                    target.ApplyHeal(action.Amount);
+                    target.ApplyHeal(amount);
                     break;
                 
                 case EffectType.ApplyStatus:

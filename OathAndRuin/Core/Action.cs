@@ -21,6 +21,7 @@ public class Action
 	public StatusType 			CondStatus			{ get; init; } = StatusType.None;
 	public CreatureState 		CondState			{ get; init; } = CreatureState.None;
 	public ConditionSubject     CondSubject 		{ get; init; } = ConditionSubject.Target;
+	public int?					CondFailAmount		{ get; init; } = null;
 //______________________________________________________________________________________________________
 
     

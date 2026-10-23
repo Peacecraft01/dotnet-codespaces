@@ -21,6 +21,7 @@ public class ActionDefinition
     public StatusType           CondStatus          { get; init; } = StatusType.None;
     public CreatureState        CondState           { get; init; } = CreatureState.None;
     public ConditionSubject     CondSubject         { get; init; } = ConditionSubject.Target;
+    public ValueRange?          CondFailAmount      { get; init; } = null;
 //______________________________________________________________________________________________________
 
 
@@ -32,7 +33,12 @@ public class ActionDefinition
         return new Action()
         {
             Effect          =       this.Effect,
-            Target          =       this.Target,
+
+            //If TargetType is None, inherit the move's target
+            Target = this.Target == TargetType.None
+            ? moveTarget
+            : this.Target,
+
             Element         =       this.Element,
             Amount          =       this.Amount.Roll(),
             HitCount        =       this.HitCount.Roll(),
@@ -48,7 +54,8 @@ public class ActionDefinition
             CondElement     =       this.CondElement,
             CondStatus      =       this.CondStatus,
             CondState       =       this.CondState,
-            CondSubject     =       this.CondSubject
+            CondSubject     =       this.CondSubject,
+            CondFailAmount  =       this.CondFailAmount?.Roll()
         };
     }
 //______________________________________________________________________________________________________

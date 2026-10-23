@@ -1,11 +1,11 @@
 {
   "Name": "Alexia the Huntress",
-  "HealthRange": [6000, 8000],
-  "AttackRange": [2000, 3500],
+  "HealthRange": [800, 1000],
+  "AttackRange": [200, 250],
   "SpeedRange": [220, 280],
   "ArmorRange": 0,
   "Element": "Forest",
-  "Prize": 3000,
+  "Prize": 3,
 
   "MovePossibilities": [
     {
@@ -14,7 +14,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "Element": "Forest",
           "Status": "Poison",
           "StatusStacks": [10, 20],
@@ -28,7 +27,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "IsPiercing": true,
           "CritChance": [15, 30],
           "Amount": [100, 120]
@@ -41,7 +39,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "Element": "Fire",
           "Status": "Burn",
           "StatusChance": [15, 30],
@@ -56,13 +53,11 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "CritChance": [75, 100],
           "Amount": [70, 90]
         },
         {
           "Effect": "ApplyStatus",
-          "Target": "SingleEnemy",
           "Status": "Bleed",
           "StatusStacks": [3, 6],
           "StatusChance": [25, 50]
@@ -76,19 +71,13 @@
       "Actions": [
         {
           "Effect": "Heal",
-          "Target": "AllAllies",
-          "Amount": [700, 1000]
+          "CondElement": "Forest",
+          "Amount": [200, 250],
+          "CondFailAmount": [75, 100]
         },
         {
           "Effect": "CureStatus",
-          "Target": "AllAllies",
           "CureStatus": "Bleed"
-        },
-        {
-          "Effect": "Heal",
-          "Target": "AllAllies",
-          "CondElement": "Forest",
-          "Amount": [500, 750]
         }
       ]
     }

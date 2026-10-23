@@ -1,11 +1,12 @@
 {
   "Name": "Hydra",
-  "HealthRange": [10000, 13000],
-  "AttackRange": [1000, 1500],
+  "HealthRange": [1100, 1400],
+  "AttackRange": [100, 150],
   "SpeedRange": [120, 160],
   "ArmorRange": 0,
   "Element": "Neutral",
-  "Prize": 3000,
+  "Immunities": ["Poison"],
+  "Prize": 3,
 
   "MovePossibilities": [
     {
@@ -14,7 +15,6 @@
       "Actions": [
         {
           "Effect": "ApplyStatus",
-          "Target": "AllEnemies",
           "Status": "Poison",
           "StatusStacks": [20, 30]
         }
@@ -26,14 +26,12 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "Amount": [100, 120],
           "Status": "Poison",
           "StatusStacks": [10, 20]
         },
         {
           "Effect": "ApplyStatus",
-          "Target": "SingleEnemy",
           "Status": "Bleed",
           "StatusChance": [50, 75],
           "StatusStacks": [5, 10]
@@ -46,7 +44,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "Amount": [25, 40],
           "Status": "Poison",
           "StatusChance": [50, 75],
@@ -62,14 +59,12 @@
       "Actions": [
         {
           "Effect": "Heal",
-          "Target": "Self",
-          "Amount": [1000, 1500]
+          "Amount": [150, 200]
         },
         {
           "Effect": "StatChange",
-          "Target": "Self",
           "Stat": "Attack",
-          "Amount": [100, 200]
+          "Amount": [20, 50]
         }
       ]
     },
@@ -80,13 +75,12 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "CondStatus": "Poison",
-          "Amount": [300, 400]
+          "Amount": [300, 400],
+          "CondFailAmount": 100
         },
         {
           "Effect": "CureStatus",
-          "Target": "SingleEnemy",
           "CureStatus": "Poison"
         }
       ]

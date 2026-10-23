@@ -9,6 +9,7 @@ public class CreatureDefinition
     public ValueRange                       SpeedRange              { get; private set; } = new ValueRange();
     public ValueRange                       ArmorRange              { get; private set; } = new ValueRange();
     public ElementType                      Element                 { get; private set; } = ElementType.Neutral;
+    public List<StatusType>                 Immunities              { get; private set; } = new();
     public int                              Prize                   { get; private set; } = 0;
     public List<CreatureMoveDefinition>     MovePossibilities       { get; private set; } = new List<CreatureMoveDefinition>();
 //______________________________________________________________________________________________________
@@ -18,7 +19,7 @@ public class CreatureDefinition
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, 
-                              ElementType element, int prize, List<CreatureMoveDefinition> movePossibilities)
+                              ElementType element, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities)
     {
         Name                = name;
         HealthRange         = healthRange;
@@ -26,6 +27,7 @@ public class CreatureDefinition
         SpeedRange          = speedRange;
         ArmorRange          = armorRange;
         Element             = element;
+        Immunities          = immunities;
         Prize               = prize;
         MovePossibilities   = movePossibilities;
     }
@@ -61,6 +63,7 @@ public class CreatureDefinition
             SpeedRange.Roll(),
             ArmorRange.Roll(),
             Element,
+            ImmuneStatuses,
             Prize,
             selected.A.GenerateCreatureMove(),
             selected.B.GenerateCreatureMove()

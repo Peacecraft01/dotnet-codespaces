@@ -1,11 +1,11 @@
 {
   "Name": "Black Knight",
-  "HealthRange": [4500, 6000],
-  "AttackRange": [3000, 4500],
+  "HealthRange": [650, 800],
+  "AttackRange": [290, 330],
   "SpeedRange": [200, 240],
-  "ArmorRange": [400, 500],
+  "ArmorRange": [75, 100],
   "Element": "Neutral",
-  "Prize": 3000,
+  "Prize": 3,
 
   "MovePossibilities": [
     {
@@ -15,7 +15,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "Amount": [130, 160]
         }
       ]
@@ -26,7 +25,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "Amount": [100, 120],
           "Status": "Bleed",
           "StatusStacks": [10, 15]
@@ -41,14 +39,12 @@
       "Actions": [
         {
           "Effect": "ApplyStatus",
-          "Target": "Self",
           "Status": "Blocking",
           "StatusStacks": 4
         },
         {
           "Effect": "Heal",
-          "Target": "Self",
-          "Amount": [300, 600]
+          "Amount": [100, 150]
         }
       ]
     },
@@ -60,12 +56,10 @@
         "Actions": [
             {
                 "Effect": "Damage",
-                "Target": "SingleEnemy",
                 "Amount": [20, 30]
             },
             {
                 "Effect": "StatChange",
-                "Target": "SingleEnemy",
                 "Stat": "Speed",
                 "Amount": [20, 30]
             },
@@ -83,7 +77,6 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Target": "SingleEnemy",
           "HitCount": 2,
           "CritChance": [25, 50],
           "Amount": [50, 70]
@@ -91,18 +84,18 @@
       ]
     },
     {
-        "Name": "Executioner's Blow",
-        "Target": "SingleEnemy",
-        "Priority": -1,
-        "Slot": "B",
-        "Actions": [
-            {
-                "Effect": "Damage",
-                "Target": "SingleEnemy",
-                "CondState": "BelowHalfHealth",
-                "Amount": [200, 250]
-            }
-        ]
+      "Name": "Executioner's Blow",
+      "Target": "SingleEnemy",
+      "Priority": -1,
+      "Slot": "B",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "CondState": "BelowHalfHealth",
+          "Amount": [200, 250],
+          "CondFailAmount": 80
+        }
+      ]
     }
   ]
 }

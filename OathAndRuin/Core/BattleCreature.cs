@@ -260,6 +260,9 @@ public class BattleCreature
     
     public void ApplyStatus(StatusType statusType, int stacks)
     {
+        if (Immunities.Contains(statusType))
+            return;
+            
         Console.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
         
         foreach (Status status in Statuses)

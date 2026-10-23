@@ -9,6 +9,7 @@ public class CreatureCard
     public int                  Speed           { get; private set; } = 0;
     public int                  Armor           { get; private set; } = 0;
     public ElementType          Element         { get; private set; } = ElementType.Neutral;
+    public List<StatusType>     Immunities      { get; private set; } = new();
     public int                  Prize           { get; private set; } = 0;
     public CreatureMove         MoveA           { get; private set; } = new CreatureMove();
     public CreatureMove         MoveB           { get; private set; } = new CreatureMove();
@@ -19,17 +20,18 @@ public class CreatureCard
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureCard(string name, int health, int attack, int speed, int armor,
-                        ElementType element, int prize, CreatureMove moveA, CreatureMove moveB)
+                        ElementType element, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB)
     {
-        Name    = name;
-        Health  = health;
-        Attack  = attack;
-        Speed   = speed;
-        Armor   = armor;
-        Element = element;
-        Prize   = prize;
-        MoveA   = moveA;
-        MoveB   = moveB;
+        Name            = name;
+        Health          = health;
+        Attack          = attack;
+        Speed           = speed;
+        Armor           = armor;
+        Element         = element;
+        Immunities      = immunities;
+        Prize           = prize;
+        MoveA           = moveA;
+        MoveB           = moveB;
     }
 //______________________________________________________________________________________________________
 
@@ -39,7 +41,7 @@ public class CreatureCard
 //******************************************************************************************************
     public BattleCreature GenerateBattleCreature()
     {
-        return new BattleCreature(Name, Health, Attack, Speed, Armor, Element, Prize, MoveA, MoveB);
+        return new BattleCreature(Name, Health, Attack, Speed, Armor, Element, Immunities, Prize, MoveA, MoveB);
     }
 //______________________________________________________________________________________________________
 

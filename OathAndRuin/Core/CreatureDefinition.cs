@@ -27,7 +27,7 @@ public class CreatureDefinition
         SpeedRange          = speedRange;
         ArmorRange          = armorRange;
         Element             = element;
-        Immunities          = immunities;
+        Immunities          = immunities ?? new();
         Prize               = prize;
         MovePossibilities   = movePossibilities;
     }

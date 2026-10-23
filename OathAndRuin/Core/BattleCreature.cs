@@ -38,7 +38,7 @@ public class BattleCreature
         BaseSpeed       = speed;
         BaseArmor       = armor;
         Element         = element;
-        Immunities      = immunities;
+        Immunities      = immunities ?? new();
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;

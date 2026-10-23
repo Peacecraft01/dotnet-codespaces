@@ -28,7 +28,7 @@ public class CreatureCard
         Speed           = speed;
         Armor           = armor;
         Element         = element;
-        Immunities      = immunities;
+        Immunities      = immunities ?? new();
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;

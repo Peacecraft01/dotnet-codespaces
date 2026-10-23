@@ -32,7 +32,7 @@ public class CreatureMoveDefinition
         
         foreach (ActionDefinition action in Actions)
         {
-            generatedActions.Add(action.GenerateAction());
+            generatedActions.Add(action.GenerateAction(this.Target));
         }
         
         return new CreatureMove(Name, Target, generatedActions, Priority);

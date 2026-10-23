@@ -63,7 +63,7 @@ public class CreatureDefinition
             SpeedRange.Roll(),
             ArmorRange.Roll(),
             Element,
-            ImmuneStatuses,
+            Immunities,
             Prize,
             selected.A.GenerateCreatureMove(),
             selected.B.GenerateCreatureMove()

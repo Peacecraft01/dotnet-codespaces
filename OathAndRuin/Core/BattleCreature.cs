@@ -14,6 +14,7 @@ public class BattleCreature
     public int              Speed               { get; private set; } = 0;
     public int              Armor               { get; private set; } = 0;
     public ElementType      Element             { get; private set; } = ElementType.Neutral;
+    public List<StatusType> Immunities          { get; private set; } = new();
     public int              Prize               { get; private set; } = 0;
     public CreatureMove     MoveA               { get; private set; } = new CreatureMove();
     public CreatureMove     MoveB               { get; private set; } = new CreatureMove();
@@ -28,7 +29,8 @@ public class BattleCreature
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public BattleCreature(string name, int health, int attack, int speed, int armor, ElementType element, int prize, CreatureMove moveA, CreatureMove moveB)
+    public BattleCreature(string name, int health, int attack, int speed, int armor, ElementType element, List<StatusType> immunities,
+                          int prize, CreatureMove moveA, CreatureMove moveB)
     {
         Name            = name;
         BaseMaxHealth   = health;
@@ -36,6 +38,7 @@ public class BattleCreature
         BaseSpeed       = speed;
         BaseArmor       = armor;
         Element         = element;
+        Immunities      = immunities;
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;

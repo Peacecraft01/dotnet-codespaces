@@ -28,7 +28,7 @@ public class ActionDefinition
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
-    public Action GenerateAction()
+    public Action GenerateAction(TargetType moveTarget)
     {
         return new Action()
         {

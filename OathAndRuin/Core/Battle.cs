@@ -354,7 +354,7 @@ public class Battle
             if (action.CondFailAmount == null)
                 return;
             else 
-                amount = action.CondFailAmount;
+                amount = action.CondFailAmount.Value;
 
         for (int hit = 0; hit < action.HitCount; hit++)
         {   

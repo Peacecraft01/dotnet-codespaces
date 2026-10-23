@@ -22,6 +22,7 @@ public class ActionDefinition
     public CreatureState        CondState           { get; init; } = CreatureState.None;
     public ConditionSubject     CondSubject         { get; init; } = ConditionSubject.Target;
     public ValueRange?          CondFailAmount      { get; init; } = null;
+    public ValueRange           DamagePerStatusStack { get; init; } = new ValueRange();
 //______________________________________________________________________________________________________
 
 
@@ -55,7 +56,8 @@ public class ActionDefinition
             CondStatus      =       this.CondStatus,
             CondState       =       this.CondState,
             CondSubject     =       this.CondSubject,
-            CondFailAmount  =       this.CondFailAmount?.Roll()
+            CondFailAmount  =       this.CondFailAmount?.Roll(),
+            DamagePerStatusStack = this.DamagePerStatusStack.Roll()
         };
     }
 //______________________________________________________________________________________________________

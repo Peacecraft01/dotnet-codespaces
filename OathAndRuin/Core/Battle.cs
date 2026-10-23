@@ -356,6 +356,11 @@ public class Battle
             else 
                 amount = action.CondFailAmount.Value;
 
+        // Calculate the stack bonus before subsequent actions can cure the status.
+        if (action.Effect == EffectType.Damage && action.DamagePerStatusStack != 0
+            && action.CondStatus != StatusType.None)
+            amount += target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
+
         for (int hit = 0; hit < action.HitCount; hit++)
         {   
             switch (action.Effect)

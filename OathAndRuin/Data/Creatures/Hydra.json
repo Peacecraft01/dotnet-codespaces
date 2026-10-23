@@ -69,14 +69,15 @@
       ]
     },
     {
-      "Name": "Toxic Feasting Bite",
+      "Name": "Venom Harvest",
       "Target": "SingleEnemy",
       "Slot": "B",
       "Actions": [
         {
           "Effect": "Damage",
           "CondStatus": "Poison",
-          "Amount": [300, 400],
+          "Amount": 100,
+          "DamagePerStatusStack": 5,
           "CondFailAmount": 100
         },
         {

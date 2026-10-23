@@ -22,6 +22,7 @@ public class Action
 	public CreatureState 		CondState			{ get; init; } = CreatureState.None;
 	public ConditionSubject     CondSubject 		{ get; init; } = ConditionSubject.Target;
 	public int?					CondFailAmount		{ get; init; } = null;
+    public int                  DamagePerStatusStack { get; init; } = 0;
 //______________________________________________________________________________________________________
 
     
@@ -41,6 +42,9 @@ public class Action
 	                : $"{Element} ";
 
 	            text = $"Deal {Amount}% {elementText}damage {GetTargetText()}";
+
+	            if (DamagePerStatusStack != 0 && CondStatus != StatusType.None)
+	                text += $" (+{DamagePerStatusStack}% per {CondStatus} stack)";
 
 	            if (HitCount > 1)
 	                text += $" ({HitCount} hits)";

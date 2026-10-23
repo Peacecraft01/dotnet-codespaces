@@ -77,8 +77,7 @@
           "Effect": "Damage",
           "CondStatus": "Poison",
           "Amount": 100,
-          "DamagePerStatusStack": 5,
-          "CondFailAmount": 100
+          "DamagePerStatusStack": 5
         },
         {
           "Effect": "CureStatus",

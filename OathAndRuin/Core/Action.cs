@@ -8,6 +8,7 @@ public class Action
     public ElementType          Element             { get; init; } = ElementType.Neutral;
     public int                  Amount              { get; init; } = 0;
     public int                  HitCount            { get; init; } = 1;
+    public bool                 RetargetEachHit     { get; init; } = false;
     public StatType             Stat                { get; init; } = StatType.None;
     public StatModifierType     Modifier            { get; init; } = StatModifierType.None;
     public StatusType           Status              { get; init; } = StatusType.None;

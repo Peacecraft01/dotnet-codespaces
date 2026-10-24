@@ -344,7 +344,7 @@ public class Battle
 
     public void ApplyAction (Action action, BattleCreature actor, BattleCreature target)
     {
-        if (target.IsDead || actor.IsDead)
+        if (target.IsEmpty || target.IsDead || actor.IsDead)
             return;
 
         //We check if the action's conditions are passed. If they don't, then
@@ -394,7 +394,8 @@ public class Battle
                     break;
                     
                 case EffectType.CureStatus:
-                    target.CureStatus(action.CureStatus);
+                    foreach (StatusType status in action.CureStatuses)
+                        target.CureStatus(status);
                     break;
             }
         }
@@ -419,7 +420,11 @@ public class Battle
             action.CondState == CreatureState.None ||
             subject.IsInState(action.CondState);
 
-        return elementPassed && statusPassed && statePassed;
+        bool tribePassed =
+            action.CondTribe == TribeType.None ||
+            subject.Tribe == action.CondTribe;
+
+        return elementPassed && statusPassed && statePassed && tribePassed;
     }
     
     public int GetCritMultiplier(Action action)

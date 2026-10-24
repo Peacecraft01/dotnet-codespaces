@@ -64,6 +64,12 @@ public enum ElementType
     None
 }
 
+public enum TribeType
+{
+    Elemental,
+    None
+}
+
 public enum MoveSlot
 {
     A,

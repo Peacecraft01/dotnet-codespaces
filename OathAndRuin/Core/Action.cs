@@ -13,13 +13,14 @@ public class Action
     public StatusType           Status              { get; init; } = StatusType.None;
     public int                  StatusStacks        { get; init; } = 0;
     public int                  StatusChance        { get; init; } = 0;
-    public StatusType           CureStatus          { get; init; } = StatusType.None;
+    public List<StatusType>     CureStatuses        { get; init; } = new();
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
 	public ElementType          CondElement        	{ get; init; } = ElementType.None;
 	public StatusType 			CondStatus			{ get; init; } = StatusType.None;
 	public CreatureState 		CondState			{ get; init; } = CreatureState.None;
+	public TribeType			CondTribe			{ get; init; } = TribeType.None;
 	public ConditionSubject     CondSubject 		{ get; init; } = ConditionSubject.Target;
 	public int?					CondFailAmount		{ get; init; } = null;
     public int                  DamagePerStatusStack { get; init; } = 0;

@@ -295,8 +295,30 @@ public class Battle
                     break;
                     
                 case TargetType.SingleEnemy:
-                case TargetType.RandomEnemy:
                     ApplyAction(action, creature, enemies[creature.TargetZone-1]);
+                    break;
+
+                case TargetType.RandomEnemy:
+                    if (action.RetargetEachHit)
+                    {
+                        for (int hit = 0; hit < (hitCountOverride ?? action.HitCount); hit++)
+                        {
+                            // Select from living enemies again after every hit.
+                            List<BattleCreature> validTargets = enemies
+                                .Where(target => !target.IsEmpty && !target.IsDead)
+                                .ToList();
+
+                            if (validTargets.Count == 0)
+                                break;
+
+                            BattleCreature randomTarget = validTargets[Random.Shared.Next(validTargets.Count)];
+                            ApplyAction(action, creature, randomTarget, 1);
+                        }
+                    }
+                    else
+                    {
+                        ApplyAction(action, creature, enemies[creature.TargetZone-1]);
+                    }
                     break;
                     
                 case TargetType.Anyone:
@@ -342,7 +364,7 @@ public class Battle
         creature.ClearActiveMove();
     }
 
-    public void ApplyAction (Action action, BattleCreature actor, BattleCreature target)
+    public void ApplyAction (Action action, BattleCreature actor, BattleCreature target, int? hitCountOverride = null)
     {
         if (target.IsEmpty || target.IsDead || actor.IsDead)
             return;

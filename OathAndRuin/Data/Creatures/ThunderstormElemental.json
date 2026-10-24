@@ -17,7 +17,7 @@
           "Element": "Electric",
           "Amount": [120, 150],
           "Status": "Paralyze",
-          "StatChance": [10, 20]
+          "StatusChance": [10, 20]
         },
         {
             "Effect": "StatChange",
@@ -84,7 +84,7 @@
           "Amount": [150, 175],
           "Element": "Electric",
           "Status": "Paralyze",
-          "StatuseChance": [20, 40]
+          "StatusChance": [20, 40]
         },
         {
             "Effect": "StatChange",

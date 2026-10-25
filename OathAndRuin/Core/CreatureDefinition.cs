@@ -9,6 +9,7 @@ public class CreatureDefinition
     public ValueRange                       SpeedRange              { get; private set; } = new ValueRange();
     public ValueRange                       ArmorRange              { get; private set; } = new ValueRange();
     public ElementType                      Element                 { get; private set; } = ElementType.Neutral;
+    public TribeType                        Tribe                   { get; private set; } = TribeType.None;
     public List<StatusType>                 Immunities              { get; private set; } = new();
     public int                              Prize                   { get; private set; } = 0;
     public List<CreatureMoveDefinition>     MovePossibilities       { get; private set; } = new List<CreatureMoveDefinition>();
@@ -19,7 +20,7 @@ public class CreatureDefinition
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, 
-                              ElementType element, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities)
+                              ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities)
     {
         Name                = name;
         HealthRange         = healthRange;
@@ -27,6 +28,7 @@ public class CreatureDefinition
         SpeedRange          = speedRange;
         ArmorRange          = armorRange;
         Element             = element;
+        Tribe               = tribe;
         Immunities          = immunities ?? new();
         Prize               = prize;
         MovePossibilities   = movePossibilities;
@@ -63,6 +65,7 @@ public class CreatureDefinition
             SpeedRange.Roll(),
             ArmorRange.Roll(),
             Element,
+            Tribe,
             Immunities,
             Prize,
             selected.A.GenerateCreatureMove(),

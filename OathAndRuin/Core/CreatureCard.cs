@@ -9,6 +9,7 @@ public class CreatureCard
     public int                  Speed           { get; private set; } = 0;
     public int                  Armor           { get; private set; } = 0;
     public ElementType          Element         { get; private set; } = ElementType.Neutral;
+    public TribeType            Tribe           { get; private set; } = TribeType.None;
     public List<StatusType>     Immunities      { get; private set; } = new();
     public int                  Prize           { get; private set; } = 0;
     public CreatureMove         MoveA           { get; private set; } = new CreatureMove();
@@ -20,7 +21,7 @@ public class CreatureCard
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureCard(string name, int health, int attack, int speed, int armor,
-                        ElementType element, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB)
+                        ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB)
     {
         Name            = name;
         Health          = health;
@@ -28,6 +29,7 @@ public class CreatureCard
         Speed           = speed;
         Armor           = armor;
         Element         = element;
+        Tribe           = tribe;
         Immunities      = immunities ?? new();
         Prize           = prize;
         MoveA           = moveA;
@@ -41,7 +43,7 @@ public class CreatureCard
 //******************************************************************************************************
     public BattleCreature GenerateBattleCreature()
     {
-        return new BattleCreature(Name, Health, Attack, Speed, Armor, Element, Immunities, Prize, MoveA, MoveB);
+        return new BattleCreature(Name, Health, Attack, Speed, Armor, Element, Tribe, Immunities, Prize, MoveA, MoveB);
     }
 //______________________________________________________________________________________________________
 

@@ -298,6 +298,7 @@ public class Battle
                     case TargetType.RandomAlly:
                         if (action.RetargetEachHit) SetRandomTarget(creature, action.Target);
                         ApplyAction(action, creature, allies[creature.TargetZone-1]);
+                        break;
                         
                     case TargetType.SingleEnemy:
                         ApplyAction(action, creature, enemies[creature.TargetZone-1]);

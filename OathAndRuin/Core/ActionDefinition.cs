@@ -8,6 +8,7 @@ public class ActionDefinition
     public ElementType          Element             { get; init; } = ElementType.Neutral;
     public ValueRange           Amount              { get; init; } = new ValueRange();
     public ValueRange           HitCount            { get; init; } = new ValueRange(1, 1);
+    public bool                 RetargetEachHit     { get; init; } = false;
     public StatType             Stat                { get; init; } = StatType.None;
     public StatModifierType     Modifier            { get; init; } = StatModifierType.Flat;
     public StatusType           Status              { get; init; } = StatusType.None;
@@ -44,6 +45,7 @@ public class ActionDefinition
             Element         =       this.Element,
             Amount          =       this.Amount.Roll(),
             HitCount        =       this.HitCount.Roll(),
+            RetargetEachHit =       this.RetargetEachHit,
             Stat            =       this.Stat,
             Modifier        =       this.Modifier,
             Status          =       this.Status,

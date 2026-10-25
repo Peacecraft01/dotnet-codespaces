@@ -80,7 +80,7 @@ public class Battle
             else
                 creature.SetActiveMove(creature.MoveB);
                 
-            SetRandomTarget(creature);
+            SetRandomTarget(creature, creature.ActiveMove.Target);
         }
     }
     
@@ -125,12 +125,12 @@ public class Battle
 
             case TargetType.RandomAlly:
             case TargetType.RandomEnemy:
-                SetRandomTarget(creature);
+                SetRandomTarget(creature, creature.ActiveMove.Target);
                 break;
         }
     }
     
-    public void SetRandomTarget(BattleCreature creature)
+    public void SetRandomTarget(BattleCreature creature, TargetType targetType)
     {
         bool isUserCreature = UserPlayer.Creatures.Contains(creature);
 
@@ -144,7 +144,7 @@ public class Battle
 
         List<int> validZones = new();
 
-        switch (creature.ActiveMove.Target)
+        switch (targetType)
         {
             case TargetType.SingleAlly:
             case TargetType.RandomAlly:
@@ -282,60 +282,70 @@ public class Battle
             
         foreach (Action action in creature.ActiveMove.Actions)
         {
-            switch (action.Target)
+            for (int hit = 0; hit < action.HitCount; hit++)
             {
-                case TargetType.Self:
-                    ApplyAction(action, creature, creature);
-                    break;
-                    
-                case TargetType.SingleAlly:
-                case TargetType.SingleOtherAlly:
-                case TargetType.RandomAlly:
-                    ApplyAction(action, creature, allies[creature.TargetZone-1]);
-                    break;
-                    
-                case TargetType.SingleEnemy:
-                case TargetType.RandomEnemy:
-                    ApplyAction(action, creature, enemies[creature.TargetZone-1]);
-                    break;
-                    
-                case TargetType.Anyone:
-                    if (creature.TargetZone < 4)
+                switch (action.Target)
+                {
+                    case TargetType.Self:
+                        ApplyAction(action, creature, creature);
+                        break;
+                        
+                    case TargetType.SingleAlly:
+                    case TargetType.SingleOtherAlly:
                         ApplyAction(action, creature, allies[creature.TargetZone-1]);
-                    else
-                        ApplyAction(action, creature, enemies[creature.TargetZone-4]);
-                    break;
-                    
-                case TargetType.AllAllies:
-                    foreach (BattleCreature curCreature in allies)
-                        ApplyAction(action, creature, curCreature);
-                    break;
-                
-                case TargetType.AllOtherAllies:
-                    foreach (BattleCreature curCreature in allies)
-                    {
-                        if (curCreature != creature)
+                        break;
+
+                    case TargetType.RandomAlly:
+                        if (action.RetargetEachHit) SetRandomTarget(creature, action.Target);
+                        ApplyAction(action, creature, allies[creature.TargetZone-1]);
+                        
+                    case TargetType.SingleEnemy:
+                        ApplyAction(action, creature, enemies[creature.TargetZone-1]);
+                        break;
+
+                    case TargetType.RandomEnemy:
+                        if (action.RetargetEachHit) SetRandomTarget(creature, action.Target);
+                        ApplyAction(action, creature, enemies[creature.TargetZone-1]);
+                        break;
+                        
+                    case TargetType.Anyone:
+                        if (creature.TargetZone < 4)
+                            ApplyAction(action, creature, allies[creature.TargetZone-1]);
+                        else
+                            ApplyAction(action, creature, enemies[creature.TargetZone-4]);
+                        break;
+                        
+                    case TargetType.AllAllies:
+                        foreach (BattleCreature curCreature in allies)
                             ApplyAction(action, creature, curCreature);
-                    }
-                    break;
+                        break;
                     
-                case TargetType.AllEnemies:
-                    foreach (BattleCreature curCreature in enemies)
-                        ApplyAction(action, creature, curCreature);
-                    break;
-                    
-                case TargetType.AllOthers:
-                    foreach (BattleCreature curCreature in allies.Concat(enemies))
-                    {
-                        if (curCreature != creature)
+                    case TargetType.AllOtherAllies:
+                        foreach (BattleCreature curCreature in allies)
+                        {
+                            if (curCreature != creature)
+                                ApplyAction(action, creature, curCreature);
+                        }
+                        break;
+                        
+                    case TargetType.AllEnemies:
+                        foreach (BattleCreature curCreature in enemies)
                             ApplyAction(action, creature, curCreature);
-                    }
-                    break;
-                    
-                case TargetType.All:
-                    foreach (BattleCreature curCreature in allies.Concat(enemies))
-                        ApplyAction(action, creature, curCreature);
-                    break;
+                        break;
+                        
+                    case TargetType.AllOthers:
+                        foreach (BattleCreature curCreature in allies.Concat(enemies))
+                        {
+                            if (curCreature != creature)
+                                ApplyAction(action, creature, curCreature);
+                        }
+                        break;
+                        
+                    case TargetType.All:
+                        foreach (BattleCreature curCreature in allies.Concat(enemies))
+                            ApplyAction(action, creature, curCreature);
+                        break;
+                }
             }
         }
         CheckForDeaths();
@@ -361,8 +371,6 @@ public class Battle
             && action.CondStatus != StatusType.None)
             amount += target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
 
-        for (int hit = 0; hit < action.HitCount; hit++)
-        {   
             switch (action.Effect)
             {
                 case EffectType.Damage:
@@ -398,7 +406,6 @@ public class Battle
                         target.CureStatus(status);
                     break;
             }
-        }
     }
 
     public bool ConditionsPassed(Action action, BattleCreature actor, BattleCreature target)

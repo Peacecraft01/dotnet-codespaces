@@ -36,6 +36,7 @@
           "Effect": "Damage",
           "Amount": [25, 30],
           "HitCount": [4, 5],
+          "RetargetEachHit": true,
           "Element": "Electric"
         },
         {

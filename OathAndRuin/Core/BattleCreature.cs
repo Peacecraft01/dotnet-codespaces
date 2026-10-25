@@ -274,7 +274,7 @@ public class BattleCreature
     
     public void ApplyStatus(StatusType statusType, int stacks)
     {
-        if (Immunities.Contains(statusType))
+        if (Immunities.Contains(statusType) || statusType == StatusType.None)
             return;
             
         Console.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
@@ -348,12 +348,13 @@ public class BattleCreature
         if (IsEmpty)
             return Name;
             
-        return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + Attack + ") - Spd(" + Speed + ") - Armor(" + Armor + ")" + GetStatusStrings();
+        return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + GetEffectiveAttack() +
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + GetStatusStrings();
     }
     
     public string GetStatusStrings()
     {
-        string statusesString = "\nStatuses: ";
+        string statusesString = "\n     Statuses: ";
         bool hasStatuses = false;
         
         foreach (Status status in Statuses)

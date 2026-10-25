@@ -10,7 +10,7 @@ public static class StatusLibrary
                 Type = StatusType.Burn,
                 MaxStacks = 1,
                 MaxDuration = 5,
-                DamagePerStack = 500,
+                DamagePerStack = 100,
                 AttackBuffPerStack = -25,
                 Modifier = StatModifierType.Percentage
             },
@@ -20,7 +20,7 @@ public static class StatusLibrary
                 Type = StatusType.Poison,
                 MaxStacks = 9999,
                 MaxDuration = 9999,
-                DamagePerStack = 5
+                DamagePerStack = 1
             },
             new Status
             {
@@ -37,7 +37,7 @@ public static class StatusLibrary
                 Type = StatusType.Bleed,
                 MaxStacks = 99,
                 MaxDuration = 9999,
-                DamagePerStack = 20,
+                DamagePerStack = 5,
                 AttackBuffPerStack = -5
             },
             new Status
@@ -46,7 +46,7 @@ public static class StatusLibrary
                 Type = StatusType.Frostbite,
                 MaxStacks = 99,
                 MaxDuration = 9999,
-                DamagePerStack = 10,
+                DamagePerStack = 5,
                 SpeedBuffPerStack = -5
             },
             new Status
@@ -55,7 +55,7 @@ public static class StatusLibrary
                 Type = StatusType.Blocking,
                 MaxStacks = 99,
                 MaxDuration = 1,
-                ArmorBuffPerStack = 500
+                ArmorBuffPerStack = 50
             }
         };
     }

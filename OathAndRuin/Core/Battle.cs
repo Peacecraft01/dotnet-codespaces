@@ -80,7 +80,7 @@ public class Battle
             else
                 creature.SetActiveMove(creature.MoveB);
                 
-            SetRandomTarget(creature, creature.ActiveMove.Target);
+            creature.SetTargetZone(GetRandomTarget(creature, creature.ActiveMove.Target));
         }
     }
     
@@ -125,12 +125,12 @@ public class Battle
 
             case TargetType.RandomAlly:
             case TargetType.RandomEnemy:
-                SetRandomTarget(creature, creature.ActiveMove.Target);
+                creature.SetTargetZone(GetRandomTarget(creature, creature.ActiveMove.Target));
                 break;
         }
     }
     
-    public void SetRandomTarget(BattleCreature creature, TargetType targetType)
+    public int GetRandomTarget(BattleCreature creature, TargetType targetType)
     {
         bool isUserCreature = UserPlayer.Creatures.Contains(creature);
 
@@ -156,7 +156,7 @@ public class Battle
                     if (target.IsEmpty || target.IsDead)
                         continue;
 
-                    if (creature.ActiveMove.Target == TargetType.SingleOtherAlly
+                    if (targetType == TargetType.SingleOtherAlly
                         && target == creature)
                         continue;
 
@@ -190,13 +190,12 @@ public class Battle
 
         if (validZones.Count == 0)
         {
-            creature.SetTargetZone(0);
-            return;
+            return 0;
         }
 
         int selectedZone = validZones[Random.Shared.Next(validZones.Count)];
 
-        creature.SetTargetZone(selectedZone);
+        return selectedZone;
     }
 //______________________________________________________________________________________________________
 
@@ -282,6 +281,8 @@ public class Battle
             
         foreach (Action action in creature.ActiveMove.Actions)
         {
+            if(creature.IsDead) break;
+
             for (int hit = 0; hit < action.HitCount; hit++)
             {
                 switch (action.Target)
@@ -296,18 +297,34 @@ public class Battle
                         break;
 
                     case TargetType.RandomAlly:
-                        if (action.RetargetEachHit) SetRandomTarget(creature, action.Target);
-                        ApplyAction(action, creature, allies[creature.TargetZone-1]);
-                        break;
+                    {
+                            int targetZone = action.RetargetEachHit
+                                ? GetRandomTarget(creature, action.Target)
+                                : creature.TargetZone;
+
+                            if (targetZone == 0)
+                                break;
+
+                            ApplyAction(action, creature, allies[targetZone - 1]);
+                            break;
+                    }
                         
                     case TargetType.SingleEnemy:
                         ApplyAction(action, creature, enemies[creature.TargetZone-1]);
                         break;
 
                     case TargetType.RandomEnemy:
-                        if (action.RetargetEachHit) SetRandomTarget(creature, action.Target);
-                        ApplyAction(action, creature, enemies[creature.TargetZone-1]);
+                    {
+                        int targetZone = action.RetargetEachHit
+                            ? GetRandomTarget(creature, action.Target)
+                            : creature.TargetZone;
+
+                        if (targetZone == 0)
+                            break;
+
+                        ApplyAction(action, creature, enemies[targetZone - 1]);
                         break;
+                    }
                         
                     case TargetType.Anyone:
                         if (creature.TargetZone < 4)

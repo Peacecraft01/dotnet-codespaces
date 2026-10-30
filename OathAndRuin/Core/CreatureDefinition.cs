@@ -57,6 +57,28 @@ public class CreatureDefinition
             Random.Shared.Next(validCombinations.Count)
         ];
 
+        // Debug case to force a specific move
+        foreach (CreatureMoveDefinition move in MovePossibilities)
+        {
+            if (move.Slot == MoveSlot.Force)
+            {
+                return new CreatureCard
+                (
+                    Name,
+                    HealthRange.Roll(),
+                    AttackRange.Roll(),
+                    SpeedRange.Roll(),
+                    ArmorRange.Roll(),
+                    Element,
+                    Tribe,
+                    Immunities,
+                    Prize,
+                    move.GenerateCreatureMove(),
+                    move.GenerateCreatureMove()
+                );
+            }
+        }
+
         return new CreatureCard
         (
             Name,

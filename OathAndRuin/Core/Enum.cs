@@ -75,6 +75,7 @@ public enum MoveSlot
 {
     A,
     B,
+    Force,
     Either
 }
 

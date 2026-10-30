@@ -23,19 +23,26 @@ public class Program
         Player user = new Player("Sam", 10);
         Player enemy = new Player("Enemy", 10);
 
-        // Assign the first three creatures to the user
-        // and the remaining three to the enemy
-        for (int i = 0; i < 3; i++)
+        if(true) //want a random game
         {
-            user.AddCreature(
-                i + 1,
-                creatures[i].GenerateCreatureCard().GenerateBattleCreature()
-            );
+            // Assign the first three creatures to the user
+            // and the remaining three to the enemy
+            for (int i = 0; i < 3; i++)
+            {
+                user.AddCreature(
+                    i + 1,
+                    creatures[i].GenerateCreatureCard().GenerateBattleCreature()
+                );
 
-            enemy.AddCreature(
-                i + 1,
-                creatures[i + 3].GenerateCreatureCard().GenerateBattleCreature()
-            );
+                enemy.AddCreature(
+                    i + 1,
+                    creatures[i + 3].GenerateCreatureCard().GenerateBattleCreature()
+                );
+            }
+        }
+        else //manually assign creatures
+        {
+            user.AddCreature(1, CreatureLibrary.Load("StoneGolem.json").GenerateCreatureCard().GenerateBattleCreature());
         }
 
         Battle battle = new Battle(user, enemy);

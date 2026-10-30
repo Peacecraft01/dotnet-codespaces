@@ -4,6 +4,7 @@
   "AttackRange": [100, 150],
   "SpeedRange": [120, 160],
   "ArmorRange": 0,
+  "ReflectRange": 10,
   "Element": "Neutral",
   "Immunities": ["Poison"],
   "Prize": 3,
@@ -81,7 +82,7 @@
         },
         {
           "Effect": "CureStatus",
-          "CureStatus": "Poison"
+          "CureStatuses": ["Poison"]
         }
       ]
     }

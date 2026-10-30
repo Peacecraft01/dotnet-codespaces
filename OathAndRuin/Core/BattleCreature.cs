@@ -8,11 +8,13 @@ public class BattleCreature
     public int              BaseAttack          { get; private set; } = 0;
     public int              BaseSpeed           { get; private set; } = 0;
     public int              BaseArmor           { get; private set; } = 0;
+    public int              BaseReflect         { get; private set; } = 0;
     public int              Health              { get; private set; } = 0;
     public int              MaxHealth           { get; private set; } = 0;
     public int              Attack              { get; private set; } = 0;
     public int              Speed               { get; private set; } = 0;
     public int              Armor               { get; private set; } = 0;
+    public int              Reflect             { get; private set; } = 0;
     public ElementType      Element             { get; private set; } = ElementType.Neutral;
     public TribeType        Tribe               { get; private set; } = TribeType.None;
     public List<StatusType> Immunities          { get; private set; } = new();
@@ -30,7 +32,7 @@ public class BattleCreature
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public BattleCreature(string name, int health, int attack, int speed, int armor, ElementType element, TribeType tribe, List<StatusType> immunities,
+    public BattleCreature(string name, int health, int attack, int speed, int armor, int reflect, ElementType element, TribeType tribe, List<StatusType> immunities,
                           int prize, CreatureMove moveA, CreatureMove moveB)
     {
         Name            = name;
@@ -38,6 +40,7 @@ public class BattleCreature
         BaseAttack      = attack;
         BaseSpeed       = speed;
         BaseArmor       = armor;
+        BaseReflect     = reflect;
         Element         = element;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
@@ -135,6 +138,28 @@ public class BattleCreature
             Armor + (Armor * percentModifier / 100) + flatModifier);
     }
 
+    public int GetEffectiveReflect()
+    {
+        int flatModifier = 0;
+        int percentModifier = 0;
+
+        foreach (Status status in Statuses)
+        {
+            if (!status.IsActive())
+                continue;
+
+            int modifier = status.ReflectBuffPerStack * status.Stacks;
+
+            if (status.Modifier == StatModifierType.Percentage)
+                percentModifier += modifier;
+            else
+                flatModifier += modifier;
+        }
+
+        return Math.Max(0,
+            Reflect + (Reflect * percentModifier / 100) + flatModifier);
+    }
+
     public bool HasStatus(StatusType statusType)
     {
         foreach (Status status in Statuses)
@@ -181,6 +206,7 @@ public class BattleCreature
         Attack = BaseAttack;
         Speed = BaseSpeed;
         Armor = BaseArmor;
+        Reflect = BaseReflect;
         IsDead = false;
     }
     
@@ -198,6 +224,21 @@ public class BattleCreature
             Kill();
         }
     }
+
+    public void ApplyReflectDamage(int damage)
+    {
+        if (damage <= 0) return;
+            
+        Health -= damage;
+        
+        Console.Write("  " + Name + " took " + damage + " reflect damage. Reamining HP: " + Health + "\n");
+        
+        if (Health <= 0)
+        {
+            Health = 0;
+            Kill();
+        }
+    }
     
     public void ApplyStatusDamage(int damage, StatusType status)
     {
@@ -205,7 +246,7 @@ public class BattleCreature
         
         Health -= damage;
         
-        Console.Write("  " + Name + " took " + damage + status + " damage. Reamining HP: " + Health + "\n");
+        Console.Write("  " + Name + " took " + damage + " " + status + " damage. Reamining HP: " + Health + "\n");
         
         if (Health <= 0)
         {
@@ -349,7 +390,7 @@ public class BattleCreature
             return Name;
             
         return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + GetEffectiveAttack() +
-         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + GetStatusStrings();
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Reflect(" + GetEffectiveReflect() + ")" + GetStatusStrings();
     }
     
     public string GetStatusStrings()

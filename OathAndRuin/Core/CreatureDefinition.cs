@@ -8,6 +8,7 @@ public class CreatureDefinition
     public ValueRange                       AttackRange             { get; private set; } = new ValueRange();
     public ValueRange                       SpeedRange              { get; private set; } = new ValueRange();
     public ValueRange                       ArmorRange              { get; private set; } = new ValueRange();
+    public ValueRange                       ReflectRange            { get; private set; } = new ValueRange();
     public ElementType                      Element                 { get; private set; } = ElementType.Neutral;
     public TribeType                        Tribe                   { get; private set; } = TribeType.None;
     public List<StatusType>                 Immunities              { get; private set; } = new();
@@ -19,7 +20,7 @@ public class CreatureDefinition
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, 
+    public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, ValueRange reflectRange, 
                               ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities)
     {
         Name                = name;
@@ -27,6 +28,7 @@ public class CreatureDefinition
         AttackRange         = attackRange;
         SpeedRange          = speedRange;
         ArmorRange          = armorRange;
+        ReflectRange        = reflectRange;
         Element             = element;
         Tribe               = tribe;
         Immunities          = immunities ?? new();
@@ -57,25 +59,16 @@ public class CreatureDefinition
             Random.Shared.Next(validCombinations.Count)
         ];
 
+        CreatureMoveDefinition finalMoveA = selected.A;
+        CreatureMoveDefinition finalMoveB = selected.B;
+
         // Debug case to force a specific move
         foreach (CreatureMoveDefinition move in MovePossibilities)
         {
             if (move.Slot == MoveSlot.Force)
             {
-                return new CreatureCard
-                (
-                    Name,
-                    HealthRange.Roll(),
-                    AttackRange.Roll(),
-                    SpeedRange.Roll(),
-                    ArmorRange.Roll(),
-                    Element,
-                    Tribe,
-                    Immunities,
-                    Prize,
-                    move.GenerateCreatureMove(),
-                    move.GenerateCreatureMove()
-                );
+                finalMoveA = move;
+                finalMoveB = move;
             }
         }
 
@@ -86,12 +79,13 @@ public class CreatureDefinition
             AttackRange.Roll(),
             SpeedRange.Roll(),
             ArmorRange.Roll(),
+            ReflectRange.Roll(),
             Element,
             Tribe,
             Immunities,
             Prize,
-            selected.A.GenerateCreatureMove(),
-            selected.B.GenerateCreatureMove()
+            finalMoveA.GenerateCreatureMove(),
+            finalMoveB.GenerateCreatureMove()
         );
     }
 //______________________________________________________________________________________________________

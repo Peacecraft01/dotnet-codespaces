@@ -77,7 +77,7 @@ public class Action
 	            break;
 	            
 	        case EffectType.CureStatus:
-	            text = $"Cure {Status} {GetTargetText()}";
+	            text = $"Cure {string.Join(", ", CureStatuses)} {GetTargetText()}";
 	            break;
 
 	        default:

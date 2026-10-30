@@ -11,6 +11,7 @@ public class Status
     public int                  SpeedBuffPerStack       { get; init; } = 0;
     public int                  AttackBuffPerStack      { get; init; } = 0;
     public int                  ArmorBuffPerStack       { get; init; } = 0;
+    public int                  ReflectBuffPerStack     { get; init; } = 0;
     public StatModifierType     Modifier                { get; init; } = StatModifierType.Flat;
     public int                  Stacks                  { get; private set; } = 0;
     public int                  CurrentDuration         { get; private set; } = 0;

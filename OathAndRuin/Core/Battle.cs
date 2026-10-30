@@ -49,10 +49,7 @@ public class Battle
         foreach (BattleCreature creature in UserPlayer.Creatures)
         {
             if (creature.IsEmpty || creature.IsDead)
-            {
-                Console.Write("Creature " + creature.Name + " IsEmpty = " + creature.IsEmpty + ", IsDead = " + creature.IsDead + "\n");
                 continue;
-            }
             
             Console.Write("Select which move to use for " + creature.Name + "\n");
             Console.Write("1) " + creature.MoveA + "\n");
@@ -399,8 +396,10 @@ public class Battle
                     //account for target's armor if not self damage and damage isn't piercing
                     if (actor != target && !action.IsPiercing)
                         damage -= target.GetEffectiveArmor();
-                        
+                    
+                    int reflectDamage = target.GetEffectiveReflect();
                     target.ApplyDamage(damage);
+                    actor.ApplyReflectDamage(reflectDamage);
                 
                     if (RollStatusChance(action.StatusChance))
                         target.ApplyStatus(action.Status, action.StatusStacks);

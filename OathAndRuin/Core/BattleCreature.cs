@@ -8,13 +8,13 @@ public class BattleCreature
     public int              BaseAttack          { get; private set; } = 0;
     public int              BaseSpeed           { get; private set; } = 0;
     public int              BaseArmor           { get; private set; } = 0;
-    public int              BaseReflect         { get; private set; } = 0;
+    public int              BaseThorns          { get; private set; } = 0;
     public int              Health              { get; private set; } = 0;
     public int              MaxHealth           { get; private set; } = 0;
     public int              Attack              { get; private set; } = 0;
     public int              Speed               { get; private set; } = 0;
     public int              Armor               { get; private set; } = 0;
-    public int              Reflect             { get; private set; } = 0;
+    public int              Thorns              { get; private set; } = 0;
     public ElementType      Element             { get; private set; } = ElementType.Neutral;
     public TribeType        Tribe               { get; private set; } = TribeType.None;
     public List<StatusType> Immunities          { get; private set; } = new();
@@ -32,7 +32,7 @@ public class BattleCreature
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public BattleCreature(string name, int health, int attack, int speed, int armor, int reflect, ElementType element, TribeType tribe, List<StatusType> immunities,
+    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, ElementType element, TribeType tribe, List<StatusType> immunities,
                           int prize, CreatureMove moveA, CreatureMove moveB)
     {
         Name            = name;
@@ -40,7 +40,7 @@ public class BattleCreature
         BaseAttack      = attack;
         BaseSpeed       = speed;
         BaseArmor       = armor;
-        BaseReflect     = reflect;
+        BaseThorns      = thorns;
         Element         = element;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
@@ -138,7 +138,7 @@ public class BattleCreature
             Armor + (Armor * percentModifier / 100) + flatModifier);
     }
 
-    public int GetEffectiveReflect()
+    public int GetEffectiveThorns()
     {
         int flatModifier = 0;
         int percentModifier = 0;
@@ -157,7 +157,7 @@ public class BattleCreature
         }
 
         return Math.Max(0,
-            Reflect + (Reflect * percentModifier / 100) + flatModifier);
+            Thorns + (Thorns * percentModifier / 100) + flatModifier);
     }
 
     public bool HasStatus(StatusType statusType)
@@ -206,47 +206,30 @@ public class BattleCreature
         Attack = BaseAttack;
         Speed = BaseSpeed;
         Armor = BaseArmor;
-        Reflect = BaseReflect;
+        Thorns = BaseThorns;
         IsDead = false;
     }
     
-    public void ApplyDamage(int damage)
+    public void ApplyDamage(int damage, DamageSource damageSource, StatusType statusType = StatusType.None)
     {
         if (damage <= 0) return;
             
         Health -= damage;
         
-        Console.Write("  " + Name + " took " + damage + " damage. Reamining HP: " + Health + "\n");
-        
-        if (Health <= 0)
+        switch (damageSource)
         {
-            Health = 0;
-            Kill();
-        }
-    }
+            case DamageSource.Attack:
+                Console.Write("  " + Name + " took " + damage + " damage. Reamining HP: " + Health + "\n");
+                break;
 
-    public void ApplyReflectDamage(int damage)
-    {
-        if (damage <= 0) return;
-            
-        Health -= damage;
-        
-        Console.Write("  " + Name + " took " + damage + " reflect damage. Reamining HP: " + Health + "\n");
-        
-        if (Health <= 0)
-        {
-            Health = 0;
-            Kill();
+            case DamageSource.Status:
+                Console.Write("  " + Name + " took " + damage + " " + statusType + " damage. Reamining HP: " + Health + "\n");
+                break;
+
+            case DamageSource.Thorns:
+                Console.Write("  " + Name + " took " + damage + " thorns damage. Reamining HP: " + Health + "\n");
+                break;
         }
-    }
-    
-    public void ApplyStatusDamage(int damage, StatusType status)
-    {
-        if (damage <= 0) return;
-        
-        Health -= damage;
-        
-        Console.Write("  " + Name + " took " + damage + " " + status + " damage. Reamining HP: " + Health + "\n");
         
         if (Health <= 0)
         {
@@ -345,7 +328,7 @@ public class BattleCreature
         {
             if (status.IsActive())
             {
-                ApplyStatusDamage(status.GetDamage(), status.Type);
+                ApplyDamage(status.GetDamage(), DamageSource.Status, status.Type);
                 status.DecrementTurn();
             }
         }
@@ -390,7 +373,7 @@ public class BattleCreature
             return Name;
             
         return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + GetEffectiveAttack() +
-         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Reflect(" + GetEffectiveReflect() + ")" + GetStatusStrings();
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetStatusStrings();
     }
     
     public string GetStatusStrings()

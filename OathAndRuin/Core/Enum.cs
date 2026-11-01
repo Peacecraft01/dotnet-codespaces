@@ -22,6 +22,7 @@ public enum TargetType
     AllEnemies,
     AllOthers,
     All,
+    Attacker,
     None
 }
 
@@ -91,4 +92,12 @@ public enum ConditionSubject
 {
     Target,
     Actor
+}
+
+public enum DamageSource
+{
+    Attack,
+    Status,
+    Thorns,
+    TriggeredAction
 }

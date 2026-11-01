@@ -206,7 +206,7 @@ public class Battle
         {
             BattleCreature nextCreature = GetNextFastestCreature();
             if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
-            ExecuteActionList(nextCreature, nextCreature.ActiveMove);
+            ExecuteActionList(nextCreature, nextCreature.ActiveMove.Actions);
             nextCreature.ClearActiveMove();
         }
     }
@@ -263,7 +263,7 @@ public class Battle
         return fastest;
     }
     
-    public void ExecuteActionList(BattleCreature creature, List<Action> actionList)
+    public void ExecuteActionList(BattleCreature creature, List<Action> actionList, bool allowDeadActor = false)
     {
         Console.Write(creature.Name + " uses " + creature.ActiveMove.Name + "\n");
         
@@ -279,7 +279,7 @@ public class Battle
             
         foreach (Action action in actionList)
         {
-            if(creature.IsDead) break;
+            if(creature.IsDead && !allowDeadActor) break;
 
             for (int hit = 0; hit < action.HitCount; hit++)
             {
@@ -397,9 +397,9 @@ public class Battle
                     if (actor != target && !action.IsPiercing)
                         damage -= target.GetEffectiveArmor();
                     
-                    int reflectDamage = target.GetEffectiveReflect();
-                    target.ApplyDamage(damage);
-                    actor.ApplyReflectDamage(reflectDamage);
+                    int thornsDamage = target.GetEffectiveThorns();
+                    target.ApplyDamage(damage, DamageSource.Attack);
+                    actor.ApplyDamage(thornsDamage, DamageSource.Thorns);
                 
                     if (RollStatusChance(action.StatusChance))
                         target.ApplyStatus(action.Status, action.StatusStacks);

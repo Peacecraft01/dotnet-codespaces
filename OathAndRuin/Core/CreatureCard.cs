@@ -8,7 +8,7 @@ public class CreatureCard
     public int                  Attack          { get; private set; } = 0;
     public int                  Speed           { get; private set; } = 0;
     public int                  Armor           { get; private set; } = 0;
-    public int                  Reflect         { get; private set; } = 0;
+    public int                  Thorns          { get; private set; } = 0;
     public ElementType          Element         { get; private set; } = ElementType.Neutral;
     public TribeType            Tribe           { get; private set; } = TribeType.None;
     public List<StatusType>     Immunities      { get; private set; } = new();
@@ -21,7 +21,7 @@ public class CreatureCard
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public CreatureCard(string name, int health, int attack, int speed, int armor, int reflect,
+    public CreatureCard(string name, int health, int attack, int speed, int armor, int thorns,
                         ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB)
     {
         Name            = name;
@@ -29,7 +29,7 @@ public class CreatureCard
         Attack          = attack;
         Speed           = speed;
         Armor           = armor;
-        Reflect         = reflect;
+        Thorns          = thorns;
         Element         = element;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
@@ -45,7 +45,7 @@ public class CreatureCard
 //******************************************************************************************************
     public BattleCreature GenerateBattleCreature()
     {
-        return new BattleCreature(Name, Health, Attack, Speed, Armor, Reflect, Element, Tribe, Immunities, Prize, MoveA, MoveB);
+        return new BattleCreature(Name, Health, Attack, Speed, Armor, Thorns, Element, Tribe, Immunities, Prize, MoveA, MoveB);
     }
 //______________________________________________________________________________________________________
 
@@ -61,7 +61,7 @@ public class CreatureCard
         $"Attack:  {Attack}\n" +
         $"Speed:   {Speed}\n" +
         $"Armor:   {Armor}\n" +
-        $"Reflect: {Reflect}\n" +
+        $"Thorns:  {Thorns}\n" +
         $"Element: {Element}\n" +
         $"Prize:   {Prize}\n" +
         $"\n" +

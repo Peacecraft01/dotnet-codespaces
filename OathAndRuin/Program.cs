@@ -32,7 +32,9 @@ public class Program
         Player user = new Player("Sam", 10);
         Player enemy = new Player("Enemy", 10);
 
-        if(false) //want a random game
+        bool goRandom = false;
+
+        if(goRandom) //want a random game
         {
             // Assign the first three creatures to the user
             // and the remaining three to the enemy

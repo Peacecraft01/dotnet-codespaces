@@ -8,27 +8,35 @@ public class CreatureDefinition
     public ValueRange                       AttackRange             { get; private set; } = new ValueRange();
     public ValueRange                       SpeedRange              { get; private set; } = new ValueRange();
     public ValueRange                       ArmorRange              { get; private set; } = new ValueRange();
-    public ValueRange                       ReflectRange            { get; private set; } = new ValueRange();
+    public ValueRange                       ThornsRange             { get; private set; } = new ValueRange();
     public ElementType                      Element                 { get; private set; } = ElementType.Neutral;
     public TribeType                        Tribe                   { get; private set; } = TribeType.None;
     public List<StatusType>                 Immunities              { get; private set; } = new();
     public int                              Prize                   { get; private set; } = 0;
     public List<CreatureMoveDefinition>     MovePossibilities       { get; private set; } = new List<CreatureMoveDefinition>();
+    public List<Action>                     EndOfTurnActions        { get; private set; } = new();
+    public List<Action>                     EnterBattleActions      { get; private set; } = new();
+    public List<Action>                     AttackedActions         { get; private set; } = new();
+    public List<Action>                     OnDeathActions          { get; private set; } = new();
+    public List<Action>                     OnAllyDeathActions      { get; private set; } = new();
+    public List<Action>                     OnEnemyDeathActions     { get; private set; } = new();
 //______________________________________________________________________________________________________
 
     
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, ValueRange reflectRange, 
-                              ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities)
+    public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, ValueRange thornsRange, 
+                              ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities,
+                              List<Action> EndOfTurnActions, List<Action> EnterBattleActions, List<Action> AttackedActions, List<Action> OnDeathActions,
+                              List<Action> OnAllyDeathActions, List<Action> OnEnemyDeathActions)
     {
         Name                = name;
         HealthRange         = healthRange;
         AttackRange         = attackRange;
         SpeedRange          = speedRange;
         ArmorRange          = armorRange;
-        ReflectRange        = reflectRange;
+        ThornsRange         = thornsRange;
         Element             = element;
         Tribe               = tribe;
         Immunities          = immunities ?? new();
@@ -79,7 +87,7 @@ public class CreatureDefinition
             AttackRange.Roll(),
             SpeedRange.Roll(),
             ArmorRange.Roll(),
-            ReflectRange.Roll(),
+            ThornsRange.Roll(),
             Element,
             Tribe,
             Immunities,

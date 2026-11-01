@@ -206,7 +206,8 @@ public class Battle
         {
             BattleCreature nextCreature = GetNextFastestCreature();
             if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
-            ExecuteNextMove(nextCreature);
+            ExecuteActionList(nextCreature, nextCreature.ActiveMove);
+            nextCreature.ClearActiveMove();
         }
     }
     
@@ -262,7 +263,7 @@ public class Battle
         return fastest;
     }
     
-    public void ExecuteNextMove(BattleCreature creature)
+    public void ExecuteActionList(BattleCreature creature, List<Action> actionList)
     {
         Console.Write(creature.Name + " uses " + creature.ActiveMove.Name + "\n");
         
@@ -276,7 +277,7 @@ public class Battle
             ? EnemyPlayer.Creatures
             : UserPlayer.Creatures;
             
-        foreach (Action action in creature.ActiveMove.Actions)
+        foreach (Action action in actionList)
         {
             if(creature.IsDead) break;
 
@@ -364,7 +365,6 @@ public class Battle
             }
         }
         CheckForDeaths();
-        creature.ClearActiveMove();
     }
 
     public void ApplyAction (Action action, BattleCreature actor, BattleCreature target)

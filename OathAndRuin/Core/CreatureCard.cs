@@ -15,6 +15,12 @@ public class CreatureCard
     public int                  Prize           { get; private set; } = 0;
     public CreatureMove         MoveA           { get; private set; } = new CreatureMove();
     public CreatureMove         MoveB           { get; private set; } = new CreatureMove();
+    public List<Action>                     EndOfTurnActions        { get; private set; } = new();
+    public List<Action>                     EnterBattleActions      { get; private set; } = new();
+    public List<Action>                     AttackedActions         { get; private set; } = new();
+    public List<Action>                     OnDeathActions          { get; private set; } = new();
+    public List<Action>                     OnAllyDeathActions      { get; private set; } = new();
+    public List<Action>                     OnEnemyDeathActions     { get; private set; } = new();
 //______________________________________________________________________________________________________
 
     
@@ -22,7 +28,9 @@ public class CreatureCard
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureCard(string name, int health, int attack, int speed, int armor, int thorns,
-                        ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB)
+                        ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB,
+                        List<Action> endOfTurnActions, List<Action> enterBattleActions, List<Action> attackedActions, List<Action> onDeathActions,
+                        List<Action> onAllyDeathActions, List<Action> onEnemyDeathActions)
     {
         Name            = name;
         Health          = health;
@@ -36,6 +44,12 @@ public class CreatureCard
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;
+        EndOfTurnActions    = endOfTurnActions;
+        EnterBattleActions  = enterBattleActions;
+        AttackedActions     = attackedActions;
+        OnDeathActions      = onDeathActions;
+        OnAllyDeathActions  = onAllyDeathActions;
+        OnEnemyDeathActions = onEnemyDeathActions;
     }
 //______________________________________________________________________________________________________
 
@@ -45,7 +59,27 @@ public class CreatureCard
 //******************************************************************************************************
     public BattleCreature GenerateBattleCreature()
     {
-        return new BattleCreature(Name, Health, Attack, Speed, Armor, Thorns, Element, Tribe, Immunities, Prize, MoveA, MoveB);
+        return new BattleCreature
+        (
+            Name,
+            Health,
+            Attack, 
+            Speed, 
+            Armor, 
+            Thorns, 
+            Element, 
+            Tribe, 
+            Immunities, 
+            Prize, 
+            MoveA, 
+            MoveB,
+            EndOfTurnActions,
+            EnterBattleActions,
+            AttackedActions,
+            OnDeathActions,
+            OnAllyDeathActions,
+            OnEnemyDeathActions
+        );
     }
 //______________________________________________________________________________________________________
 

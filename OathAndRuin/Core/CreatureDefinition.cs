@@ -28,8 +28,8 @@ public class CreatureDefinition
 //******************************************************************************************************
     public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, ValueRange thornsRange, 
                               ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities,
-                              List<Action> EndOfTurnActions, List<Action> EnterBattleActions, List<Action> AttackedActions, List<Action> OnDeathActions,
-                              List<Action> OnAllyDeathActions, List<Action> OnEnemyDeathActions)
+                              List<Action> endOfTurnActions, List<Action> enterBattleActions, List<Action> attackedActions, List<Action> onDeathActions,
+                              List<Action> onAllyDeathActions, List<Action> onEnemyDeathActions)
     {
         Name                = name;
         HealthRange         = healthRange;
@@ -42,6 +42,12 @@ public class CreatureDefinition
         Immunities          = immunities ?? new();
         Prize               = prize;
         MovePossibilities   = movePossibilities;
+        EndOfTurnActions    = endOfTurnActions;
+        EnterBattleActions  = enterBattleActions;
+        AttackedActions     = attackedActions;
+        OnDeathActions      = onDeathActions;
+        OnAllyDeathActions  = onAllyDeathActions;
+        OnEnemyDeathActions = onEnemyDeathActions;
     }
 //______________________________________________________________________________________________________
 
@@ -93,7 +99,13 @@ public class CreatureDefinition
             Immunities,
             Prize,
             finalMoveA.GenerateCreatureMove(),
-            finalMoveB.GenerateCreatureMove()
+            finalMoveB.GenerateCreatureMove(),
+            EndOfTurnActions,
+            EnterBattleActions,
+            AttackedActions,
+            OnDeathActions,
+            OnAllyDeathActions,
+            OnEnemyDeathActions
         );
     }
 //______________________________________________________________________________________________________

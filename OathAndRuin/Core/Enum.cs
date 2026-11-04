@@ -101,3 +101,13 @@ public enum DamageSource
     Thorns,
     TriggeredAction
 }
+
+public enum TriggerType
+{
+    Attacked,
+    EndOfTurn,
+    EnteredBattle,
+    OnOwnDeath,
+    OnAllyDeath,
+    OnEnemyDeath
+}

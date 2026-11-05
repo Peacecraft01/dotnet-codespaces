@@ -15,12 +15,7 @@ public class CreatureCard
     public int                  Prize           { get; private set; } = 0;
     public CreatureMove         MoveA           { get; private set; } = new CreatureMove();
     public CreatureMove         MoveB           { get; private set; } = new CreatureMove();
-    public List<Action>                     EndOfTurnActions        { get; private set; } = new();
-    public List<Action>                     EnterBattleActions      { get; private set; } = new();
-    public List<Action>                     AttackedActions         { get; private set; } = new();
-    public List<Action>                     OnDeathActions          { get; private set; } = new();
-    public List<Action>                     OnAllyDeathActions      { get; private set; } = new();
-    public List<Action>                     OnEnemyDeathActions     { get; private set; } = new();
+    public List<Ability>        Abilities       { get; private set; } = new();
 //______________________________________________________________________________________________________
 
     
@@ -29,8 +24,7 @@ public class CreatureCard
 //******************************************************************************************************
     public CreatureCard(string name, int health, int attack, int speed, int armor, int thorns,
                         ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB,
-                        List<Action> endOfTurnActions, List<Action> enterBattleActions, List<Action> attackedActions, List<Action> onDeathActions,
-                        List<Action> onAllyDeathActions, List<Action> onEnemyDeathActions)
+                        List<Ability> abilities)
     {
         Name            = name;
         Health          = health;
@@ -44,12 +38,7 @@ public class CreatureCard
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;
-        EndOfTurnActions    = endOfTurnActions;
-        EnterBattleActions  = enterBattleActions;
-        AttackedActions     = attackedActions;
-        OnDeathActions      = onDeathActions;
-        OnAllyDeathActions  = onAllyDeathActions;
-        OnEnemyDeathActions = onEnemyDeathActions;
+        Abilities       = abilities;
     }
 //______________________________________________________________________________________________________
 
@@ -73,12 +62,7 @@ public class CreatureCard
             Prize, 
             MoveA, 
             MoveB,
-            EndOfTurnActions,
-            EnterBattleActions,
-            AttackedActions,
-            OnDeathActions,
-            OnAllyDeathActions,
-            OnEnemyDeathActions
+            Abilities
         );
     }
 //______________________________________________________________________________________________________

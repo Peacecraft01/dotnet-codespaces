@@ -31,15 +31,15 @@ public class ActionDefinition
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
-    public Action GenerateAction(TargetType moveTarget)
+    public Action GenerateAction(TargetType parentTarget)
     {
         return new Action()
         {
             Effect          =       this.Effect,
 
-            //If TargetType is None, inherit the move's target
+            //If TargetType is None, inherit the parent's target
             Target = this.Target == TargetType.None
-            ? moveTarget
+            ? parentTarget
             : this.Target,
 
             Element         =       this.Element,

@@ -14,12 +14,7 @@ public class CreatureDefinition
     public List<StatusType>                 Immunities              { get; private set; } = new();
     public int                              Prize                   { get; private set; } = 0;
     public List<CreatureMoveDefinition>     MovePossibilities       { get; private set; } = new List<CreatureMoveDefinition>();
-    public List<Action>                     EndOfTurnActions        { get; private set; } = new();
-    public List<Action>                     EnterBattleActions      { get; private set; } = new();
-    public List<Action>                     AttackedActions         { get; private set; } = new();
-    public List<Action>                     OnDeathActions          { get; private set; } = new();
-    public List<Action>                     OnAllyDeathActions      { get; private set; } = new();
-    public List<Action>                     OnEnemyDeathActions     { get; private set; } = new();
+    public List<AbilityDefinition>          Abilities               { get; private set; } = new();
 //______________________________________________________________________________________________________
 
     
@@ -28,8 +23,7 @@ public class CreatureDefinition
 //******************************************************************************************************
     public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, ValueRange thornsRange, 
                               ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities,
-                              List<Action> endOfTurnActions, List<Action> enterBattleActions, List<Action> attackedActions, List<Action> onDeathActions,
-                              List<Action> onAllyDeathActions, List<Action> onEnemyDeathActions)
+                              List<AbilityDefinition> abilities)
     {
         Name                = name;
         HealthRange         = healthRange;
@@ -42,12 +36,7 @@ public class CreatureDefinition
         Immunities          = immunities ?? new();
         Prize               = prize;
         MovePossibilities   = movePossibilities;
-        EndOfTurnActions    = endOfTurnActions;
-        EnterBattleActions  = enterBattleActions;
-        AttackedActions     = attackedActions;
-        OnDeathActions      = onDeathActions;
-        OnAllyDeathActions  = onAllyDeathActions;
-        OnEnemyDeathActions = onEnemyDeathActions;
+        Abilities           = abilities;
     }
 //______________________________________________________________________________________________________
 
@@ -86,6 +75,13 @@ public class CreatureDefinition
             }
         }
 
+        //Roll the Abilities
+        List<Ability> rolledAbilities = new();
+        foreach (AbilityDefinition ability in Abilities)
+        {
+            rolledAbilities.Add(ability.GenerateRolledAbility());
+        }
+
         return new CreatureCard
         (
             Name,
@@ -100,12 +96,7 @@ public class CreatureDefinition
             Prize,
             finalMoveA.GenerateCreatureMove(),
             finalMoveB.GenerateCreatureMove(),
-            EndOfTurnActions,
-            EnterBattleActions,
-            AttackedActions,
-            OnDeathActions,
-            OnAllyDeathActions,
-            OnEnemyDeathActions
+            rolledAbilities
         );
     }
 //______________________________________________________________________________________________________

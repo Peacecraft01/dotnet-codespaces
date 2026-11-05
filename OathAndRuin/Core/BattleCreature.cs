@@ -21,12 +21,7 @@ public class BattleCreature
     public int              Prize               { get; private set; } = 0;
     public CreatureMove     MoveA               { get; private set; } = new CreatureMove();
     public CreatureMove     MoveB               { get; private set; } = new CreatureMove();
-    public List<Action>     EndOfTurnActions    { get; private set; } = new();
-    public List<Action>     EnterBattleActions  { get; private set; } = new();
-    public List<Action>     AttackedActions     { get; private set; } = new();
-    public List<Action>     OnDeathActions      { get; private set; } = new();
-    public List<Action>     OnAllyDeathActions  { get; private set; } = new();
-    public List<Action>     OnEnemyDeathActions { get; private set; } = new();
+    public List<Ability>    Abilities           { get; private set; } = new();
     public List<Status>     Statuses            { get; private set; } = StatusLibrary.GenerateStatusList();
     public bool             IsDead              { get; private set; } = false;
     public bool             IsEmpty             { get; private set; } = false;
@@ -40,8 +35,7 @@ public class BattleCreature
 //******************************************************************************************************
     public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, ElementType element, TribeType tribe, List<StatusType> immunities,
                           int prize, CreatureMove moveA, CreatureMove moveB,
-                          List<Action> endOfTurnActions, List<Action> enterBattleActions, List<Action> attackedActions, List<Action> onDeathActions,
-                          List<Action> onAllyDeathActions, List<Action> onEnemyDeathActions)
+                          List<Ability> abilities)
     {
         Name            = name;
         BaseMaxHealth   = health;
@@ -55,12 +49,7 @@ public class BattleCreature
         Prize           = prize;
         MoveA           = moveA;
         MoveB           = moveB;
-        EndOfTurnActions    = endOfTurnActions;
-        EnterBattleActions  = enterBattleActions;
-        AttackedActions     = attackedActions;
-        OnDeathActions      = onDeathActions;
-        OnAllyDeathActions  = onAllyDeathActions;
-        OnEnemyDeathActions = onEnemyDeathActions;
+        Abilities       = abilities;
         
         Reset();
     }

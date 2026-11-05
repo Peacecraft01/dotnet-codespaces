@@ -109,5 +109,6 @@ public enum TriggerType
     EnteredBattle,
     OnOwnDeath,
     OnAllyDeath,
-    OnEnemyDeath
+    OnEnemyDeath,
+    None
 }

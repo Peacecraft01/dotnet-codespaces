@@ -36,7 +36,7 @@ public class CreatureDefinition
         Immunities          = immunities ?? new();
         Prize               = prize;
         MovePossibilities   = movePossibilities;
-        Abilities           = abilities;
+        Abilities           = abilities ?? new();
     }
 //______________________________________________________________________________________________________
 

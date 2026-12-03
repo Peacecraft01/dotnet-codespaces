@@ -539,7 +539,8 @@ public class Battle
     //     adds every ability that reacts to it to PendingAbilities.
     //  2. ResolveDeathsAndTriggers runs all pending abilities in speed order. Anything they
     //     trigger (more deaths, more attacks) is queued and resolved in the next round.
-    //  3. Once nothing is left pending, dead creatures are removed from their zones.
+    //  3. Once nothing is left pending, dead creatures are reborn if they have rebirths left,
+    //     otherwise they're removed from their zones.
     //
     // This can't loop forever: Attacked abilities can never deal damage (checked when loading
     // the creature JSON), each creature only dies once, and the other triggers fire once per turn.
@@ -606,7 +607,7 @@ public class Battle
                 ExecuteTriggeredAbility(triggered);
         }
 
-        RemoveDeadCreatures();
+        RebirthOrRemoveDeadCreatures();
     }
 
     public void ExecuteTriggeredAbility(TriggeredAbility triggered)
@@ -632,8 +633,9 @@ public class Battle
             .ToList();
     }
 
-    // Creatures that just died: pay out their prize and queue their death triggers.
-    // They stay in their zone for now so their abilities still know who their allies are.
+    // Creatures that just died: queue their death triggers, and pay out their prize if it's
+    // their final death. They stay in their zone for now so their abilities still know who
+    // their allies are. Death triggers fire on every death, even ones the creature is reborn from.
     private void HandleNewDeaths()
     {
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
@@ -642,7 +644,10 @@ public class Battle
                 continue;
 
             HandledDeaths.Add(creature);
-            GetOwner(creature).DealPrizeDamage(creature.Prize);
+
+            bool isFinalDeath = creature.RebirthsLeft == 0;
+            if (isFinalDeath)
+                GetOwner(creature).DealPrizeDamage(creature.Prize);
 
             QueueTrigger(TriggerType.OnOwnDeath, creature);
             QueueTrigger(TriggerType.OnAllyDeath, creature);
@@ -650,14 +655,22 @@ public class Battle
         }
     }
 
-    // Clears the zones of dead creatures and checks if a player is out of creatures
-    private void RemoveDeadCreatures()
+    // Dead creatures with rebirths left come back to life, the rest are cleared from their zones.
+    // Then checks if a player is out of creatures.
+    private void RebirthOrRemoveDeadCreatures()
     {
         foreach (Player player in new[] { UserPlayer, EnemyPlayer })
         {
             for (int i = 0; i < player.Creatures.Count; i++)
             {
-                if (!player.Creatures[i].IsEmpty && player.Creatures[i].IsDead)
+                BattleCreature creature = player.Creatures[i];
+
+                if (creature.IsEmpty || !creature.IsDead)
+                    continue;
+
+                if (creature.RebirthsLeft > 0)
+                    creature.Rebirth();
+                else
                     player.Creatures[i] = new BattleCreature();
             }
 

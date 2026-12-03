@@ -9,6 +9,8 @@ public class CreatureDefinition
     public ValueRange                       SpeedRange              { get; init; } = new ValueRange();
     public ValueRange                       ArmorRange              { get; init; } = new ValueRange();
     public ValueRange                       ThornsRange             { get; init; } = new ValueRange();
+    public ValueRange                       RebirthsRange           { get; init; } = new ValueRange();
+    public ValueRange                       RebirthHealthRange      { get; init; } = new ValueRange(100); // % of max health
     public ElementType                      Element                 { get; init; } = ElementType.Neutral;
     public TribeType                        Tribe                   { get; init; } = TribeType.None;
     public List<StatusType>                 Immunities              { get; init; } = new();
@@ -67,6 +69,8 @@ public class CreatureDefinition
             SpeedRange.Roll(),
             ArmorRange.Roll(),
             ThornsRange.Roll(),
+            RebirthsRange.Roll(),
+            RebirthHealthRange.Roll(),
             Element,
             Tribe,
             Immunities,

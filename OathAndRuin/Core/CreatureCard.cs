@@ -9,6 +9,8 @@ public class CreatureCard
     public int                  Speed           { get; private set; } = 0;
     public int                  Armor           { get; private set; } = 0;
     public int                  Thorns          { get; private set; } = 0;
+    public int                  Rebirths        { get; private set; } = 0;
+    public int                  RebirthHealth   { get; private set; } = 0;
     public ElementType          Element         { get; private set; } = ElementType.Neutral;
     public TribeType            Tribe           { get; private set; } = TribeType.None;
     public List<StatusType>     Immunities      { get; private set; } = new();
@@ -22,7 +24,7 @@ public class CreatureCard
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public CreatureCard(string name, int health, int attack, int speed, int armor, int thorns,
+    public CreatureCard(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth,
                         ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB,
                         List<Ability> abilities)
     {
@@ -32,6 +34,8 @@ public class CreatureCard
         Speed           = speed;
         Armor           = armor;
         Thorns          = thorns;
+        Rebirths        = rebirths;
+        RebirthHealth   = rebirthHealth;
         Element         = element;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
@@ -56,6 +60,8 @@ public class CreatureCard
             Speed, 
             Armor, 
             Thorns, 
+            Rebirths,
+            RebirthHealth,
             Element, 
             Tribe, 
             Immunities, 
@@ -80,6 +86,7 @@ public class CreatureCard
         $"Speed:   {Speed}\n" +
         $"Armor:   {Armor}\n" +
         $"Thorns:  {Thorns}\n" +
+        $"Rebirths: {Rebirths} (at {RebirthHealth}% health)\n" +
         $"Element: {Element}\n" +
         $"Prize:   {Prize}\n" +
         $"\n" +
@@ -141,6 +148,8 @@ public class CreatureCard
         output += Line($"  ATTACK : {Attack:N0}") + "\n";
         output += Line($"  SPEED  : {Speed:N0}") + "\n";
         output += Line($"  PRIZE  : {Prize:N0}") + "\n";
+        if (Rebirths > 0)
+            output += Line($"  REBIRTH: {Rebirths} (at {RebirthHealth}% health)") + "\n";
         output += Line() + "\n";
         output += border + "\n";
 

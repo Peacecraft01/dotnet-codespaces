@@ -9,6 +9,8 @@ public class BattleCreature
     public int              BaseSpeed           { get; private set; } = 0;
     public int              BaseArmor           { get; private set; } = 0;
     public int              BaseThorns          { get; private set; } = 0;
+    public int              RebirthsLeft        { get; private set; } = 0;
+    public int              RebirthHealth       { get; private set; } = 0; // % of max health when reborn
     public int              Health              { get; private set; } = 0;
     public int              MaxHealth           { get; private set; } = 0;
     public int              Attack              { get; private set; } = 0;
@@ -34,7 +36,7 @@ public class BattleCreature
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, ElementType element, TribeType tribe, List<StatusType> immunities,
+    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth, ElementType element, TribeType tribe, List<StatusType> immunities,
                           int prize, CreatureMove moveA, CreatureMove moveB,
                           List<Ability> abilities)
     {
@@ -44,6 +46,8 @@ public class BattleCreature
         BaseSpeed       = speed;
         BaseArmor       = armor;
         BaseThorns      = thorns;
+        RebirthsLeft    = rebirths;
+        RebirthHealth   = rebirthHealth;
         Element         = element;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
@@ -305,6 +309,18 @@ public class BattleCreature
         }
     }
     
+    // Comes back to life fresh: base stats, no statuses, and RebirthHealth % of max health.
+    // Its move for this turn stays cleared (Kill already did that) so it can't act twice.
+    public void Rebirth()
+    {
+        RebirthsLeft--;
+        Reset();
+        Statuses = StatusLibrary.GenerateStatusList();
+        Health = Math.Max(1, MaxHealth * RebirthHealth / 100);
+
+        Console.Write("  " + Name + " is reborn with " + Health + " HP! (" + RebirthsLeft + " rebirths left)\n");
+    }
+
     public void Kill()
     {
         Console.Write("  " + Name + " has been killed!\n");
@@ -344,7 +360,14 @@ public class BattleCreature
             return Name;
             
         return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + GetEffectiveAttack() +
-         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetStatusStrings();
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings();
+    }
+
+    public string GetRebirthString()
+    {
+        if (RebirthsLeft == 0)
+            return "";
+        return " - Rebirths(" + RebirthsLeft + ")";
     }
     
     public string GetStatusStrings()

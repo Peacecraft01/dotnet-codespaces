@@ -123,9 +123,9 @@ public class ConsoleGame
     {
         foreach (BattleCreature creature in battle.GetLivingCreatures(User))
         {
-            List<CreatureMove> moves = creature.GetAvailableMoves();
+            List<CreatureMove> moves = battle.GetUsableMoves(creature);
 
-            if (moves.Count == 0)
+            if (creature.GetMoves().Count == 0)
             {
                 Console.Write(creature.Name + " has no moves to use.\n");
                 continue;
@@ -133,8 +133,19 @@ public class ConsoleGame
 
             Console.Write("Select which move to use for " + creature.Name + "\n");
             for (int i = 0; i < moves.Count; i++)
-                Console.Write((i + 1) + ") " + moves[i] + "\n");
+            {
+                Console.Write((i + 1) + ") " + moves[i]);
+
+                int? usesLeft = creature.GetUsesLeft(moves[i]);
+                if (usesLeft != null)
+                    Console.Write("  Uses left: " + usesLeft + "\n");
+                Console.Write("\n");
+            }
             Console.Write((moves.Count + 1) + ") Skip\n");
+
+            // Moves it has but can't pick right now, so the user knows why they're missing
+            foreach (CreatureMove lockedMove in creature.GetMoves().Where(m => !moves.Contains(m)))
+                Console.Write("   Can't use " + lockedMove.Name + ": " + battle.GetUnusableReason(creature, lockedMove) + "\n");
 
             int moveSelection = ReadChoice(1, moves.Count + 1);
             if (moveSelection > moves.Count)

@@ -82,7 +82,7 @@ public class CreatureCard
 // MOVES
 //******************************************************************************************************
     // The moves this creature actually has (one or both slots can be empty)
-    public List<CreatureMove> GetAvailableMoves()
+    public List<CreatureMove> GetMoves()
     {
         return new List<CreatureMove> { MoveA, MoveB }
             .Where(move => !move.NoMove)
@@ -127,7 +127,7 @@ public class CreatureCard
         if (Rebirths > 0)
             text += $" / Rebirths {Rebirths}";
 
-        List<CreatureMove> moves = GetAvailableMoves();
+        List<CreatureMove> moves = GetMoves();
         text += moves.Count == 0 ? " - No moves" : " - " + string.Join(", ", moves.Select(move => move.Name));
 
         if (Abilities.Count > 0)
@@ -213,6 +213,8 @@ public class CreatureCard
         void AddMove(string label, CreatureMove move)
         {
             AddText($"[{label}] {move.Name.ToUpper()}");
+            if (move.GetLimitText() != "")
+                AddText($"({move.GetLimitText()})");
             output += Line() + "\n";
 
             foreach (Action action in move.Actions)

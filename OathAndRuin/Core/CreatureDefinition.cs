@@ -3,44 +3,21 @@ public class CreatureDefinition
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string                           Name                    { get; private set; } = "Empty";
-    public ValueRange                       HealthRange             { get; private set; } = new ValueRange();
-    public ValueRange                       AttackRange             { get; private set; } = new ValueRange();
-    public ValueRange                       SpeedRange              { get; private set; } = new ValueRange();
-    public ValueRange                       ArmorRange              { get; private set; } = new ValueRange();
-    public ValueRange                       ThornsRange             { get; private set; } = new ValueRange();
-    public ElementType                      Element                 { get; private set; } = ElementType.Neutral;
-    public TribeType                        Tribe                   { get; private set; } = TribeType.None;
-    public List<StatusType>                 Immunities              { get; private set; } = new();
-    public int                              Prize                   { get; private set; } = 0;
-    public List<CreatureMoveDefinition>     MovePossibilities       { get; private set; } = new List<CreatureMoveDefinition>();
-    public List<AbilityDefinition>          Abilities               { get; private set; } = new();
+    public string                           Name                    { get; init; } = "Empty";
+    public ValueRange                       HealthRange             { get; init; } = new ValueRange();
+    public ValueRange                       AttackRange             { get; init; } = new ValueRange();
+    public ValueRange                       SpeedRange              { get; init; } = new ValueRange();
+    public ValueRange                       ArmorRange              { get; init; } = new ValueRange();
+    public ValueRange                       ThornsRange             { get; init; } = new ValueRange();
+    public ElementType                      Element                 { get; init; } = ElementType.Neutral;
+    public TribeType                        Tribe                   { get; init; } = TribeType.None;
+    public List<StatusType>                 Immunities              { get; init; } = new();
+    public int                              Prize                   { get; init; } = 0;
+    public List<CreatureMoveDefinition>     MovePossibilities       { get; init; } = new List<CreatureMoveDefinition>();
+    public List<AbilityDefinition>          Abilities               { get; init; } = new();
 //______________________________________________________________________________________________________
 
     
-//******************************************************************************************************
-// CONSTRUCTORS AND GETTERS/SETTERS
-//******************************************************************************************************
-    public CreatureDefinition(string name, ValueRange healthRange, ValueRange attackRange, ValueRange speedRange, ValueRange armorRange, ValueRange thornsRange, 
-                              ElementType element, TribeType tribe, List<StatusType> immunities, int prize, List<CreatureMoveDefinition> movePossibilities,
-                              List<AbilityDefinition> abilities)
-    {
-        Name                = name;
-        HealthRange         = healthRange;
-        AttackRange         = attackRange;
-        SpeedRange          = speedRange;
-        ArmorRange          = armorRange;
-        ThornsRange         = thornsRange;
-        Element             = element;
-        Tribe               = tribe;
-        Immunities          = immunities ?? new();
-        Prize               = prize;
-        MovePossibilities   = movePossibilities;
-        Abilities           = abilities ?? new();
-    }
-//______________________________________________________________________________________________________
-
-
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************

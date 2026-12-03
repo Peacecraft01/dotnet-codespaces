@@ -3,23 +3,10 @@ public class AbilityDefinition
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string                       Name            { get; set; } = "None";
-    public TriggerType                  Trigger         { get; set; } = TriggerType.None;
-    public TargetType                   Target          { get; set; } = TargetType.None;
-    public List<ActionDefinition>       Actions         { get; set; } = new();
-//______________________________________________________________________________________________________
-
-
-//******************************************************************************************************
-// CONSTRUCTORS AND GETTERS/SETTERS
-//******************************************************************************************************
-    public AbilityDefinition(string name, TriggerType trigger, TargetType target, List<ActionDefinition> actions)
-    {
-        Name    = name;
-        Trigger = trigger;
-        Target  = target;
-        Actions = actions;
-    }
+    public string                       Name            { get; init; } = "None";
+    public TriggerType                  Trigger         { get; init; } = TriggerType.None;
+    public TargetType                   Target          { get; init; } = TargetType.None;
+    public List<ActionDefinition>       Actions         { get; init; } = new();
 //______________________________________________________________________________________________________
 
 

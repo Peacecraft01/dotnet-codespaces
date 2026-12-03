@@ -55,6 +55,15 @@ public static class StatusLibrary
             },
             new Status
             {
+                // Drops speed to 0 so the creature acts last, until the end of the turn
+                Name = "Freeze",
+                Type = StatusType.Freeze,
+                MaxStacks = 1,
+                MaxDuration = 1,
+                SpeedBuffPerStack = -999
+            },
+            new Status
+            {
                 Name = "Blocking",
                 Type = StatusType.Blocking,
                 MaxStacks = 99,

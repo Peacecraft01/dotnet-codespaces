@@ -1,0 +1,23 @@
+{
+  "Name": "Crafted Turret",
+  "Collectible": false,
+  "HealthRange": [300, 500],
+  "AttackRange": [150, 200],
+  "SpeedRange": [150, 200],
+  "Element": "Neutral",
+  "Tribe": "Turret",
+  "Prize": 0,
+
+  "MovePossibilities": [
+    {
+      "Name": "Fire!",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100
+        }
+      ]
+    }
+  ]
+}

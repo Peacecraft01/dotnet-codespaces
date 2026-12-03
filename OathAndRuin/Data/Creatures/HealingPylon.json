@@ -1,0 +1,33 @@
+{
+  "Name": "Healing Pylon",
+  "HealthRange": [100, 130],
+  "AttackRange": 0,
+  "SpeedRange": 0,
+  "Element": "Neutral",
+  "Prize": 1,
+
+  "Abilities": [
+    {
+      "Name": "Focused Heal",
+      "Trigger": "EndOfTurn",
+      "Target": "RandomOtherAlly",
+      "Actions": [
+        {
+          "Effect": "Heal",
+          "Amount": [60, 100]
+        }
+      ]
+    },
+    {
+      "Name": "Healing Pulse",
+      "Trigger": "EndOfTurn",
+      "Target": "AllAllies",
+      "Actions": [
+        {
+          "Effect": "Heal",
+          "Amount": [30, 50]
+        }
+      ]
+    }
+  ]
+}

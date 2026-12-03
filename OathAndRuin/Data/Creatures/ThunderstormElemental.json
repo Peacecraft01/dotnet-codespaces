@@ -4,6 +4,7 @@
   "AttackRange": [310, 350],
   "SpeedRange": [290, 320],
   "Element": "Electric",
+  "Tribe": "Elemental",
   "Immunities": ["Paralyze"],
   "Prize": 2,
 

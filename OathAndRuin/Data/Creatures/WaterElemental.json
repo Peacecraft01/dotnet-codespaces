@@ -1,0 +1,54 @@
+{
+  "Name": "Water Elemental",
+  "HealthRange": [600, 800],
+  "AttackRange": [100, 130],
+  "SpeedRange": [200, 230],
+  "Element": "Water",
+  "Tribe": "Elemental",
+  "Prize": 2,
+
+  "MovePossibilities": [
+    {
+      "Name": "Incremental Waves",
+      "Target": "AllEnemies",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Element": "Water",
+          "Amount": [10, 20]
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "AllOtherAllies",
+          "Stat": "Attack",
+          "Amount": [5, 10],
+          "CondTribe": "Elemental"
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "Self",
+          "Stat": "Attack",
+          "Amount": [10, 20]
+        }
+      ]
+    },
+    {
+      "Name": "Healing Waves",
+      "Target": "AllAllies",
+      "Slot": "B",
+      "Cooldown": 1,
+      "Actions": [
+        {
+          "Effect": "Heal",
+          "Amount": [10, 20]
+        },
+        {
+          "Effect": "Heal",
+          "Amount": [10, 20],
+          "CondTribe": "Elemental"
+        }
+      ]
+    }
+  ]
+}

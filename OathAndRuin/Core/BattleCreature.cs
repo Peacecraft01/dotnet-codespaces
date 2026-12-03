@@ -30,6 +30,7 @@ public class BattleCreature
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
     public BattleCreature?  ChosenTarget        { get; private set; } = null;
     public bool             HasEnteredBattle    { get; private set; } = false;
+    public List<AuraBuff>   AuraBuffs           { get; private set; } = new();
 //______________________________________________________________________________________________________
 
 
@@ -83,8 +84,9 @@ public class BattleCreature
     public int GetEffectiveAttack() => GetEffectiveStat(StatType.Attack);
     public int GetEffectiveArmor()  => GetEffectiveStat(StatType.Armor);
     public int GetEffectiveThorns() => GetEffectiveStat(StatType.Thorns);
+    public int GetEffectiveMaxHealth() => Math.Max(1, GetEffectiveStat(StatType.MaxHealth));
 
-    // The stat's current value after applying buffs/debuffs from active statuses
+    // The stat's current value after applying buffs/debuffs from active statuses and auras
     public int GetEffectiveStat(StatType stat)
     {
         int currentValue = GetCurrentStat(stat);
@@ -102,6 +104,17 @@ public class BattleCreature
                 percentModifier += modifier;
             else
                 flatModifier += modifier;
+        }
+
+        foreach (AuraBuff buff in AuraBuffs)
+        {
+            if (buff.Stat != stat)
+                continue;
+
+            if (buff.Modifier == StatModifierType.Percentage)
+                percentModifier += buff.Amount;
+            else
+                flatModifier += buff.Amount;
         }
 
         int effectiveValue = currentValue
@@ -149,10 +162,10 @@ public class BattleCreature
         switch (state)
         {
             case CreatureState.FullHealth:
-                return (Health == MaxHealth);
+                return (Health == GetEffectiveMaxHealth());
 
             case CreatureState.BelowHalfHealth:
-                return (Health < MaxHealth/2);
+                return (Health < GetEffectiveMaxHealth()/2);
 
             default:
                 return false;
@@ -235,7 +248,7 @@ public class BattleCreature
 
                 MaxHealth = Math.Max(1, MaxHealth + change); //minimum 1 health
                 Health = Math.Max(1, Health + change);
-                Health = Math.Min(Health, MaxHealth);
+                Health = Math.Min(Health, GetEffectiveMaxHealth());
                 break;
             }
             
@@ -258,7 +271,7 @@ public class BattleCreature
     public void ApplyHeal(int amount)
     {
         Health += amount;
-        Health = Math.Min(Health, MaxHealth);
+        Health = Math.Min(Health, GetEffectiveMaxHealth());
         
         Console.Write("  " + Name + " has been healed by " + amount + ", Health = " + Health + "\n");
     }
@@ -321,6 +334,24 @@ public class BattleCreature
         Console.Write("  " + Name + " is reborn with " + Health + " HP! (" + RebirthsLeft + " rebirths left)\n");
     }
 
+    // Replaces the buffs this creature gets from auras (called by Battle.RecalculateAuras).
+    // Gaining max health from an aura also heals by that much, like getting a real +20 HP.
+    // Losing it lowers health only if it's now above the max, and can never kill.
+    public void SetAuraBuffs(List<AuraBuff> buffs)
+    {
+        int oldMaxHealth = GetEffectiveMaxHealth();
+        AuraBuffs = buffs;
+        int newMaxHealth = GetEffectiveMaxHealth();
+
+        if (IsDead)
+            return;
+
+        if (newMaxHealth > oldMaxHealth)
+            Health += newMaxHealth - oldMaxHealth;
+
+        Health = Math.Clamp(Health, 1, newMaxHealth);
+    }
+
     public void Kill()
     {
         Console.Write("  " + Name + " has been killed!\n");
@@ -342,7 +373,7 @@ public class BattleCreature
     {
         return
         $"=== {Name} ===\n" +
-        $"Health: {Health:N0} / {MaxHealth:N0} (Base Max: {BaseMaxHealth:N0})\n" +
+        $"Health: {Health:N0} / {GetEffectiveMaxHealth():N0} (Base Max: {BaseMaxHealth:N0})\n" +
         $"Attack: {Attack:N0} (Base: {BaseAttack:N0})\n" +
         $"Speed:  {Speed:N0} (Base: {BaseSpeed:N0})\n" +
         $"Armor:  {Armor:N0} (Base: {BaseArmor:N0})\n" +
@@ -359,8 +390,8 @@ public class BattleCreature
         if (IsEmpty)
             return Name;
             
-        return Name + ": HP(" + Health + "/" + MaxHealth + ") - Atk(" + GetEffectiveAttack() +
-         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings();
+        return Name + ": HP(" + Health + "/" + GetEffectiveMaxHealth() + ") - Atk(" + GetEffectiveAttack() +
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings() + GetAuraStrings();
     }
 
     public string GetRebirthString()
@@ -389,6 +420,14 @@ public class BattleCreature
             return statusesString;
         else
             return "";
+    }
+
+    public string GetAuraStrings()
+    {
+        if (AuraBuffs.Count == 0)
+            return "";
+
+        return "\n     Auras: " + string.Join(" ", AuraBuffs) + "\n";
     }
 //______________________________________________________________________________________________________
 }

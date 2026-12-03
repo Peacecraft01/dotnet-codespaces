@@ -110,5 +110,6 @@ public enum TriggerType
     OnOwnDeath,
     OnAllyDeath,
     OnEnemyDeath,
+    Aura,           // not a real trigger: an always-on buff while the creature is alive
     None
 }

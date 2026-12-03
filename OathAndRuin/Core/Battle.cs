@@ -33,6 +33,7 @@ public class Battle
     public void ExecuteTurn()
     {
         //START TURN
+        RecalculateAuras(); // picks up auras from creatures that were just put on the field
         Console.Write(PrintGameState());
         //---Draw Phase (TODO)
         //---Creature Set Phase (TODO)
@@ -368,15 +369,10 @@ public class Battle
         if (target.IsEmpty || target.IsDead)
             return;
 
-        //We check if the action's conditions are passed. If they don't, then
-        //check if there is a conditioned failed amount to use, if not then skip
-        int amount = action.Amount;
-        if (!ConditionsPassed(action, actor, target))
-        {
-            if (action.CondFailAmount == null)
-                return;
-            amount = action.CondFailAmount.Value;
-        }
+        int? conditionalAmount = GetConditionalAmount(action, actor, target);
+        if (conditionalAmount == null)
+            return;
+        int amount = conditionalAmount.Value;
 
         // Calculate the stack bonus before subsequent actions can cure the status.
         if (action.Effect == EffectType.Damage && action.DamagePerStatusStack != 0
@@ -430,6 +426,21 @@ public class Battle
                     target.CureStatus(status);
                 break;
         }
+
+        // Anything above could have killed an aura's creature or changed an aura's condition
+        RecalculateAuras();
+    }
+
+    // The amount an action uses against this target, based on its conditions:
+    //  - conditions pass:                       the normal Amount
+    //  - conditions fail, has a CondFailAmount: the CondFailAmount
+    //  - conditions fail, no CondFailAmount:    null, meaning skip this target
+    public int? GetConditionalAmount(Action action, BattleCreature actor, BattleCreature target)
+    {
+        if (ConditionsPassed(action, actor, target))
+            return action.Amount;
+
+        return action.CondFailAmount;
     }
 
     public bool ConditionsPassed(Action action, BattleCreature actor, BattleCreature target)
@@ -523,7 +534,10 @@ public class Battle
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
         {
             if (!creature.IsDead && !creature.IsEmpty)
+            {
                 creature.ApplyCurrentStatuses();
+                RecalculateAuras();
+            }
         }
 
         ResolveDeathsAndTriggers();
@@ -674,6 +688,8 @@ public class Battle
                     player.Creatures[i] = new BattleCreature();
             }
 
+            RecalculateAuras();
+
             if (player.NoMoreCreatures())
                 player.Kill();
         }
@@ -708,6 +724,46 @@ public class Battle
         }
 
         ResolveDeathsAndTriggers();
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// AURAS
+//******************************************************************************************************
+    // Works out every aura buff from scratch: each living creature's Aura abilities give their
+    // StatChange actions to whoever they currently target (conditions checked live).
+    // Nothing is ever "removed": when an aura's creature dies it just isn't counted next time.
+    // Called after every action, status tick and death, so auras are always up to date.
+    public void RecalculateAuras()
+    {
+        List<BattleCreature> board = UserPlayer.Creatures.Concat(EnemyPlayer.Creatures)
+            .Where(creature => !creature.IsEmpty)
+            .ToList();
+
+        Dictionary<BattleCreature, List<AuraBuff>> newBuffs = new();
+        foreach (BattleCreature creature in board)
+            newBuffs[creature] = new();
+
+        foreach (BattleCreature source in GetLivingCreatures(board))
+        {
+            foreach (Ability aura in source.Abilities.Where(ability => ability.Trigger == TriggerType.Aura))
+            {
+                foreach (Action action in aura.Actions)
+                {
+                    foreach (BattleCreature target in GetValidTargets(source, action.Target))
+                    {
+                        int? amount = GetConditionalAmount(action, source, target);
+
+                        if (amount != null)
+                            newBuffs[target].Add(new AuraBuff(aura.Name, action.Stat, amount.Value, action.Modifier));
+                    }
+                }
+            }
+        }
+
+        foreach (BattleCreature creature in board)
+            creature.SetAuraBuffs(newBuffs[creature]);
     }
 //______________________________________________________________________________________________________
 

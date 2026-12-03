@@ -19,15 +19,15 @@ public static class EnemyAI
         }
     }
 
-    // Every creature uses a random move on a random valid target. Never skips.
+    // Every creature uses a random usable move on a random valid target. Never skips.
     public static void ChooseMoves(Battle battle, Player player)
     {
         foreach (BattleCreature creature in battle.GetLivingCreatures(player))
         {
-            List<CreatureMove> moves = creature.GetAvailableMoves();
+            List<CreatureMove> moves = battle.GetUsableMoves(creature);
 
             if (moves.Count == 0)
-                continue; // nothing to use, so it does nothing this turn
+                continue; // nothing it can use, so it does nothing this turn
 
             CreatureMove move = moves[GameRandom.Next(moves.Count)];
             battle.ChooseMove(creature, move, PickRandomTarget(battle, creature, move));

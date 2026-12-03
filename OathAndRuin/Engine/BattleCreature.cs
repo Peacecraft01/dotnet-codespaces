@@ -34,6 +34,11 @@ public class BattleCreature
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
     public BattleCreature?  ChosenTarget        { get; private set; } = null;
     public List<AuraBuff>   AuraBuffs           { get; private set; } = new();
+
+    // Move limits for this battle. The moves themselves belong to the card (and are shared with it),
+    // so the counts are kept here and start fresh every time the card is set.
+    private Dictionary<CreatureMove, int> usesLeft      = new(); // only moves with a use limit
+    private Dictionary<CreatureMove, int> readyOnTurn   = new(); // the turn a move comes off cooldown
 //______________________________________________________________________________________________________
 
 
@@ -59,6 +64,12 @@ public class BattleCreature
         MoveA           = moveA;
         MoveB           = moveB;
         Abilities       = abilities;
+
+        foreach (CreatureMove move in GetMoves())
+        {
+            if (move.HasUseLimit)
+                usesLeft[move] = move.Uses;
+        }
         
         Reset();
     }
@@ -368,11 +379,73 @@ public class BattleCreature
 // MOVES
 //******************************************************************************************************
     // The moves this creature actually has (one or both slots can be empty)
-    public List<CreatureMove> GetAvailableMoves()
+    public List<CreatureMove> GetMoves()
     {
         return new List<CreatureMove> { MoveA, MoveB }
             .Where(move => !move.NoMove)
             .ToList();
+    }
+
+    // The moves this creature can pick this turn: not out of uses and not on cooldown
+    public List<CreatureMove> GetUsableMoves(int turn)
+    {
+        return GetMoves()
+            .Where(move => GetUnusableReason(move, turn) == "")
+            .ToList();
+    }
+
+    // Why a move can't be picked this turn, e.g. "no uses left" or "on cooldown for 2 more turns".
+    // Empty if it can be used.
+    public string GetUnusableReason(CreatureMove move, int turn)
+    {
+        int? uses = GetUsesLeft(move);
+        if (uses == 0)
+            return "no uses left";
+
+        int cooldown = GetCooldownTurnsLeft(move, turn);
+        if (cooldown > 0)
+            return "on cooldown for " + cooldown + (cooldown == 1 ? " more turn" : " more turns");
+
+        return "";
+    }
+
+    // How many more times the move can be used this battle, or null if it has no limit
+    public int? GetUsesLeft(CreatureMove move)
+    {
+        if (usesLeft.TryGetValue(move, out int uses))
+            return uses;
+        return null;
+    }
+
+    // How many more turns until the move can be used (0 = it can be used this turn)
+    public int GetCooldownTurnsLeft(CreatureMove move, int turn)
+    {
+        if (readyOnTurn.TryGetValue(move, out int readyTurn))
+            return Math.Max(0, readyTurn - turn);
+        return 0;
+    }
+
+    // Puts StartsOnCooldown moves on cooldown when the creature enters the field.
+    // firstTurnItCanAct is the first turn it gets to pick a move: a cooldown of 3 then keeps
+    // the move locked for 3 of the creature's turns, so it can first be used 3 turns later.
+    public void StartCooldowns(int firstTurnItCanAct)
+    {
+        foreach (CreatureMove move in GetMoves())
+        {
+            if (move.StartsOnCooldown)
+                readyOnTurn[move] = firstTurnItCanAct + move.Cooldown;
+        }
+    }
+
+    // Uses up one use of the move and starts its cooldown. A cooldown of 3 used on turn 1
+    // means waiting out turns 2, 3 and 4, so it's ready again on turn 5.
+    public void SpendMove(CreatureMove move, int turn)
+    {
+        if (usesLeft.ContainsKey(move))
+            usesLeft[move]--;
+
+        if (move.Cooldown > 0)
+            readyOnTurn[move] = turn + move.Cooldown + 1;
     }
 //______________________________________________________________________________________________________
 

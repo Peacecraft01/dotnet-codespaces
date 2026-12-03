@@ -99,6 +99,9 @@ public static class CreatureLibrary
         if (creature == null)
             throw new InvalidOperationException($"Could not load creature from {fileName}");
 
+        foreach (CreatureMoveDefinition move in creature.MovePossibilities)
+            move.Validate(creature.Name);
+
         foreach (AbilityDefinition ability in creature.Abilities)
             ability.Validate(creature.Name);
 

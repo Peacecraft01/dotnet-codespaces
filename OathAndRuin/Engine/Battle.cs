@@ -218,6 +218,7 @@ public class Battle
         }
 
         player.SetCreature(card, zone);
+        player.Creatures[zone - 1].StartCooldowns(Turn); // it can pick a move this turn
         return true;
     }
 //______________________________________________________________________________________________________
@@ -235,7 +236,7 @@ public class Battle
         if (creature.IsEmpty || creature.IsDead)
             return false;
 
-        if (!move.NoMove && !creature.GetAvailableMoves().Contains(move))
+        if (!move.NoMove && !GetUsableMoves(creature).Contains(move))
             return false;
 
         // Only moves with a chosen target type keep a target
@@ -247,6 +248,19 @@ public class Battle
         creature.SetActiveMove(move);
         creature.SetChosenTarget(target);
         return true;
+    }
+
+    // The moves a creature can pick this turn (not out of uses or on cooldown)
+    public List<CreatureMove> GetUsableMoves(BattleCreature creature)
+    {
+        return creature.GetUsableMoves(Turn);
+    }
+
+    // Why a creature can't pick one of its moves this turn ("no uses left", "on cooldown..."),
+    // or empty if it can
+    public string GetUnusableReason(BattleCreature creature, CreatureMove move)
+    {
+        return creature.GetUnusableReason(move, Turn);
     }
 //______________________________________________________________________________________________________
 
@@ -374,7 +388,14 @@ public class Battle
             if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
 
             CreatureMove move = nextCreature.ActiveMove;
-            BattleLog.Write(nextCreature.Name + " uses " + move.Name + "\n");
+            nextCreature.SpendMove(move, Turn);
+
+            string usesText = "";
+            int? usesLeft = nextCreature.GetUsesLeft(move);
+            if (usesLeft != null)
+                usesText = " (" + usesLeft + (usesLeft == 1 ? " use" : " uses") + " left)";
+
+            BattleLog.Write(nextCreature.Name + " uses " + move.Name + usesText + "\n");
             ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
             nextCreature.ClearActiveMove();
 
@@ -613,7 +634,9 @@ public class Battle
                     continue;
                 }
 
-                player.AddCreature(zone, card.GenerateBattleCreature());
+                BattleCreature creature = card.GenerateBattleCreature();
+                creature.StartCooldowns(Turn + 1); // it can't pick a move until next turn
+                player.AddCreature(zone, creature);
                 BattleLog.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
             }
         }

@@ -3,23 +3,11 @@ public class CreatureMoveDefinition
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string                   Name            { get; private set; } = "Empty";
-    public TargetType               Target          { get; private set; } = TargetType.None;
-    public List<ActionDefinition>   Actions         { get; private set; } = new List<ActionDefinition>();
+    public string                   Name            { get; init; } = "Empty";
+    public TargetType               Target          { get; init; } = TargetType.None;
+    public List<ActionDefinition>   Actions         { get; init; } = new List<ActionDefinition>();
     public int                      Priority        { get; init; } = 0;
     public MoveSlot                 Slot            { get; init; } = MoveSlot.Either;
-//______________________________________________________________________________________________________
-
-
-//******************************************************************************************************
-// CONSTRUCTORS AND GETTERS/SETTERS
-//******************************************************************************************************
-    public CreatureMoveDefinition(string name, TargetType target, List<ActionDefinition> actions)
-    {
-        Name    = name;
-        Target  = target;
-        Actions = actions;
-    }
 //______________________________________________________________________________________________________
 
 

@@ -29,9 +29,13 @@ public static class CreatureLibrary
             CreatureDefinition? creature =
                 JsonConvert.DeserializeObject<CreatureDefinition>(json, settings);
 
-            return creature ?? throw new Exception(
-                $"Could not load creature from {fileName}"
-            );
+            if (creature == null)
+                throw new Exception($"Could not load creature from {fileName}");
+
+            foreach (AbilityDefinition ability in creature.Abilities)
+                ability.Validate(creature.Name);
+
+            return creature;
         }
         catch (JsonSerializationException ex)
         {

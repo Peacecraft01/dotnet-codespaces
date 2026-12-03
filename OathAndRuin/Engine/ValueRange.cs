@@ -1,6 +1,10 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 
 [JsonConverter(typeof(ValueRangeConverter))]
+// A range of values to roll between, like 50-80. 'new ValueRange()' is 0-0.
 public struct ValueRange
 {
     public int Min { get; set; }
@@ -12,12 +16,6 @@ public struct ValueRange
         Max = max;
     }
     
-    public ValueRange()
-    {
-        Min = 0;
-        Max = 0;
-    }
-
     public ValueRange(int value)
     {
         Min = value;
@@ -26,6 +24,6 @@ public struct ValueRange
     
     public int Roll()
     {
-        return Random.Shared.Next(Min, Max + 1);
+        return GameRandom.Next(Min, Max + 1);
     }
 }

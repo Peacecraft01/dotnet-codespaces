@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 public class CreatureDefinition
 {
 //******************************************************************************************************
@@ -61,7 +65,7 @@ public class CreatureDefinition
         if (validCombinations.Count == 0)
             throw new InvalidOperationException($"{Name} has no valid move combinations!");
 
-        return validCombinations[Random.Shared.Next(validCombinations.Count)];
+        return validCombinations[GameRandom.Next(validCombinations.Count)];
     }
 
     public CreatureCard GenerateCreatureCard()

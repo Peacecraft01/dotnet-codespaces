@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 public class Player
 {
 //******************************************************************************************************
@@ -85,7 +89,7 @@ public class Player
         if (Hand.Count == 0)
             return null;
 
-        CreatureCard card = Hand[Random.Shared.Next(Hand.Count)];
+        CreatureCard card = Hand[GameRandom.Next(Hand.Count)];
         Hand.Remove(card);
         return card;
     }

@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 // A stat buff (or debuff) a creature is currently getting from another creature's aura.
 // These are recalculated from scratch after every action, so they disappear as soon as
 // the aura's creature dies or a condition stops being true.

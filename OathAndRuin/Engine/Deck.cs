@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 // A player's draw pile. Holds CreatureCards (the rolled cards the player owns);
 // a card only becomes a BattleCreature once it's set on the field.
 public class Deck
@@ -19,6 +23,21 @@ public class Deck
     }
 
     public Deck() {}
+
+    // Placeholder until there's a real collection and deck builder:
+    // every card is a freshly rolled copy of a random creature from the list
+    public static Deck CreateRandom(List<CreatureDefinition> creatures, int size)
+    {
+        List<CreatureCard> cards = new();
+
+        for (int i = 0; i < size; i++)
+        {
+            CreatureDefinition creature = creatures[GameRandom.Next(creatures.Count)];
+            cards.Add(creature.GenerateCreatureCard());
+        }
+
+        return new Deck(cards);
+    }
 //______________________________________________________________________________________________________
 
 
@@ -27,7 +46,7 @@ public class Deck
 //******************************************************************************************************
     public void Shuffle()
     {
-        Cards = Cards.OrderBy(card => Random.Shared.Next()).ToList();
+        Cards = Cards.OrderBy(card => GameRandom.Next()).ToList();
     }
 
     // Takes the top card off the deck. Returns null if the deck is empty.

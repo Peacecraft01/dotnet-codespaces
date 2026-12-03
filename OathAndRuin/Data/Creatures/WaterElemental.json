@@ -41,11 +41,11 @@
       "Actions": [
         {
           "Effect": "Heal",
-          "Amount": [10, 20]
+          "Amount": [60, 80]
         },
         {
           "Effect": "Heal",
-          "Amount": [10, 20],
+          "Amount": [40, 60],
           "CondTribe": "Elemental"
         }
       ]

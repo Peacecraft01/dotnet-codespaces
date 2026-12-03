@@ -36,12 +36,12 @@
         {
           "Effect": "StatChange",
           "Stat": "Armor",
-          "Amount": [5, 10]
+          "Amount": [15, 25]
         },
         {
           "Effect": "StatChange",
           "Stat": "MaxHealth",
-          "Amount": [5, 10],
+          "Amount": [60, 100],
           "CondTribe": "Elemental"
         }
       ]

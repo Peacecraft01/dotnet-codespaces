@@ -65,8 +65,11 @@ public class Action
             }
 
             case EffectType.Heal:
-                text = $"Heal {GetTargetText()} for {Amount} HP";
+            {
+                string healTarget = Target == TargetType.Self ? "itself" : GetTargetName();
+                text = $"Heal {healTarget} for {Amount} HP";
                 break;
+            }
 
             case EffectType.StatChange:
                 text = GetStatChangeText();
@@ -235,48 +238,56 @@ public class Action
         return Amount == 1 ? "1 card" : $"{Amount} cards";
     }
 
+    // e.g. "to target enemy", "to all allies"
     private string GetTargetText()
+    {
+        string name = GetTargetName();
+        return name == "" ? "" : "to " + name;
+    }
+
+    // Who the action affects, e.g. "target enemy", "all allies"
+    private string GetTargetName()
     {
         switch (Target)
         {
             case TargetType.Self:
-                return "to self";
+                return "self";
 
             case TargetType.SingleAlly:
-                return "to target ally";
+                return "target ally";
 
             case TargetType.SingleOtherAlly:
-                return "to another ally";
+                return "another ally";
 
             case TargetType.SingleEnemy:
-                return "to target enemy";
+                return "target enemy";
 
             case TargetType.Anyone:
-                return "to target creature";
+                return "target creature";
 
             case TargetType.RandomAlly:
-                return "to a random ally";
+                return "a random ally";
 
             case TargetType.RandomEnemy:
-                return "to a random enemy";
+                return "a random enemy";
 
             case TargetType.Attacker:
-                return "to the attacker";
+                return "the attacker";
 
             case TargetType.AllAllies:
-                return "to all allies";
+                return "all allies";
 
             case TargetType.AllOtherAllies:
-                return "to all other allies";
+                return "all other allies";
 
             case TargetType.AllEnemies:
-                return "to all enemies";
+                return "all enemies";
 
             case TargetType.AllOthers:
-                return "to all other creatures";
+                return "all other creatures";
 
             case TargetType.All:
-                return "to all creatures";
+                return "all creatures";
 
             default:
                 return "";

@@ -16,6 +16,8 @@ public class Action
     public int                  StatusChance        { get; init; } = 0;
     public List<StatusType>     CureStatuses        { get; init; } = new();
     public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
+    public string               Creature            { get; init; } = "";     // CreateCard: the creature's Name
+    public CardDestination      Destination         { get; init; } = CardDestination.Hand;
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
@@ -90,6 +92,10 @@ public class Action
 
             case EffectType.DiscardCards:
                 text = $"{GetPlayerText("discard", "discards")} {GetCardCountText()} at random";
+                break;
+
+            case EffectType.CreateCard:
+                text = GetCreateCardText();
                 break;
 
             default:
@@ -219,7 +225,7 @@ public class Action
     // Card effects affect a player's hand instead of creatures, so they ignore Target
     public bool IsCardEffect()
     {
-        return Effect is EffectType.DrawCards or EffectType.DiscardCards;
+        return Effect is EffectType.DrawCards or EffectType.DiscardCards or EffectType.CreateCard;
     }
 
     // e.g. "Draw", "Enemy draws", "Both players draw"
@@ -231,6 +237,27 @@ public class Action
             case PlayerTargetType.Both:     return $"Both players {verb}";
             default:                        return char.ToUpper(verb[0]) + verb.Substring(1);
         }
+    }
+
+    // e.g. "Add 2 Turret cards to your hand"
+    //      "Summon 1 Turret onto your field (fizzles if no zone is empty)"
+    private string GetCreateCardText()
+    {
+        string whose = Player switch
+        {
+            PlayerTargetType.Enemy  => "the enemy's",
+            PlayerTargetType.Both   => "each player's",
+            _                       => "your"
+        };
+
+        if (Destination == CardDestination.Field)
+        {
+            string creatures = Amount == 1 ? Creature : $"{Creature}s";
+            return $"Summon {Amount} {creatures} onto {whose} field (fizzles if no zone is empty)";
+        }
+
+        string cards = Amount == 1 ? "card" : "cards";
+        return $"Add {Amount} {Creature} {cards} to {whose} hand";
     }
 
     private string GetCardCountText()

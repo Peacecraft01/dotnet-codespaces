@@ -7,7 +7,10 @@ public class Program
 
     public static void Main()
     {
-        List<CreatureDefinition> creatures = CreatureLibrary.LoadAll();
+        // Only collectible creatures go in decks (created cards like turrets are left out)
+        List<CreatureDefinition> creatures = CreatureLibrary.LoadAll()
+            .Where(creature => creature.Collectible)
+            .ToList();
 
         Player user = new Player("Sam", StartingLife, BuildRandomDeck(creatures, DeckSize));
         Player enemy = new Player("Enemy", StartingLife, BuildRandomDeck(creatures, DeckSize));

@@ -17,14 +17,38 @@ public class CreatureDefinition
     public int                              Prize                   { get; init; } = 0;
     public List<CreatureMoveDefinition>     MovePossibilities       { get; init; } = new List<CreatureMoveDefinition>();
     public List<AbilityDefinition>          Abilities               { get; init; } = new();
+    public bool                             Collectible             { get; init; } = true;   // false = never found in packs (e.g. created tokens)
 //______________________________________________________________________________________________________
 
     
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
-    public CreatureCard GenerateCreatureCard()
+    // Every action this creature could have, from all its possible moves and abilities
+    public List<ActionDefinition> GetAllActions()
     {
+        return MovePossibilities.SelectMany(move => move.Actions)
+            .Concat(Abilities.SelectMany(ability => ability.Actions))
+            .ToList();
+    }
+
+    // Picks which moves a new card gets. Most creatures get two different moves,
+    // but a creature with only one move (or none, e.g. an ability-only turret) leaves slots empty.
+    private (CreatureMoveDefinition? A, CreatureMoveDefinition? B) PickMoves()
+    {
+        // Debug case to force a specific move
+        foreach (CreatureMoveDefinition move in MovePossibilities)
+        {
+            if (move.Slot == MoveSlot.Force)
+                return (move, move);
+        }
+
+        if (MovePossibilities.Count == 0)
+            return (null, null);
+
+        if (MovePossibilities.Count == 1)
+            return (MovePossibilities[0], null);
+
         var validCombinations = (
         from a in MovePossibilities
         from b in MovePossibilities
@@ -35,24 +59,14 @@ public class CreatureDefinition
         ).ToList();
 
         if (validCombinations.Count == 0)
-            throw new InvalidOperationException("No valid move combinations!");
+            throw new InvalidOperationException($"{Name} has no valid move combinations!");
 
-        var selected = validCombinations[
-            Random.Shared.Next(validCombinations.Count)
-        ];
+        return validCombinations[Random.Shared.Next(validCombinations.Count)];
+    }
 
-        CreatureMoveDefinition finalMoveA = selected.A;
-        CreatureMoveDefinition finalMoveB = selected.B;
-
-        // Debug case to force a specific move
-        foreach (CreatureMoveDefinition move in MovePossibilities)
-        {
-            if (move.Slot == MoveSlot.Force)
-            {
-                finalMoveA = move;
-                finalMoveB = move;
-            }
-        }
+    public CreatureCard GenerateCreatureCard()
+    {
+        var (moveA, moveB) = PickMoves();
 
         //Roll the Abilities
         List<Ability> rolledAbilities = new();
@@ -75,8 +89,8 @@ public class CreatureDefinition
             Tribe,
             Immunities,
             Prize,
-            finalMoveA.GenerateCreatureMove(),
-            finalMoveB.GenerateCreatureMove(),
+            moveA?.GenerateCreatureMove() ?? new CreatureMove(),
+            moveB?.GenerateCreatureMove() ?? new CreatureMove(),
             rolledAbilities
         );
     }

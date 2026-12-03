@@ -247,16 +247,23 @@ public class Battle
             if (creature.IsEmpty || creature.IsDead)
                 continue;
             
+            List<CreatureMove> moves = creature.GetAvailableMoves();
+
+            if (moves.Count == 0)
+            {
+                Console.Write(creature.Name + " has no moves to use.\n");
+                creature.SetActiveMove(new CreatureMove());
+                continue;
+            }
+
             Console.Write("Select which move to use for " + creature.Name + "\n");
-            Console.Write("1) " + creature.MoveA + "\n");
-            Console.Write("2) " + creature.MoveB + "\n");
-            Console.Write("3) Skip\n");
+            for (int i = 0; i < moves.Count; i++)
+                Console.Write((i + 1) + ") " + moves[i] + "\n");
+            Console.Write((moves.Count + 1) + ") Skip\n");
                 
-            int moveSelection = ReadChoice(1, 3);
-            if (moveSelection == 1)
-                creature.SetActiveMove(creature.MoveA);
-            else if (moveSelection == 2)
-                creature.SetActiveMove(creature.MoveB);
+            int moveSelection = ReadChoice(1, moves.Count + 1);
+            if (moveSelection <= moves.Count)
+                creature.SetActiveMove(moves[moveSelection - 1]);
             else
                 creature.SetActiveMove(new CreatureMove());
                 
@@ -269,10 +276,12 @@ public class Battle
             if (creature.IsEmpty || creature.IsDead) 
                 continue;
             
-            if (Random.Shared.Next(2) == 0)
-                creature.SetActiveMove(creature.MoveA);
+            List<CreatureMove> moves = creature.GetAvailableMoves();
+
+            if (moves.Count == 0)
+                creature.SetActiveMove(new CreatureMove());
             else
-                creature.SetActiveMove(creature.MoveB);
+                creature.SetActiveMove(moves[Random.Shared.Next(moves.Count)]);
                 
             creature.SetChosenTarget(PickRandomChosenTarget(creature));
         }
@@ -626,7 +635,7 @@ public class Battle
         RecalculateAuras();
     }
 
-    // Draws or discards cards. Conditions are checked against the creature using the action,
+    // Draws, discards or creates cards. Conditions are checked against the creature using the action,
     // since there's no target creature (e.g. "draw 2 cards if this creature is below half health").
     public void ApplyCardAction(Action action, BattleCreature actor)
     {
@@ -646,10 +655,59 @@ public class Battle
 
         foreach (Player player in players)
         {
-            if (action.Effect == EffectType.DrawCards)
-                DrawCards(player, conditionalAmount.Value);
+            switch (action.Effect)
+            {
+                case EffectType.DrawCards:
+                    DrawCards(player, conditionalAmount.Value);
+                    break;
+
+                case EffectType.DiscardCards:
+                    DiscardCards(player, conditionalAmount.Value);
+                    break;
+
+                case EffectType.CreateCard:
+                    CreateCards(player, action.Creature, conditionalAmount.Value, action.Destination);
+                    break;
+            }
+        }
+
+        // A creature created on the field may have an aura, or be affected by one
+        RecalculateAuras();
+    }
+
+    // Makes brand new cards of a creature (e.g. "Turret") that weren't in the player's deck.
+    // Each one is freshly rolled like any other card.
+    //  - Hand:  added to the hand, burned if the hand is full
+    //  - Field: put straight into an empty zone; fizzles if every zone is taken.
+    //           It can't act until next turn because it has no move chosen.
+    public void CreateCards(Player player, string creatureName, int count, CardDestination destination)
+    {
+        CreatureDefinition definition = CreatureLibrary.GetByName(creatureName);
+
+        for (int i = 0; i < count; i++)
+        {
+            CreatureCard card = definition.GenerateCreatureCard();
+
+            if (destination == CardDestination.Hand)
+            {
+                if (player.AddCardToHand(card))
+                    Console.Write("  " + player.Name + " gets a " + card.Name + " card in their hand.\n");
+                else
+                    Console.Write("  " + player.Name + "'s hand is full! The new " + card.Name + " card was burned.\n");
+            }
             else
-                DiscardCards(player, conditionalAmount.Value);
+            {
+                int zone = player.FindEmptyZone();
+
+                if (zone == 0)
+                {
+                    Console.Write("  " + player.Name + " has no empty zone, so the " + card.Name + " fizzles.\n");
+                    continue;
+                }
+
+                player.AddCreature(zone, card.GenerateBattleCreature());
+                Console.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
+            }
         }
     }
 

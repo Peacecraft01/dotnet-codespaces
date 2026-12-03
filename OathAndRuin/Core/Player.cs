@@ -33,7 +33,8 @@ public class Player
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
-    // Puts a creature straight into a zone (1-3). Handy for testing; real games use SetCreature.
+    // Puts a creature straight into a zone (1-3) with no sacrifice. Used for creatures created
+    // by CreateCard actions and for testing; setting cards from the hand uses SetCreature.
     public void AddCreature(int zone, BattleCreature creature)
     {
         Creatures[zone-1] = creature;
@@ -50,10 +51,32 @@ public class Player
     {
         CreatureCard? card = Deck.Draw();
 
-        if (card != null && !IsHandFull())
-            Hand.Add(card);
+        if (card != null)
+            AddCardToHand(card);
 
         return card;
+    }
+
+    // Adds a card to the hand. Returns false if the hand was full, in which case the card is burned.
+    public bool AddCardToHand(CreatureCard card)
+    {
+        if (IsHandFull())
+            return false;
+
+        Hand.Add(card);
+        return true;
+    }
+
+    // The first empty zone (1-3), or 0 if every zone is taken.
+    // A dead creature still waiting for its death triggers counts as taking its zone.
+    public int FindEmptyZone()
+    {
+        for (int zone = 1; zone <= 3; zone++)
+        {
+            if (Creatures[zone-1].IsEmpty)
+                return zone;
+        }
+        return 0;
     }
 
     // Removes a random card from the hand. Returns it, or null if the hand is empty.

@@ -7,6 +7,7 @@ public enum EffectType
     CureStatus,
     DrawCards,
     DiscardCards,
+    CreateCard,
     None
 }
 
@@ -80,7 +81,15 @@ public enum ElementType
 public enum TribeType
 {
     Elemental,
+    Machine,
     None
+}
+
+// Where a CreateCard action puts the new card
+public enum CardDestination
+{
+    Hand,       // reliable, but has to be set during a later Creature Set Phase (burned if the hand is full)
+    Field       // instant, but only into an empty zone; fizzles if every zone is taken
 }
 
 public enum MoveSlot

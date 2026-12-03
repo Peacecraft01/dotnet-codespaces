@@ -5,7 +5,17 @@ public enum EffectType
     Heal,
     ApplyStatus,
     CureStatus,
+    DrawCards,
+    DiscardCards,
     None
+}
+
+// Which player a card effect (DrawCards, DiscardCards) affects
+public enum PlayerTargetType
+{
+    Self,       // the player who owns the creature using the action
+    Enemy,
+    Both
 }
 
 public enum TargetType

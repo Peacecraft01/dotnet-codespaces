@@ -15,6 +15,7 @@ public class Action
     public int                  StatusStacks        { get; init; } = 0;
     public int                  StatusChance        { get; init; } = 0;
     public List<StatusType>     CureStatuses        { get; init; } = new();
+    public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
@@ -80,6 +81,14 @@ public class Action
                 text = $"Cure {string.Join(", ", CureStatuses)} {GetTargetText()}";
                 break;
 
+            case EffectType.DrawCards:
+                text = $"{GetPlayerText("draw", "draws")} {GetCardCountText()}";
+                break;
+
+            case EffectType.DiscardCards:
+                text = $"{GetPlayerText("discard", "discards")} {GetCardCountText()} at random";
+                break;
+
             default:
                 text = "Unknown action";
                 break;
@@ -101,6 +110,28 @@ public class Action
             : $"{sign}{Amount}";
 
         return $"{value} {Stat} {GetTargetText()}";
+    }
+
+    // Card effects affect a player's hand instead of creatures, so they ignore Target
+    public bool IsCardEffect()
+    {
+        return Effect is EffectType.DrawCards or EffectType.DiscardCards;
+    }
+
+    // e.g. "Draw", "Enemy draws", "Both players draw"
+    private string GetPlayerText(string verb, string verbForOnePlayer)
+    {
+        switch (Player)
+        {
+            case PlayerTargetType.Enemy:    return $"Enemy {verbForOnePlayer}";
+            case PlayerTargetType.Both:     return $"Both players {verb}";
+            default:                        return char.ToUpper(verb[0]) + verb.Substring(1);
+        }
+    }
+
+    private string GetCardCountText()
+    {
+        return Amount == 1 ? "1 card" : $"{Amount} cards";
     }
 
     private string GetTargetText()

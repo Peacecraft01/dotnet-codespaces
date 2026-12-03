@@ -73,17 +73,49 @@ public class Battle
     {
         Console.Write("\n===== TURN " + Turn + ": DRAW PHASE =====\n");
 
-        CreatureCard? userCard = UserPlayer.DrawCard();
-        if (userCard == null)
-            Console.Write("Your deck is empty, no card drawn.\n");
-        else
-            Console.Write("You drew: " + userCard.ToShortString() + "\n");
+        DrawCards(UserPlayer, 1);
+        DrawCards(EnemyPlayer, 1);
+    }
 
-        CreatureCard? enemyCard = EnemyPlayer.DrawCard();
-        if (enemyCard == null)
-            Console.Write(EnemyPlayer.Name + "'s deck is empty, no card drawn.\n");
-        else
-            Console.Write(EnemyPlayer.Name + " drew a card.\n");
+    // Draws cards one at a time for a player, explaining what happened to each.
+    // Used by the Draw Phase and by DrawCards actions.
+    public void DrawCards(Player player, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            bool handWasFull = player.IsHandFull();
+            CreatureCard? card = player.DrawCard();
+
+            if (card == null)
+            {
+                Console.Write("  " + player.Name + "'s deck is empty, no card drawn.\n");
+                return;
+            }
+
+            if (handWasFull)
+                Console.Write("  " + player.Name + "'s hand is full! " + card.Name + " was burned.\n");
+            else if (player == UserPlayer)
+                Console.Write("  You drew: " + card.ToShortString() + "\n");
+            else
+                Console.Write("  " + player.Name + " drew a card.\n");
+        }
+    }
+
+    // Discards random cards from a player's hand. Discarded cards are shown to both players.
+    public void DiscardCards(Player player, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            CreatureCard? card = player.DiscardRandomCard();
+
+            if (card == null)
+            {
+                Console.Write("  " + player.Name + " has no cards left to discard.\n");
+                return;
+            }
+
+            Console.Write("  " + player.Name + " discarded " + card.Name + ".\n");
+        }
     }
 //______________________________________________________________________________________________________
 
@@ -499,6 +531,14 @@ public class Battle
         {
             if (!ActorCanAct()) break;
 
+            // Card effects affect players' hands, not creatures, so they skip targeting
+            if (action.IsCardEffect())
+            {
+                for (int hit = 0; hit < action.HitCount; hit++)
+                    ApplyCardAction(action, actor);
+                continue;
+            }
+
             List<BattleCreature> targets = ResolveTargets(actor, action.Target, chosenTarget, attacker);
 
             if (targets.Count == 0 && IsChosenTargetType(action.Target))
@@ -584,6 +624,33 @@ public class Battle
 
         // Anything above could have killed an aura's creature or changed an aura's condition
         RecalculateAuras();
+    }
+
+    // Draws or discards cards. Conditions are checked against the creature using the action,
+    // since there's no target creature (e.g. "draw 2 cards if this creature is below half health").
+    public void ApplyCardAction(Action action, BattleCreature actor)
+    {
+        int? conditionalAmount = GetConditionalAmount(action, actor, actor);
+        if (conditionalAmount == null)
+            return;
+
+        Player owner = GetOwner(actor);
+        Player opponent = owner == UserPlayer ? EnemyPlayer : UserPlayer;
+
+        List<Player> players = action.Player switch
+        {
+            PlayerTargetType.Enemy  => new() { opponent },
+            PlayerTargetType.Both   => new() { owner, opponent },
+            _                       => new() { owner }
+        };
+
+        foreach (Player player in players)
+        {
+            if (action.Effect == EffectType.DrawCards)
+                DrawCards(player, conditionalAmount.Value);
+            else
+                DiscardCards(player, conditionalAmount.Value);
+        }
     }
 
     // The amount an action uses against this target, based on its conditions:

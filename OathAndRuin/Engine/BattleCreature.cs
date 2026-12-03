@@ -277,12 +277,15 @@ public class BattleCreature
         }
     }
     
+    // Heals up to max health. The log shows how much health was actually gained,
+    // so healing a creature that's already full says it healed 0.
     public void ApplyHeal(int amount)
     {
-        Health += amount;
-        Health = Math.Min(Health, GetEffectiveMaxHealth());
-        
-        BattleLog.Write("  " + Name + " has been healed by " + amount + ", Health = " + Health + "\n");
+        int oldHealth = Health;
+        Health = Math.Min(Health + amount, GetEffectiveMaxHealth());
+        int healed = Math.Max(0, Health - oldHealth);
+
+        BattleLog.Write("  " + Name + " has been healed by " + healed + ", Health = " + Health + "\n");
     }
 
     private int CalculateStatChange(int currentStat, int baseStat, int amount, StatModifierType type)

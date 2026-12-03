@@ -7,6 +7,8 @@ public class Battle
     public Player       EnemyPlayer         { get; private set; } = new Player();
     public int          Turn                { get; private set; } = 1;
 
+    public const int    OpeningHandSize     = 5;
+
     // Abilities that have been triggered but haven't gone off yet
     private List<TriggeredAbility>  PendingAbilities    = new();
 
@@ -30,13 +32,29 @@ public class Battle
 //******************************************************************************************************
 // TURN ORDER OF OPERATIONS
 //******************************************************************************************************
+    // Shuffles both decks and draws everyone's opening hand
+    public void StartMatch()
+    {
+        foreach (Player player in new[] { UserPlayer, EnemyPlayer })
+        {
+            player.Deck.Shuffle();
+
+            for (int i = 0; i < OpeningHandSize; i++)
+                player.DrawCard();
+        }
+
+        Console.Write("Both players draw " + OpeningHandSize + " cards.\n");
+    }
+
     public void ExecuteTurn()
     {
         //START TURN
-        RecalculateAuras(); // picks up auras from creatures that were just put on the field
-        Console.Write(PrintGameState());
-        //---Draw Phase (TODO)
-        //---Creature Set Phase (TODO)
+        ExecuteDrawPhase();
+        ExecuteCreatureSetPhase();
+        if (WeHaveAWinner()) return; // someone ended the set phase with an empty field
+
+        RecalculateAuras(); // picks up auras from creatures that were just set
+        Console.Write(PrintGameState()); // both players now see each other's field
         ExecuteMoveSelectionPhase();
         ExecuteBattlePhase();
         ExecuteStatusEffects();
@@ -48,6 +66,144 @@ public class Battle
     
     
     
+//******************************************************************************************************
+// DRAW PHASE
+//******************************************************************************************************
+    public void ExecuteDrawPhase()
+    {
+        Console.Write("\n===== TURN " + Turn + ": DRAW PHASE =====\n");
+
+        CreatureCard? userCard = UserPlayer.DrawCard();
+        if (userCard == null)
+            Console.Write("Your deck is empty, no card drawn.\n");
+        else
+            Console.Write("You drew: " + userCard.ToShortString() + "\n");
+
+        CreatureCard? enemyCard = EnemyPlayer.DrawCard();
+        if (enemyCard == null)
+            Console.Write(EnemyPlayer.Name + "'s deck is empty, no card drawn.\n");
+        else
+            Console.Write(EnemyPlayer.Name + " drew a card.\n");
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// CREATURE SET PHASE
+//******************************************************************************************************
+    // Both players set creatures from their hand without seeing what the other is doing.
+    // Nothing triggers here: setting a creature on an occupied zone sacrifices the old one,
+    // which skips its death abilities and rebirths but still costs its prize.
+    public void ExecuteCreatureSetPhase()
+    {
+        Console.Write("\n===== TURN " + Turn + ": CREATURE SET PHASE =====\n");
+        Console.Write(PrintField(EnemyPlayer) + "\n");
+
+        ExecuteUserSetPhase();
+        ExecuteEnemySetPhase();
+
+        // A player who ends the set phase with nothing on the field loses (no stalling)
+        foreach (Player player in new[] { UserPlayer, EnemyPlayer })
+        {
+            if (player.NoMoreCreatures())
+            {
+                Console.Write(player.Name + " has no creatures on the field and loses!\n");
+                player.Kill();
+            }
+        }
+    }
+
+    private void ExecuteUserSetPhase()
+    {
+        while (true)
+        {
+            Console.Write(PrintField(UserPlayer));
+            Console.Write(PrintHand(UserPlayer));
+
+            if (UserPlayer.Hand.Count == 0)
+            {
+                Console.Write("You have no cards left to set.\n");
+                return;
+            }
+
+            Console.Write("Choose a card to set (1-" + UserPlayer.Hand.Count + "), or 0 to finish:\n");
+            int cardChoice = ReadChoice(0, UserPlayer.Hand.Count);
+
+            if (cardChoice == 0)
+            {
+                if (UserPlayer.NoMoreCreatures() && !UserConfirms("Your field is empty, so finishing now means you LOSE. Finish anyway?"))
+                    continue;
+                return;
+            }
+
+            CreatureCard card = UserPlayer.Hand[cardChoice - 1];
+            Console.Write(card.ToCardString());
+
+            int zone = AskUserForZone(card);
+            if (zone != 0)
+                UserSetCreature(card, zone);
+        }
+    }
+
+    // Returns the zone (1-3) the user wants to set the card in, or 0 to cancel
+    private int AskUserForZone(CreatureCard card)
+    {
+        Console.Write("Choose a zone for " + card.Name + ":\n");
+
+        for (int zone = 1; zone <= 3; zone++)
+        {
+            BattleCreature current = UserPlayer.Creatures[zone - 1];
+
+            if (current.IsEmpty)
+                Console.Write("  " + zone + ") Empty\n");
+            else if (UserPlayer.CanSetCreature(zone))
+                Console.Write("  " + zone + ") " + current.Name + " (sacrifice it: -" + current.Prize + " life)\n");
+            else
+                Console.Write("  " + zone + ") " + current.Name + " (can't sacrifice: its prize of " + current.Prize + " would end the game)\n");
+        }
+        Console.Write("  0) Cancel\n");
+
+        return ReadChoice(0, 3);
+    }
+
+    private void UserSetCreature(CreatureCard card, int zone)
+    {
+        BattleCreature current = UserPlayer.Creatures[zone - 1];
+
+        if (!UserPlayer.CanSetCreature(zone))
+        {
+            Console.Write("You can't sacrifice " + current.Name + ", its prize would bring your life to 0.\n");
+            return;
+        }
+
+        if (!current.IsEmpty)
+            Console.Write("You sacrificed " + current.Name + " (-" + current.Prize + " life).\n");
+
+        UserPlayer.SetCreature(card, zone);
+        Console.Write("You set " + card.Name + " in zone " + zone + ".\n\n");
+    }
+
+    // Simple enemy AI: fills every empty zone with a random card, never sacrifices
+    private void ExecuteEnemySetPhase()
+    {
+        for (int zone = 1; zone <= 3; zone++)
+        {
+            if (!EnemyPlayer.Creatures[zone - 1].IsEmpty || EnemyPlayer.Hand.Count == 0)
+                continue;
+
+            CreatureCard card = EnemyPlayer.Hand[Random.Shared.Next(EnemyPlayer.Hand.Count)];
+            EnemyPlayer.SetCreature(card, zone);
+        }
+    }
+
+    private bool UserConfirms(string question)
+    {
+        Console.Write(question + "\n  1) Yes\n  2) No\n");
+        return ReadChoice(1, 2) == 1;
+    }
+//______________________________________________________________________________________________________
+
+
 //******************************************************************************************************
 // MOVE/TARGET SELECTIONS
 //******************************************************************************************************
@@ -688,9 +844,6 @@ public class Battle
             }
 
             RecalculateAuras();
-
-            if (player.NoMoreCreatures())
-                player.Kill();
         }
 
         HandledDeaths.Clear();
@@ -786,16 +939,31 @@ public class Battle
     {
         return
             "\n" +
-            "===== TURN " + Turn + " ============================================================\n" +
-            EnemyPlayer.Name + ": HP(" + EnemyPlayer.Health + ")" + "\n" +
-            "  Creature 1: " + EnemyPlayer.Creatures[0].ToShortString() + "\n" +
-            "  Creature 2: " + EnemyPlayer.Creatures[1].ToShortString() + "\n" +
-            "  Creature 3: " + EnemyPlayer.Creatures[2].ToShortString() + "\n" +
+            "===== TURN " + Turn + ": BATTLE ===================================================\n" +
+            PrintField(EnemyPlayer) +
             "\n" +
-            UserPlayer.Name + ": HP(" + UserPlayer.Health + ")" + "\n" +
-            "  Creature 1: " + UserPlayer.Creatures[0].ToShortString() + "\n" +
-            "  Creature 2: " + UserPlayer.Creatures[1].ToShortString() + "\n" +
-            "  Creature 3: " + UserPlayer.Creatures[2].ToShortString() + "\n" +
+            PrintField(UserPlayer) +
             "===========================================================================\n\n";
+    }
+
+    // A player's life, card counts and their three zones
+    public string PrintField(Player player)
+    {
+        return
+            player.Name + ": Life(" + player.Health + ") - Hand(" + player.Hand.Count + ") - Deck(" + player.Deck.Count + ")\n" +
+            "  Zone 1: " + player.Creatures[0].ToShortString() + "\n" +
+            "  Zone 2: " + player.Creatures[1].ToShortString() + "\n" +
+            "  Zone 3: " + player.Creatures[2].ToShortString() + "\n";
+    }
+
+    // The cards in a player's hand, numbered for choosing
+    public string PrintHand(Player player)
+    {
+        string text = "Your hand:\n";
+
+        for (int i = 0; i < player.Hand.Count; i++)
+            text += "  " + (i + 1) + ") " + player.Hand[i].ToShortString() + "\n";
+
+        return text;
     }
 }

@@ -21,4 +21,25 @@ public class Ability
         Actions = actions;
     }
 //______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// PRINTING FUNCTIONS
+//******************************************************************************************************
+    // e.g. "Divine Presence (Aura)"
+    public string GetTitle()
+    {
+        return Name + " (" + Trigger + ")";
+    }
+
+    public override string ToString()
+    {
+        string description = GetTitle() + "\n";
+
+        foreach (Action action in Actions)
+            description += "  " + action.ToString() + "\n";
+
+        return description;
+    }
+//______________________________________________________________________________________________________
 }

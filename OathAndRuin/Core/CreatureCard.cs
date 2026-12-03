@@ -97,6 +97,27 @@ public class CreatureCard
     }
     
     
+    // One line for hand listings, e.g.
+    // "Stone Golem - HP 1,150 / Atk 270 / Spd 120 / Prize 3 - Crushing Fist, Ancient Harden"
+    public string ToShortString()
+    {
+        string text = $"{Name} - HP {Health:N0} / Atk {Attack:N0} / Spd {Speed:N0} / Prize {Prize}";
+
+        if (Armor > 0)
+            text += $" / Armor {Armor}";
+        if (Thorns > 0)
+            text += $" / Thorns {Thorns}";
+        if (Rebirths > 0)
+            text += $" / Rebirths {Rebirths}";
+
+        text += $" - {MoveA.Name}, {MoveB.Name}";
+
+        if (Abilities.Count > 0)
+            text += " - " + string.Join(", ", Abilities.Select(ability => ability.GetTitle()));
+
+        return text;
+    }
+
     public string ToCardString()
     {
         const int width = 42;
@@ -117,8 +138,15 @@ public class CreatureCard
             return Line(new string(' ', padding) + text);
         }
 
-        // Add text, wrapping if it exceeds the card width
+        // Add text, wrapping if it exceeds the card width.
+        // Text with line breaks (e.g. a damage action's crit chance line) is wrapped line by line.
         void AddText(string text)
+        {
+            foreach (string line in text.Split('\n'))
+                AddWrappedLine(line.TrimEnd());
+        }
+
+        void AddWrappedLine(string text)
         {
             const int indent = 2;
             int availableWidth = width - indent;
@@ -148,6 +176,10 @@ public class CreatureCard
         output += Line($"  ATTACK : {Attack:N0}") + "\n";
         output += Line($"  SPEED  : {Speed:N0}") + "\n";
         output += Line($"  PRIZE  : {Prize:N0}") + "\n";
+        if (Armor > 0)
+            output += Line($"  ARMOR  : {Armor:N0}") + "\n";
+        if (Thorns > 0)
+            output += Line($"  THORNS : {Thorns:N0}") + "\n";
         if (Rebirths > 0)
             output += Line($"  REBIRTH: {Rebirths} (at {RebirthHealth}% health)") + "\n";
         output += Line() + "\n";
@@ -170,6 +202,18 @@ public class CreatureCard
 
         AddMove("A", MoveA);
         AddMove("B", MoveB);
+
+        foreach (Ability ability in Abilities)
+        {
+            AddText($"[ABILITY] {ability.GetTitle().ToUpper()}");
+            output += Line() + "\n";
+
+            foreach (Action action in ability.Actions)
+                AddText(action.ToString());
+
+            output += Line() + "\n";
+            output += border + "\n";
+        }
 
         return output;
     }

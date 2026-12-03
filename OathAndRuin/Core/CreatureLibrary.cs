@@ -5,6 +5,17 @@ using Newtonsoft.Json.Converters;
 
 public static class CreatureLibrary
 {
+    // Loads every creature JSON in the Data/Creatures folder
+    public static List<CreatureDefinition> LoadAll()
+    {
+        string folder = Path.Combine(AppContext.BaseDirectory, "Data", "Creatures");
+
+        return Directory.GetFiles(folder, "*.json")
+            .OrderBy(path => path)
+            .Select(path => Load(Path.GetFileName(path)))
+            .ToList();
+    }
+
     public static CreatureDefinition Load(string fileName)
     {
         string path = Path.Combine(

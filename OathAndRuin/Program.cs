@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 //TODOS: 
-// Pheonix mechanic to come back to life with X amount of HP after death
 
 public class Program
 {

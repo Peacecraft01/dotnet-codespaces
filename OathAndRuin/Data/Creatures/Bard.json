@@ -1,0 +1,73 @@
+{
+  "Name": "Bard",
+  "HealthRange": [600, 700],
+  "AttackRange": [100, 120],
+  "SpeedRange": [200, 240],
+  "Prize": 2,
+
+  "MovePossibilities": [
+    {
+      "Name": "Dissonant Chord",
+      "Target": "SingleEnemy",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": [80, 100]
+        }
+      ]
+    }
+  ],
+
+  "Abilities": [
+    {
+      "Name": "Strengthening Melody",
+      "Group": "Melody",
+      "Trigger": "Aura",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": [30, 50]
+        }
+      ]
+    },
+    {
+      "Name": "Quickening Melody",
+      "Group": "Melody",
+      "Trigger": "Aura",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Speed",
+          "Amount": [30, 50]
+        }
+      ]
+    },
+    {
+      "Name": "Heartening Melody",
+      "Group": "Melody",
+      "Trigger": "Aura",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "MaxHealth",
+          "Amount": [100, 150]
+        }
+      ]
+    },
+    {
+      "Name": "Encore",
+      "Trigger": "EndOfTurn",
+      "Target": "Self",
+      "Actions": [
+        {
+          "Effect": "Heal",
+          "Amount": 50
+        }
+      ]
+    }
+  ]
+}

@@ -31,6 +31,7 @@ public enum TargetType
     SingleEnemy,
     Anyone,
     RandomAlly,
+    RandomOtherAlly,
     RandomEnemy,
     AllAllies,
     AllOtherAllies,
@@ -86,6 +87,8 @@ public enum TribeType
 {
     Elemental,
     Machine,
+    Human,
+    Turret,
     None
 }
 

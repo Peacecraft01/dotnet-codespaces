@@ -299,6 +299,9 @@ public class Action
             case TargetType.RandomAlly:
                 return "a random ally";
 
+            case TargetType.RandomOtherAlly:
+                return "a random other ally";
+
             case TargetType.RandomEnemy:
                 return "a random enemy";
 

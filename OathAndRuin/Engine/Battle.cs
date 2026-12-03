@@ -296,6 +296,7 @@ public class Battle
                 return allies;
 
             case TargetType.SingleOtherAlly:
+            case TargetType.RandomOtherAlly:
             case TargetType.AllOtherAllies:
                 return allies.Where(creature => creature != actor).ToList();
 
@@ -337,7 +338,7 @@ public class Battle
             return new();
         }
 
-        if (targetType is TargetType.RandomAlly or TargetType.RandomEnemy)
+        if (targetType is TargetType.RandomAlly or TargetType.RandomOtherAlly or TargetType.RandomEnemy)
         {
             BattleCreature? randomTarget = PickRandom(validTargets);
             if (randomTarget == null)

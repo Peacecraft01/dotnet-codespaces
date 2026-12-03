@@ -75,6 +75,19 @@ public class CreatureCard
 
 
 //******************************************************************************************************
+// MOVES
+//******************************************************************************************************
+    // The moves this creature actually has (one or both slots can be empty)
+    public List<CreatureMove> GetAvailableMoves()
+    {
+        return new List<CreatureMove> { MoveA, MoveB }
+            .Where(move => !move.NoMove)
+            .ToList();
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
 // PRINTING FUNCTIONS
 //******************************************************************************************************
     public override string ToString()
@@ -110,7 +123,8 @@ public class CreatureCard
         if (Rebirths > 0)
             text += $" / Rebirths {Rebirths}";
 
-        text += $" - {MoveA.Name}, {MoveB.Name}";
+        List<CreatureMove> moves = GetAvailableMoves();
+        text += moves.Count == 0 ? " - No moves" : " - " + string.Join(", ", moves.Select(move => move.Name));
 
         if (Abilities.Count > 0)
             text += " - " + string.Join(", ", Abilities.Select(ability => ability.GetTitle()));
@@ -178,6 +192,10 @@ public class CreatureCard
         output += Line($"  ATTACK : {Attack:N0}") + "\n";
         output += Line($"  SPEED  : {Speed:N0}") + "\n";
         output += Line($"  PRIZE  : {Prize:N0}") + "\n";
+        if (Element != ElementType.Neutral)
+            output += Line($"  ELEMENT: {Element}") + "\n";
+        if (Tribe != TribeType.None)
+            output += Line($"  TRIBE  : {Tribe}") + "\n";
         if (Armor > 0)
             output += Line($"  ARMOR  : {Armor:N0}") + "\n";
         if (Thorns > 0)
@@ -202,8 +220,10 @@ public class CreatureCard
             output += border + "\n";
         }
 
-        AddMove("A", MoveA);
-        AddMove("B", MoveB);
+        if (!MoveA.NoMove)
+            AddMove("A", MoveA);
+        if (!MoveB.NoMove)
+            AddMove("B", MoveB);
 
         foreach (Ability ability in Abilities)
         {

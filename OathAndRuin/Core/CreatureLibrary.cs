@@ -5,15 +5,52 @@ using Newtonsoft.Json.Converters;
 
 public static class CreatureLibrary
 {
-    // Loads every creature JSON in the Data/Creatures folder
+    // Every loaded creature by Name, filled by LoadAll (used to look up created cards like "Turret")
+    private static Dictionary<string, CreatureDefinition>? creaturesByName = null;
+
+    // Loads every creature JSON in the Data/Creatures folder and checks that every
+    // CreateCard action names a creature that exists
     public static List<CreatureDefinition> LoadAll()
     {
         string folder = Path.Combine(AppContext.BaseDirectory, "Data", "Creatures");
 
-        return Directory.GetFiles(folder, "*.json")
+        List<CreatureDefinition> creatures = Directory.GetFiles(folder, "*.json")
             .OrderBy(path => path)
             .Select(path => Load(Path.GetFileName(path)))
             .ToList();
+
+        Dictionary<string, CreatureDefinition> byName = new();
+        foreach (CreatureDefinition creature in creatures)
+        {
+            if (byName.ContainsKey(creature.Name))
+                throw new InvalidOperationException($"Two creature files use the name '{creature.Name}'.");
+            byName[creature.Name] = creature;
+        }
+
+        foreach (CreatureDefinition creature in creatures)
+        {
+            foreach (ActionDefinition action in creature.GetAllActions())
+            {
+                if (action.Effect == EffectType.CreateCard && !byName.ContainsKey(action.Creature))
+                    throw new InvalidOperationException(
+                        $"{creature.Name} has a CreateCard action for '{action.Creature}', but no creature has that Name.");
+            }
+        }
+
+        creaturesByName = byName;
+        return creatures;
+    }
+
+    // Finds a creature by its Name (not its file name), loading the library first if needed
+    public static CreatureDefinition GetByName(string name)
+    {
+        if (creaturesByName == null)
+            LoadAll();
+
+        if (!creaturesByName!.TryGetValue(name, out CreatureDefinition? creature))
+            throw new InvalidOperationException($"No creature named '{name}' exists.");
+
+        return creature;
     }
 
     public static CreatureDefinition Load(string fileName)

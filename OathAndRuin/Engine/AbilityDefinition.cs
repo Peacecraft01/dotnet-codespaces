@@ -11,6 +11,10 @@ public class AbilityDefinition
     public TriggerType                  Trigger         { get; init; } = TriggerType.None;
     public TargetType                   Target          { get; init; } = TargetType.None;
     public List<ActionDefinition>       Actions         { get; init; } = new();
+
+    // Abilities that share a Group are alternatives: each new card gets one of them, picked at random
+    // (e.g. a Bard gets one of its three "Melody" auras). Abilities with no Group are always included.
+    public string                       Group           { get; init; } = "";
 //______________________________________________________________________________________________________
 
 

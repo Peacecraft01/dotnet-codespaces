@@ -28,7 +28,8 @@ public class CreatureDefinition
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
-    // Every action this creature could have, from all its possible moves and abilities
+    // Every action this creature could have, from all its possible moves and abilities (including
+    // every ability in a Group, even though each card only gets one of them)
     public List<ActionDefinition> GetAllActions()
     {
         return MovePossibilities.SelectMany(move => move.Actions)
@@ -68,13 +69,30 @@ public class CreatureDefinition
         return validCombinations[GameRandom.Next(validCombinations.Count)];
     }
 
+    // Picks which abilities a new card gets. Abilities with no Group are always included;
+    // from each Group, one ability is picked at random. They stay in the order they're written in.
+    private List<AbilityDefinition> PickAbilities()
+    {
+        List<AbilityDefinition> pickedFromGroups = new();
+
+        foreach (IGrouping<string, AbilityDefinition> group in Abilities.Where(ability => ability.Group != "").GroupBy(ability => ability.Group))
+        {
+            List<AbilityDefinition> options = group.ToList();
+            pickedFromGroups.Add(options[GameRandom.Next(options.Count)]);
+        }
+
+        return Abilities
+            .Where(ability => ability.Group == "" || pickedFromGroups.Contains(ability))
+            .ToList();
+    }
+
     public CreatureCard GenerateCreatureCard()
     {
         var (moveA, moveB) = PickMoves();
 
         //Roll the Abilities
         List<Ability> rolledAbilities = new();
-        foreach (AbilityDefinition ability in Abilities)
+        foreach (AbilityDefinition ability in PickAbilities())
         {
             rolledAbilities.Add(ability.GenerateRolledAbility());
         }

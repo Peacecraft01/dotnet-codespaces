@@ -37,7 +37,6 @@ public class Battle
         Console.Write(PrintGameState());
         //---Draw Phase (TODO)
         //---Creature Set Phase (TODO)
-        TriggerEnteredBattleAbilities();
         ExecuteMoveSelectionPhase();
         ExecuteBattlePhase();
         ExecuteStatusEffects();
@@ -576,7 +575,7 @@ public class Battle
                 reactingCreatures = GetLivingCreatures(GetEnemies(subject));
                 break;
 
-            default: // Attacked, EndOfTurn, EnteredBattle, OnOwnDeath
+            default: // Attacked, EndOfTurn, OnOwnDeath
                 reactingCreatures = new() { subject };
                 break;
         }
@@ -695,21 +694,6 @@ public class Battle
         }
 
         HandledDeaths.Clear();
-    }
-
-    // EnteredBattle abilities fire once, the first turn a creature is on the field
-    public void TriggerEnteredBattleAbilities()
-    {
-        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
-        {
-            if (creature.IsEmpty || creature.IsDead || creature.HasEnteredBattle)
-                continue;
-
-            creature.MarkEnteredBattle();
-            QueueTrigger(TriggerType.EnteredBattle, creature);
-        }
-
-        ResolveDeathsAndTriggers();
     }
 
     public void TriggerEndOfTurnAbilities()

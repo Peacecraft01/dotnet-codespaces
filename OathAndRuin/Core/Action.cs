@@ -254,6 +254,15 @@ public class Action
             case TargetType.Anyone:
                 return "to target creature";
 
+            case TargetType.RandomAlly:
+                return "to a random ally";
+
+            case TargetType.RandomEnemy:
+                return "to a random enemy";
+
+            case TargetType.Attacker:
+                return "to the attacker";
+
             case TargetType.AllAllies:
                 return "to all allies";
 

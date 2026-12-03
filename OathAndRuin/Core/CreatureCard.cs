@@ -146,10 +146,12 @@ public class CreatureCard
                 AddWrappedLine(line.TrimEnd());
         }
 
+        // Wrapped lines keep the original line's indentation, so sub-lines stay lined up
         void AddWrappedLine(string text)
         {
-            const int indent = 2;
-            int availableWidth = width - indent;
+            string indent = "  " + new string(' ', text.Length - text.TrimStart().Length);
+            text = text.TrimStart();
+            int availableWidth = width - indent.Length;
 
             while (text.Length > availableWidth)
             {
@@ -158,11 +160,11 @@ public class CreatureCard
                 if (split <= 0)
                     split = availableWidth;
 
-                output += Line("  " + text.Substring(0, split)) + "\n";
+                output += Line(indent + text.Substring(0, split)) + "\n";
                 text = text.Substring(split).TrimStart();
             }
 
-            output += Line("  " + text) + "\n";
+            output += Line(indent + text) + "\n";
         }
 
         // Header

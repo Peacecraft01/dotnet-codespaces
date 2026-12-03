@@ -61,7 +61,7 @@
             {
                 "Effect": "StatChange",
                 "Stat": "Speed",
-                "Amount": [20, 30]
+                "Amount": [-30, -20]
             },
             {
                 "Effect": "ApplyStatus",

@@ -11,7 +11,7 @@ public class Status
     public int                  SpeedBuffPerStack       { get; init; } = 0;
     public int                  AttackBuffPerStack      { get; init; } = 0;
     public int                  ArmorBuffPerStack       { get; init; } = 0;
-    public int                  ReflectBuffPerStack     { get; init; } = 0;
+    public int                  ThornsBuffPerStack      { get; init; } = 0;
     public StatModifierType     Modifier                { get; init; } = StatModifierType.Flat;
     public int                  Stacks                  { get; private set; } = 0;
     public int                  CurrentDuration         { get; private set; } = 0;
@@ -37,6 +37,19 @@ public class Status
         CurrentDuration = MaxDuration;
     }
     
+    // How much this status changes the given stat per stack (e.g. Bleed: -5 Attack per stack)
+    public int GetBuffPerStack(StatType stat)
+    {
+        switch (stat)
+        {
+            case StatType.Attack:   return AttackBuffPerStack;
+            case StatType.Speed:    return SpeedBuffPerStack;
+            case StatType.Armor:    return ArmorBuffPerStack;
+            case StatType.Thorns:   return ThornsBuffPerStack;
+            default:                return 0;
+        }
+    }
+
     public int GetDamage()
     {
         return DamagePerStack * Stacks;

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 //TODOS: 
-// Reflect damage for creatures
 // End of turn action list for creatures
 // On hit action list for creatures (not triggered by reflect damage, shouldn't apply any damage to avoid infinite loops)
 // On death action list for creatures

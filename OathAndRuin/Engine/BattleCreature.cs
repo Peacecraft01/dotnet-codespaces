@@ -193,7 +193,7 @@ public class BattleCreature
         if (damage <= 0)
         {
             if (damageSource == DamageSource.Attack)
-                Console.Write("  " + Name + " blocked all the damage!\n");
+                BattleLog.Write("  " + Name + " blocked all the damage!\n");
             return;
         }
             
@@ -202,15 +202,15 @@ public class BattleCreature
         switch (damageSource)
         {
             case DamageSource.Attack:
-                Console.Write("  " + Name + " took " + damage + " damage. Remaining HP: " + Health + "\n");
+                BattleLog.Write("  " + Name + " took " + damage + " damage. Remaining HP: " + Health + "\n");
                 break;
 
             case DamageSource.Status:
-                Console.Write("  " + Name + " took " + damage + " " + statusType + " damage. Remaining HP: " + Health + "\n");
+                BattleLog.Write("  " + Name + " took " + damage + " " + statusType + " damage. Remaining HP: " + Health + "\n");
                 break;
 
             case DamageSource.Thorns:
-                Console.Write("  " + Name + " took " + damage + " thorns damage. Remaining HP: " + Health + "\n");
+                BattleLog.Write("  " + Name + " took " + damage + " thorns damage. Remaining HP: " + Health + "\n");
                 break;
         }
         
@@ -222,7 +222,7 @@ public class BattleCreature
     {
         string direction = amount >= 0 ? "increased" : "decreased";
         string percentSign = modifier == StatModifierType.Percentage ? "%" : "";
-        Console.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + "\n");
+        BattleLog.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + "\n");
             
         switch (stat)
         {
@@ -271,7 +271,7 @@ public class BattleCreature
         Health += amount;
         Health = Math.Min(Health, GetEffectiveMaxHealth());
         
-        Console.Write("  " + Name + " has been healed by " + amount + ", Health = " + Health + "\n");
+        BattleLog.Write("  " + Name + " has been healed by " + amount + ", Health = " + Health + "\n");
     }
 
     private int CalculateStatChange(int currentStat, int baseStat, int amount, StatModifierType type)
@@ -287,7 +287,7 @@ public class BattleCreature
         if (IsDead || Immunities.Contains(statusType) || statusType == StatusType.None)
             return;
             
-        Console.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
+        BattleLog.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
         
         foreach (Status status in Statuses)
         {
@@ -300,7 +300,7 @@ public class BattleCreature
     
     public void CureStatus(StatusType statusType)
     {
-        Console.Write("  Cured " + Name + " of " + statusType + "\n");
+        BattleLog.Write("  Cured " + Name + " of " + statusType + "\n");
         foreach (Status status in Statuses)
             if (status.Type == statusType)
             {
@@ -329,7 +329,7 @@ public class BattleCreature
         Statuses = StatusLibrary.GenerateStatusList();
         Health = Math.Max(1, MaxHealth * RebirthHealth / 100);
 
-        Console.Write("  " + Name + " is reborn with " + Health + " HP! (" + RebirthsLeft + " rebirths left)\n");
+        BattleLog.Write("  " + Name + " is reborn with " + Health + " HP! (" + RebirthsLeft + " rebirths left)\n");
     }
 
     // Replaces the buffs this creature gets from auras (called by Battle.RecalculateAuras).
@@ -352,7 +352,7 @@ public class BattleCreature
 
     public void Kill()
     {
-        Console.Write("  " + Name + " has been killed!\n");
+        BattleLog.Write("  " + Name + " has been killed!\n");
         IsDead = true;
         ClearActiveMove();
     }

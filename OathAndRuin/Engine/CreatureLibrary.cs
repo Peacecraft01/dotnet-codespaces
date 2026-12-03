@@ -10,15 +10,26 @@ public static class CreatureLibrary
     // Every loaded creature by Name, filled by LoadAll (used to look up created cards like "Turret")
     private static Dictionary<string, CreatureDefinition>? creaturesByName = null;
 
-    // Loads every creature JSON in the Data/Creatures folder and checks that every
-    // CreateCard action names a creature that exists
+    // Loads every creature JSON in the Data/Creatures folder next to the program.
+    // (Used by the console app. A web page or Unity reads the files its own way and calls LoadFromJson.)
     public static List<CreatureDefinition> LoadAll()
     {
         string folder = Path.Combine(AppContext.BaseDirectory, "Data", "Creatures");
 
-        List<CreatureDefinition> creatures = Directory.GetFiles(folder, "*.json")
-            .OrderBy(path => path)
-            .Select(path => Load(Path.GetFileName(path)))
+        Dictionary<string, string> jsonByFileName = new();
+        foreach (string path in Directory.GetFiles(folder, "*.json"))
+            jsonByFileName[Path.GetFileName(path)] = File.ReadAllText(path);
+
+        return LoadFromJson(jsonByFileName);
+    }
+
+    // Loads every creature from already-read JSON text (file name -> JSON), and checks that
+    // no two creatures share a Name and that every CreateCard action names a creature that exists.
+    public static List<CreatureDefinition> LoadFromJson(Dictionary<string, string> jsonByFileName)
+    {
+        List<CreatureDefinition> creatures = jsonByFileName
+            .OrderBy(file => file.Key)
+            .Select(file => Parse(file.Value, file.Key))
             .ToList();
 
         Dictionary<string, CreatureDefinition> byName = new();
@@ -43,29 +54,29 @@ public static class CreatureLibrary
         return creatures;
     }
 
-    // Finds a creature by its Name (not its file name), loading the library first if needed
+    // Finds a creature by its Name (not its file name). The library must be loaded first.
     public static CreatureDefinition GetByName(string name)
     {
         if (creaturesByName == null)
-            LoadAll();
+            throw new InvalidOperationException("The creature library hasn't been loaded yet (call LoadAll or LoadFromJson first).");
 
-        if (!creaturesByName!.TryGetValue(name, out CreatureDefinition? creature))
+        if (!creaturesByName.TryGetValue(name, out CreatureDefinition? creature))
             throw new InvalidOperationException($"No creature named '{name}' exists.");
 
         return creature;
     }
 
+    // Loads a single creature file from the Data/Creatures folder
     public static CreatureDefinition Load(string fileName)
     {
-        string path = Path.Combine(
-            AppContext.BaseDirectory,
-            "Data",
-            "Creatures",
-            fileName
-        );
+        string path = Path.Combine(AppContext.BaseDirectory, "Data", "Creatures", fileName);
+        return Parse(File.ReadAllText(path), fileName);
+    }
 
-        string json = File.ReadAllText(path);
-
+    // Turns one creature's JSON text into a CreatureDefinition.
+    // fileName is only used to say which file is broken in error messages.
+    public static CreatureDefinition Parse(string json, string fileName)
+    {
         // Error on any JSON key that doesn't match a property (e.g. a typo like
         // "CureStatus" instead of "CureStatuses"), instead of silently ignoring it.
         JsonSerializerSettings settings = new()
@@ -74,38 +85,23 @@ public static class CreatureLibrary
             Converters = { new StringEnumConverter() }
         };
 
+        CreatureDefinition? creature;
         try
         {
-            CreatureDefinition? creature =
-                JsonConvert.DeserializeObject<CreatureDefinition>(json, settings);
-
-            if (creature == null)
-                throw new Exception($"Could not load creature from {fileName}");
-
-            foreach (AbilityDefinition ability in creature.Abilities)
-                ability.Validate(creature.Name);
-
-            return creature;
+            creature = JsonConvert.DeserializeObject<CreatureDefinition>(json, settings);
         }
-        catch (JsonSerializationException ex)
+        catch (JsonException ex)
         {
-            Console.WriteLine($"\nERROR loading creature: {fileName}");
-            Console.WriteLine($"  Message:  {ex.Message}");
-            Console.WriteLine($"  JSON Path: {ex.Path}");
-            Console.WriteLine($"  Line:     {ex.LineNumber}");
-            Console.WriteLine($"  Position: {ex.LinePosition}\n");
-
-            throw;
+            // Newtonsoft's message already says where in the file the problem is (path, line, position)
+            throw new InvalidOperationException($"Error loading creature file {fileName}: {ex.Message}", ex);
         }
-        catch (JsonReaderException ex)
-        {
-            Console.WriteLine($"\nERROR parsing creature JSON: {fileName}");
-            Console.WriteLine($"  Message:  {ex.Message}");
-            Console.WriteLine($"  JSON Path: {ex.Path}");
-            Console.WriteLine($"  Line:     {ex.LineNumber}");
-            Console.WriteLine($"  Position: {ex.LinePosition}\n");
 
-            throw;
-        }
+        if (creature == null)
+            throw new InvalidOperationException($"Could not load creature from {fileName}");
+
+        foreach (AbilityDefinition ability in creature.Abilities)
+            ability.Validate(creature.Name);
+
+        return creature;
     }
 }

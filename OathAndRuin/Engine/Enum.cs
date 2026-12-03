@@ -135,3 +135,13 @@ public enum TriggerType
     Aura,           // not a real trigger: an always-on buff while the creature is alive
     None
 }
+
+// What the battle is waiting for. Whoever runs the game (console, web, Unity) checks this
+// to know which choices to ask the player for next.
+public enum BattlePhase
+{
+    NotStarted,     // call StartMatch
+    SetCreatures,   // call SetCreature as many times as wanted, then FinishSetPhase
+    ChooseMoves,    // call ChooseMove for each creature, then ResolveTurn
+    GameOver        // someone lost (or both did, which is a draw)
+}

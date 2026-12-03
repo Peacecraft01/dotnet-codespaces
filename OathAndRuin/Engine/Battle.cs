@@ -10,6 +10,7 @@ public class Battle
     public Player       UserPlayer          { get; private set; } = new Player();
     public Player       EnemyPlayer         { get; private set; } = new Player();
     public int          Turn                { get; private set; } = 1;
+    public BattlePhase  Phase               { get; private set; } = BattlePhase.NotStarted;
 
     public const int    OpeningHandSize     = 5;
 
@@ -36,9 +37,25 @@ public class Battle
 //******************************************************************************************************
 // TURN ORDER OF OPERATIONS
 //******************************************************************************************************
-    // Shuffles both decks and draws everyone's opening hand
+    // The battle runs one step at a time, so a console, web page or Unity scene can show it
+    // and wait for the player's choices in between. Each turn goes:
+    //
+    //   StartMatch()                      deals opening hands, starts turn 1      -> SetCreatures
+    //   (draw phase happens automatically at the start of every turn)
+    //   SetCreature(player, card, zone)   any number of times, for both players
+    //   FinishSetPhase()                  empty field check, auras                -> ChooseMoves
+    //   ChooseMove(creature, move, target) for each creature (skipped ones do nothing)
+    //   ResolveTurn()                     battle, status effects, end of turn,
+    //                                     then the next turn's draw phase         -> SetCreatures
+    //
+    // Any step that ends the game moves the battle to GameOver instead.
+
+    // Shuffles both decks, draws everyone's opening hand and starts turn 1
     public void StartMatch()
     {
+        if (Phase != BattlePhase.NotStarted)
+            throw new InvalidOperationException("The match has already started.");
+
         foreach (Player player in new[] { UserPlayer, EnemyPlayer })
         {
             player.Deck.Shuffle();
@@ -47,24 +64,67 @@ public class Battle
                 player.DrawCard();
         }
 
-        Console.Write("Both players draw " + OpeningHandSize + " cards.\n");
+        BattleLog.Write("Both players draw " + OpeningHandSize + " cards.\n");
+        StartTurn();
     }
 
-    public void ExecuteTurn()
+    // Ends the set phase for both players. A player with nothing on the field loses (no stalling).
+    public void FinishSetPhase()
     {
-        //START TURN
-        ExecuteDrawPhase();
-        ExecuteCreatureSetPhase();
-        if (WeHaveAWinner()) return; // someone ended the set phase with an empty field
+        RequirePhase(BattlePhase.SetCreatures);
+
+        foreach (Player player in new[] { UserPlayer, EnemyPlayer })
+        {
+            if (player.NoMoreCreatures())
+            {
+                BattleLog.Write(player.Name + " has no creatures on the field and loses!\n");
+                player.Kill();
+            }
+        }
+
+        if (WeHaveAWinner())
+        {
+            Phase = BattlePhase.GameOver;
+            return;
+        }
+
+        // Every creature starts the move selection with no move picked (skipping is allowed)
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+            creature.ClearActiveMove();
 
         RecalculateAuras(); // picks up auras from creatures that were just set
-        Console.Write(PrintGameState()); // both players now see each other's field
-        ExecuteMoveSelectionPhase();
+        Phase = BattlePhase.ChooseMoves;
+    }
+
+    // Plays out the rest of the turn using the moves that were chosen,
+    // then starts the next turn (or ends the game).
+    public void ResolveTurn()
+    {
+        RequirePhase(BattlePhase.ChooseMoves);
+
         ExecuteBattlePhase();
         ExecuteStatusEffects();
         TriggerEndOfTurnAbilities();
         Turn++;
-        //END TURN
+
+        if (WeHaveAWinner())
+            Phase = BattlePhase.GameOver;
+        else
+            StartTurn();
+    }
+
+    private void StartTurn()
+    {
+        ExecuteDrawPhase();
+
+        BattleLog.Write("\n===== TURN " + Turn + ": CREATURE SET PHASE =====\n");
+        Phase = BattlePhase.SetCreatures;
+    }
+
+    private void RequirePhase(BattlePhase phase)
+    {
+        if (Phase != phase)
+            throw new InvalidOperationException("This can only be done in the " + phase + " phase, but the battle is in the " + Phase + " phase.");
     }
 //______________________________________________________________________________________________________
     
@@ -73,9 +133,9 @@ public class Battle
 //******************************************************************************************************
 // DRAW PHASE
 //******************************************************************************************************
-    public void ExecuteDrawPhase()
+    private void ExecuteDrawPhase()
     {
-        Console.Write("\n===== TURN " + Turn + ": DRAW PHASE =====\n");
+        BattleLog.Write("\n===== TURN " + Turn + ": DRAW PHASE =====\n");
 
         DrawCards(UserPlayer, 1);
         DrawCards(EnemyPlayer, 1);
@@ -92,16 +152,16 @@ public class Battle
 
             if (card == null)
             {
-                Console.Write("  " + player.Name + "'s deck is empty, no card drawn.\n");
+                BattleLog.Write("  " + player.Name + "'s deck is empty, no card drawn.\n");
                 return;
             }
 
             if (handWasFull)
-                Console.Write("  " + player.Name + "'s hand is full! " + card.Name + " was burned.\n");
+                BattleLog.Write("  " + player.Name + "'s hand is full! " + card.Name + " was burned.\n");
             else if (player == UserPlayer)
-                Console.Write("  You drew: " + card.ToShortString() + "\n");
+                BattleLog.Write("  You drew: " + card.ToShortString() + "\n");
             else
-                Console.Write("  " + player.Name + " drew a card.\n");
+                BattleLog.Write("  " + player.Name + " drew a card.\n");
         }
     }
 
@@ -114,11 +174,11 @@ public class Battle
 
             if (card == null)
             {
-                Console.Write("  " + player.Name + " has no cards left to discard.\n");
+                BattleLog.Write("  " + player.Name + " has no cards left to discard.\n");
                 return;
             }
 
-            Console.Write("  " + player.Name + " discarded " + card.Name + ".\n");
+            BattleLog.Write("  " + player.Name + " discarded " + card.Name + ".\n");
         }
     }
 //______________________________________________________________________________________________________
@@ -130,112 +190,35 @@ public class Battle
     // Both players set creatures from their hand without seeing what the other is doing.
     // Nothing triggers here: setting a creature on an occupied zone sacrifices the old one,
     // which skips its death abilities and rebirths but still costs its prize.
-    public void ExecuteCreatureSetPhase()
+
+    // Sets a card from the player's hand into a zone (1-3), sacrificing whatever was there.
+    // Returns false (and changes nothing) if that isn't allowed, e.g. the sacrifice would end the game.
+    public bool SetCreature(Player player, CreatureCard card, int zone)
     {
-        Console.Write("\n===== TURN " + Turn + ": CREATURE SET PHASE =====\n");
-        Console.Write(PrintField(EnemyPlayer) + "\n");
+        RequirePhase(BattlePhase.SetCreatures);
 
-        ExecuteUserSetPhase();
-        ExecuteEnemySetPhase();
+        if (!player.Hand.Contains(card) || zone < 1 || zone > 3)
+            return false;
 
-        // A player who ends the set phase with nothing on the field loses (no stalling)
-        foreach (Player player in new[] { UserPlayer, EnemyPlayer })
+        BattleCreature current = player.Creatures[zone - 1];
+
+        if (!player.CanSetCreature(zone))
         {
-            if (player.NoMoreCreatures())
-            {
-                Console.Write(player.Name + " has no creatures on the field and loses!\n");
-                player.Kill();
-            }
-        }
-    }
-
-    private void ExecuteUserSetPhase()
-    {
-        while (true)
-        {
-            Console.Write(PrintField(UserPlayer));
-            Console.Write(PrintHand(UserPlayer));
-
-            if (UserPlayer.Hand.Count == 0)
-            {
-                Console.Write("You have no cards left to set.\n");
-                return;
-            }
-
-            Console.Write("Choose a card to set (1-" + UserPlayer.Hand.Count + "), or 0 to finish:\n");
-            int cardChoice = ReadChoice(0, UserPlayer.Hand.Count);
-
-            if (cardChoice == 0)
-            {
-                if (UserPlayer.NoMoreCreatures() && !UserConfirms("Your field is empty, so finishing now means you LOSE. Finish anyway?"))
-                    continue;
-                return;
-            }
-
-            CreatureCard card = UserPlayer.Hand[cardChoice - 1];
-            Console.Write(card.ToCardString());
-
-            int zone = AskUserForZone(card);
-            if (zone != 0)
-                UserSetCreature(card, zone);
-        }
-    }
-
-    // Returns the zone (1-3) the user wants to set the card in, or 0 to cancel
-    private int AskUserForZone(CreatureCard card)
-    {
-        Console.Write("Choose a zone for " + card.Name + ":\n");
-
-        for (int zone = 1; zone <= 3; zone++)
-        {
-            BattleCreature current = UserPlayer.Creatures[zone - 1];
-
-            if (current.IsEmpty)
-                Console.Write("  " + zone + ") Empty\n");
-            else if (UserPlayer.CanSetCreature(zone))
-                Console.Write("  " + zone + ") " + current.Name + " (sacrifice it: -" + current.Prize + " life)\n");
-            else
-                Console.Write("  " + zone + ") " + current.Name + " (can't sacrifice: its prize of " + current.Prize + " would end the game)\n");
-        }
-        Console.Write("  0) Cancel\n");
-
-        return ReadChoice(0, 3);
-    }
-
-    private void UserSetCreature(CreatureCard card, int zone)
-    {
-        BattleCreature current = UserPlayer.Creatures[zone - 1];
-
-        if (!UserPlayer.CanSetCreature(zone))
-        {
-            Console.Write("You can't sacrifice " + current.Name + ", its prize would bring your life to 0.\n");
-            return;
+            if (player == UserPlayer)
+                BattleLog.Write("You can't sacrifice " + current.Name + ", its prize would bring your life to 0.\n");
+            return false;
         }
 
-        if (!current.IsEmpty)
-            Console.Write("You sacrificed " + current.Name + " (-" + current.Prize + " life).\n");
-
-        UserPlayer.SetCreature(card, zone);
-        Console.Write("You set " + card.Name + " in zone " + zone + ".\n\n");
-    }
-
-    // Simple enemy AI: fills every empty zone with a random card, never sacrifices
-    private void ExecuteEnemySetPhase()
-    {
-        for (int zone = 1; zone <= 3; zone++)
+        // The enemy's set phase is hidden, so only the user's own choices are announced
+        if (player == UserPlayer)
         {
-            if (!EnemyPlayer.Creatures[zone - 1].IsEmpty || EnemyPlayer.Hand.Count == 0)
-                continue;
-
-            CreatureCard card = EnemyPlayer.Hand[GameRandom.Next(EnemyPlayer.Hand.Count)];
-            EnemyPlayer.SetCreature(card, zone);
+            if (!current.IsEmpty)
+                BattleLog.Write("You sacrificed " + current.Name + " (-" + current.Prize + " life).\n");
+            BattleLog.Write("You set " + card.Name + " in zone " + zone + ".\n\n");
         }
-    }
 
-    private bool UserConfirms(string question)
-    {
-        Console.Write(question + "\n  1) Yes\n  2) No\n");
-        return ReadChoice(1, 2) == 1;
+        player.SetCreature(card, zone);
+        return true;
     }
 //______________________________________________________________________________________________________
 
@@ -243,106 +226,27 @@ public class Battle
 //******************************************************************************************************
 // MOVE/TARGET SELECTIONS
 //******************************************************************************************************
-    public void ExecuteMoveSelectionPhase()
+    // Picks the move a creature will use this turn and, for Single*/Anyone moves, its target.
+    // Pass "new CreatureMove()" to skip. Returns false (and changes nothing) if the choice isn't valid.
+    public bool ChooseMove(BattleCreature creature, CreatureMove move, BattleCreature? target)
     {
-        // The user picks a move and (if needed) a target for each of their creatures
-        foreach (BattleCreature creature in UserPlayer.Creatures)
-        {
-            if (creature.IsEmpty || creature.IsDead)
-                continue;
-            
-            List<CreatureMove> moves = creature.GetAvailableMoves();
+        RequirePhase(BattlePhase.ChooseMoves);
 
-            if (moves.Count == 0)
-            {
-                Console.Write(creature.Name + " has no moves to use.\n");
-                creature.SetActiveMove(new CreatureMove());
-                continue;
-            }
+        if (creature.IsEmpty || creature.IsDead)
+            return false;
 
-            Console.Write("Select which move to use for " + creature.Name + "\n");
-            for (int i = 0; i < moves.Count; i++)
-                Console.Write((i + 1) + ") " + moves[i] + "\n");
-            Console.Write((moves.Count + 1) + ") Skip\n");
-                
-            int moveSelection = ReadChoice(1, moves.Count + 1);
-            if (moveSelection <= moves.Count)
-                creature.SetActiveMove(moves[moveSelection - 1]);
-            else
-                creature.SetActiveMove(new CreatureMove());
-                
-            creature.SetChosenTarget(AskUserForTarget(creature));
-        }
-        
-        // The enemy picks a random move and a random target for each of its creatures
-        foreach (BattleCreature creature in EnemyPlayer.Creatures)
-        {
-            if (creature.IsEmpty || creature.IsDead) 
-                continue;
-            
-            List<CreatureMove> moves = creature.GetAvailableMoves();
+        if (!move.NoMove && !creature.GetAvailableMoves().Contains(move))
+            return false;
 
-            if (moves.Count == 0)
-                creature.SetActiveMove(new CreatureMove());
-            else
-                creature.SetActiveMove(moves[GameRandom.Next(moves.Count)]);
-                
-            creature.SetChosenTarget(PickRandomChosenTarget(creature));
-        }
-    }
-    
-    // Asks the user which creature their move should target.
-    // Returns null if the move doesn't need a chosen target (or there is nothing valid to pick).
-    public BattleCreature? AskUserForTarget(BattleCreature creature)
-    {
-        TargetType targetType = creature.ActiveMove.Target;
+        // Only moves with a chosen target type keep a target
+        if (move.NoMove || !IsChosenTargetType(move.Target))
+            target = null;
+        else if (target != null && !GetValidTargets(creature, move.Target).Contains(target))
+            return false;
 
-        if (!IsChosenTargetType(targetType))
-            return null;
-
-        List<BattleCreature> options = GetValidTargets(creature, targetType);
-
-        if (options.Count == 0)
-        {
-            Console.Write("  There are no valid targets for " + creature.ActiveMove.Name + "\n");
-            return null;
-        }
-
-        Console.Write("Select a target:\n");
-        for (int i = 0; i < options.Count; i++)
-            Console.Write("  " + (i + 1) + ") " + options[i].Name + " (" + GetOwner(options[i]).Name + ")\n");
-
-        int selection = ReadChoice(1, options.Count);
-        return options[selection - 1];
-    }
-
-    // Picks a random target for the move, the same way the user would choose one.
-    // Returns null if the move doesn't need a chosen target (or there is nothing valid to pick).
-    public BattleCreature? PickRandomChosenTarget(BattleCreature creature)
-    {
-        TargetType targetType = creature.ActiveMove.Target;
-
-        if (!IsChosenTargetType(targetType))
-            return null;
-
-        return PickRandom(GetValidTargets(creature, targetType));
-    }
-
-    // Reads a number from the console, asking again until it is between min and max
-    private int ReadChoice(int min, int max)
-    {
-        while (true)
-        {
-            string? input = Console.ReadLine();
-
-            if (input == null)
-                throw new InvalidOperationException("Console input ended unexpectedly.");
-
-            if (int.TryParse(input, out int choice) && choice >= min && choice <= max)
-                return choice;
-
-            Console.Write("Please enter a number from " + min + " to " + max + ": ");
-        }
+        creature.SetActiveMove(move);
+        creature.SetChosenTarget(target);
+        return true;
     }
 //______________________________________________________________________________________________________
 
@@ -462,7 +366,7 @@ public class Battle
 //******************************************************************************************************
 // BATTLE PHASE FUNCTIONS
 //******************************************************************************************************
-    public void ExecuteBattlePhase()
+    private void ExecuteBattlePhase()
     {
         while (true)
         {
@@ -470,7 +374,7 @@ public class Battle
             if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
 
             CreatureMove move = nextCreature.ActiveMove;
-            Console.Write(nextCreature.Name + " uses " + move.Name + "\n");
+            BattleLog.Write(nextCreature.Name + " uses " + move.Name + "\n");
             ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
             nextCreature.ClearActiveMove();
 
@@ -555,7 +459,7 @@ public class Battle
             List<BattleCreature> targets = ResolveTargets(actor, action.Target, chosenTarget, attacker);
 
             if (targets.Count == 0 && IsChosenTargetType(action.Target))
-                Console.Write("  But the target is no longer there!\n");
+                BattleLog.Write("  But the target is no longer there!\n");
 
             for (int hit = 0; hit < action.HitCount; hit++)
             {
@@ -695,9 +599,9 @@ public class Battle
             if (destination == CardDestination.Hand)
             {
                 if (player.AddCardToHand(card))
-                    Console.Write("  " + player.Name + " gets a " + card.Name + " card in their hand.\n");
+                    BattleLog.Write("  " + player.Name + " gets a " + card.Name + " card in their hand.\n");
                 else
-                    Console.Write("  " + player.Name + "'s hand is full! The new " + card.Name + " card was burned.\n");
+                    BattleLog.Write("  " + player.Name + "'s hand is full! The new " + card.Name + " card was burned.\n");
             }
             else
             {
@@ -705,12 +609,12 @@ public class Battle
 
                 if (zone == 0)
                 {
-                    Console.Write("  " + player.Name + " has no empty zone, so the " + card.Name + " fizzles.\n");
+                    BattleLog.Write("  " + player.Name + " has no empty zone, so the " + card.Name + " fizzles.\n");
                     continue;
                 }
 
                 player.AddCreature(zone, card.GenerateBattleCreature());
-                Console.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
+                BattleLog.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
             }
         }
     }
@@ -757,7 +661,7 @@ public class Battle
     {
         if (RollCritChance(action.CritChance))
         {
-            Console.Write("  CRIT!\n");
+            BattleLog.Write("  CRIT!\n");
             return action.CritMultiplier;
         }
         else
@@ -791,7 +695,7 @@ public class Battle
 
         if (superEffective)
         {
-            Console.Write("  Super Effective!\n");
+            BattleLog.Write("  Super Effective!\n");
             return 125;
         }
         else
@@ -813,7 +717,7 @@ public class Battle
 //******************************************************************************************************
 // STATUS EFFECT FUNCTIONS
 //******************************************************************************************************
-    public void ExecuteStatusEffects()
+    private void ExecuteStatusEffects()
     {
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
         {
@@ -892,7 +796,7 @@ public class Battle
             round++;
             if (round > maxRounds)
             {
-                Console.Write("WARNING: Abilities kept triggering each other, stopping the chain.\n");
+                BattleLog.Write("WARNING: Abilities kept triggering each other, stopping the chain.\n");
                 PendingAbilities.Clear();
                 break;
             }
@@ -917,7 +821,7 @@ public class Battle
         if (owner.IsDead && !isDeathAbility)
             return;
 
-        Console.Write(owner.Name + "'s " + triggered.Ability.Name + " activates!\n");
+        BattleLog.Write(owner.Name + "'s " + triggered.Ability.Name + " activates!\n");
         ExecuteActionList(owner, triggered.Ability.Actions, chosenTarget: null,
                           attacker: triggered.Attacker, allowDeadActor: isDeathAbility);
     }
@@ -978,7 +882,7 @@ public class Battle
         HandledDeaths.Clear();
     }
 
-    public void TriggerEndOfTurnAbilities()
+    private void TriggerEndOfTurnAbilities()
     {
         if (WeHaveAWinner())
             return;
@@ -1041,58 +945,20 @@ public class Battle
     {
         return (EnemyPlayer.IsDead || UserPlayer.IsDead);
     }
-    
-    public void AnnounceTheWinner()
+
+    // The player whose opponent lost, or null for a draw (or if the game isn't over yet)
+    public Player? GetWinner()
     {
-        Console.Write("\n");
-        if (EnemyPlayer.IsDead && UserPlayer.IsDead)
-        {
-            Console.Write("THE GAME ENDED IN A DRAW!!!\n");
-        }
-        else if (EnemyPlayer.IsDead)
-        {
-            Console.Write(UserPlayer.Name + " WON!!!\n");
-        }
-        else
-        {
-            Console.Write(UserPlayer.Name + " LOST :(\n");
-        }
+        if (UserPlayer.IsDead == EnemyPlayer.IsDead)
+            return null;
+
+        return UserPlayer.IsDead ? EnemyPlayer : UserPlayer;
+    }
+
+    // The living creatures on a player's field (the ones that can choose a move)
+    public List<BattleCreature> GetLivingCreatures(Player player)
+    {
+        return GetLivingCreatures(player.Creatures);
     }
 //______________________________________________________________________________________________________
-
-
-//******************************************************************************************************
-// PRINTING FUNCTIONS
-//******************************************************************************************************
-    public string PrintGameState()
-    {
-        return
-            "\n" +
-            "===== TURN " + Turn + ": BATTLE ===================================================\n" +
-            PrintField(EnemyPlayer) +
-            "\n" +
-            PrintField(UserPlayer) +
-            "===========================================================================\n\n";
-    }
-
-    // A player's life, card counts and their three zones
-    public string PrintField(Player player)
-    {
-        return
-            player.Name + ": Life(" + player.Health + ") - Hand(" + player.Hand.Count + ") - Deck(" + player.Deck.Count + ")\n" +
-            "  Zone 1: " + player.Creatures[0].ToShortString() + "\n" +
-            "  Zone 2: " + player.Creatures[1].ToShortString() + "\n" +
-            "  Zone 3: " + player.Creatures[2].ToShortString() + "\n";
-    }
-
-    // The cards in a player's hand, numbered for choosing
-    public string PrintHand(Player player)
-    {
-        string text = "Your hand:\n";
-
-        for (int i = 0; i < player.Hand.Count; i++)
-            text += "  " + (i + 1) + ") " + player.Hand[i].ToShortString() + "\n";
-
-        return text;
-    }
 }

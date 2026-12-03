@@ -1,0 +1,237 @@
+// Plays a Battle in the console: shows the game as text and asks the user for their choices
+// with numbered menus. All the game rules live in the engine (Battle); this class only
+// displays things and passes the user's choices along.
+public class ConsoleGame
+{
+    private readonly Battle battle;
+
+    private Player User  => battle.UserPlayer;
+    private Player Enemy => battle.EnemyPlayer;
+
+    public ConsoleGame(Battle battle)
+    {
+        this.battle = battle;
+    }
+
+    // Plays the whole match, start to finish
+    public void Run()
+    {
+        // Show every battle message as soon as it happens
+        BattleLog.OnMessage += Console.Write;
+
+        try
+        {
+            battle.StartMatch();
+
+            while (battle.Phase != BattlePhase.GameOver)
+            {
+                // Set phase: the user sets in secret, then the enemy does
+                Console.Write(PrintField(Enemy) + "\n");
+                RunUserSetPhase();
+                EnemyAI.SetCreatures(battle, Enemy);
+                battle.FinishSetPhase();
+
+                if (battle.Phase == BattlePhase.GameOver)
+                    break;
+
+                // Both players now see each other's field and pick moves in secret
+                Console.Write(PrintGameState());
+                RunUserMoveSelection();
+                EnemyAI.ChooseMoves(battle, Enemy);
+                battle.ResolveTurn();
+            }
+
+            AnnounceTheWinner();
+        }
+        finally
+        {
+            BattleLog.OnMessage -= Console.Write;
+        }
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// CREATURE SET PHASE
+//******************************************************************************************************
+    private void RunUserSetPhase()
+    {
+        while (true)
+        {
+            Console.Write(PrintField(User));
+            Console.Write(PrintHand(User));
+
+            if (User.Hand.Count == 0)
+            {
+                Console.Write("You have no cards left to set.\n");
+                return;
+            }
+
+            Console.Write("Choose a card to set (1-" + User.Hand.Count + "), or 0 to finish:\n");
+            int cardChoice = ReadChoice(0, User.Hand.Count);
+
+            if (cardChoice == 0)
+            {
+                if (User.NoMoreCreatures() && !UserConfirms("Your field is empty, so finishing now means you LOSE. Finish anyway?"))
+                    continue;
+                return;
+            }
+
+            CreatureCard card = User.Hand[cardChoice - 1];
+            Console.Write(card.ToCardString());
+
+            int zone = AskUserForZone(card);
+            if (zone != 0)
+                battle.SetCreature(User, card, zone);
+        }
+    }
+
+    // Returns the zone (1-3) the user wants to set the card in, or 0 to cancel
+    private int AskUserForZone(CreatureCard card)
+    {
+        Console.Write("Choose a zone for " + card.Name + ":\n");
+
+        for (int zone = 1; zone <= 3; zone++)
+        {
+            BattleCreature current = User.Creatures[zone - 1];
+
+            if (current.IsEmpty)
+                Console.Write("  " + zone + ") Empty\n");
+            else if (User.CanSetCreature(zone))
+                Console.Write("  " + zone + ") " + current.Name + " (sacrifice it: -" + current.Prize + " life)\n");
+            else
+                Console.Write("  " + zone + ") " + current.Name + " (can't sacrifice: its prize of " + current.Prize + " would end the game)\n");
+        }
+        Console.Write("  0) Cancel\n");
+
+        return ReadChoice(0, 3);
+    }
+
+    private bool UserConfirms(string question)
+    {
+        Console.Write(question + "\n  1) Yes\n  2) No\n");
+        return ReadChoice(1, 2) == 1;
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// MOVE/TARGET SELECTIONS
+//******************************************************************************************************
+    // The user picks a move and (if needed) a target for each of their creatures
+    private void RunUserMoveSelection()
+    {
+        foreach (BattleCreature creature in battle.GetLivingCreatures(User))
+        {
+            List<CreatureMove> moves = creature.GetAvailableMoves();
+
+            if (moves.Count == 0)
+            {
+                Console.Write(creature.Name + " has no moves to use.\n");
+                continue;
+            }
+
+            Console.Write("Select which move to use for " + creature.Name + "\n");
+            for (int i = 0; i < moves.Count; i++)
+                Console.Write((i + 1) + ") " + moves[i] + "\n");
+            Console.Write((moves.Count + 1) + ") Skip\n");
+
+            int moveSelection = ReadChoice(1, moves.Count + 1);
+            if (moveSelection > moves.Count)
+                continue; // skipped: the creature does nothing this turn
+
+            CreatureMove move = moves[moveSelection - 1];
+            battle.ChooseMove(creature, move, AskUserForTarget(creature, move));
+        }
+    }
+
+    // Asks the user which creature their move should target.
+    // Returns null if the move doesn't need a chosen target (or there is nothing valid to pick).
+    private BattleCreature? AskUserForTarget(BattleCreature creature, CreatureMove move)
+    {
+        if (!Battle.IsChosenTargetType(move.Target))
+            return null;
+
+        List<BattleCreature> options = battle.GetValidTargets(creature, move.Target);
+
+        if (options.Count == 0)
+        {
+            Console.Write("  There are no valid targets for " + move.Name + "\n");
+            return null;
+        }
+
+        Console.Write("Select a target:\n");
+        for (int i = 0; i < options.Count; i++)
+            Console.Write("  " + (i + 1) + ") " + options[i].Name + " (" + battle.GetOwner(options[i]).Name + ")\n");
+
+        int selection = ReadChoice(1, options.Count);
+        return options[selection - 1];
+    }
+
+    // Reads a number from the console, asking again until it is between min and max
+    private int ReadChoice(int min, int max)
+    {
+        while (true)
+        {
+            string? input = Console.ReadLine();
+
+            if (input == null)
+                throw new InvalidOperationException("Console input ended unexpectedly.");
+
+            if (int.TryParse(input, out int choice) && choice >= min && choice <= max)
+                return choice;
+
+            Console.Write("Please enter a number from " + min + " to " + max + ": ");
+        }
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// PRINTING FUNCTIONS
+//******************************************************************************************************
+    private void AnnounceTheWinner()
+    {
+        Console.Write("\n");
+        Player? winner = battle.GetWinner();
+
+        if (winner == null)
+            Console.Write("THE GAME ENDED IN A DRAW!!!\n");
+        else if (winner == User)
+            Console.Write(User.Name + " WON!!!\n");
+        else
+            Console.Write(User.Name + " LOST :(\n");
+    }
+
+    private string PrintGameState()
+    {
+        return
+            "\n" +
+            "===== TURN " + battle.Turn + ": BATTLE ===================================================\n" +
+            PrintField(Enemy) +
+            "\n" +
+            PrintField(User) +
+            "===========================================================================\n\n";
+    }
+
+    // A player's life, card counts and their three zones
+    private string PrintField(Player player)
+    {
+        return
+            player.Name + ": Life(" + player.Health + ") - Hand(" + player.Hand.Count + ") - Deck(" + player.Deck.Count + ")\n" +
+            "  Zone 1: " + player.Creatures[0].ToShortString() + "\n" +
+            "  Zone 2: " + player.Creatures[1].ToShortString() + "\n" +
+            "  Zone 3: " + player.Creatures[2].ToShortString() + "\n";
+    }
+
+    // The cards in a player's hand, numbered for choosing
+    private string PrintHand(Player player)
+    {
+        string text = "Your hand:\n";
+
+        for (int i = 0; i < player.Hand.Count; i++)
+            text += "  " + (i + 1) + ") " + player.Hand[i].ToShortString() + "\n";
+
+        return text;
+    }
+}

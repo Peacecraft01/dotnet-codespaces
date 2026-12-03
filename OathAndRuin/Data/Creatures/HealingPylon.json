@@ -9,6 +9,7 @@
   "Abilities": [
     {
       "Name": "Focused Heal",
+      "Group": "Heal",
       "Trigger": "EndOfTurn",
       "Target": "RandomOtherAlly",
       "Actions": [
@@ -20,6 +21,7 @@
     },
     {
       "Name": "Healing Pulse",
+      "Group": "Heal",
       "Trigger": "EndOfTurn",
       "Target": "AllAllies",
       "Actions": [

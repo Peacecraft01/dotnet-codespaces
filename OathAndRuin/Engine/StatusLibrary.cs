@@ -55,11 +55,12 @@ public static class StatusLibrary
             },
             new Status
             {
-                // Drops speed to 0 so the creature acts last, until the end of the turn
+                // Drops speed to 0 so the creature acts last. Lasts for the rest of the turn
+                // it's applied AND all of the next turn, so it matters even if the target already acted.
                 Name = "Freeze",
                 Type = StatusType.Freeze,
                 MaxStacks = 1,
-                MaxDuration = 1,
+                MaxDuration = 2,
                 SpeedBuffPerStack = -999
             },
             new Status

@@ -26,7 +26,7 @@ public class BattleCreature
     public bool             IsDead              { get; private set; } = false;
     public bool             IsEmpty             { get; private set; } = false;
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
-    public int              TargetZone          { get; private set; } = 0;
+    public BattleCreature?  ChosenTarget        { get; private set; } = null;
 //______________________________________________________________________________________________________
 
 
@@ -64,13 +64,20 @@ public class BattleCreature
         ActiveMove = move;
     }
     
-    public void SetTargetZone (int zone)
+    public void SetChosenTarget (BattleCreature? target)
     {
-        TargetZone = zone;
+        ChosenTarget = target;
     }
     
-    public int GetEffectiveSpeed()
+    public int GetEffectiveSpeed()  => GetEffectiveStat(StatType.Speed);
+    public int GetEffectiveAttack() => GetEffectiveStat(StatType.Attack);
+    public int GetEffectiveArmor()  => GetEffectiveStat(StatType.Armor);
+    public int GetEffectiveThorns() => GetEffectiveStat(StatType.Thorns);
+
+    // The stat's current value after applying buffs/debuffs from active statuses
+    public int GetEffectiveStat(StatType stat)
     {
+        int currentValue = GetCurrentStat(stat);
         int flatModifier = 0;
         int percentModifier = 0;
 
@@ -79,7 +86,7 @@ public class BattleCreature
             if (!status.IsActive())
                 continue;
 
-            int modifier = status.SpeedBuffPerStack * status.Stacks;
+            int modifier = status.GetBuffPerStack(stat) * status.Stacks;
 
             if (status.Modifier == StatModifierType.Percentage)
                 percentModifier += modifier;
@@ -87,80 +94,25 @@ public class BattleCreature
                 flatModifier += modifier;
         }
 
-        int effectiveSpeed = Speed
-            + (Speed * percentModifier / 100)
+        int effectiveValue = currentValue
+            + (currentValue * percentModifier / 100)
             + flatModifier;
 
-        return Math.Max(0, effectiveSpeed);
-    }
-    
-    public int GetEffectiveAttack()
-    {
-        int flatModifier = 0;
-        int percentModifier = 0;
-
-        foreach (Status status in Statuses)
-        {
-            if (!status.IsActive())
-                continue;
-
-            int modifier = status.AttackBuffPerStack * status.Stacks;
-
-            if (status.Modifier == StatModifierType.Percentage)
-                percentModifier += modifier;
-            else
-                flatModifier += modifier;
-        }
-
-        int effectiveAttack = Attack
-            + (Attack * percentModifier / 100)
-            + flatModifier;
-
-        return Math.Max(0, effectiveAttack);
+        return Math.Max(0, effectiveValue);
     }
 
-    public int GetEffectiveArmor()
+    // The stat's current value before statuses are applied
+    public int GetCurrentStat(StatType stat)
     {
-        int flatModifier = 0;
-        int percentModifier = 0;
-
-        foreach (Status status in Statuses)
+        switch (stat)
         {
-            if (!status.IsActive())
-                continue;
-
-            int modifier = status.ArmorBuffPerStack * status.Stacks;
-
-            if (status.Modifier == StatModifierType.Percentage)
-                percentModifier += modifier;
-            else
-                flatModifier += modifier;
+            case StatType.MaxHealth:    return MaxHealth;
+            case StatType.Attack:       return Attack;
+            case StatType.Speed:        return Speed;
+            case StatType.Armor:        return Armor;
+            case StatType.Thorns:       return Thorns;
+            default:                    return 0;
         }
-
-        return Math.Max(0,
-            Armor + (Armor * percentModifier / 100) + flatModifier);
-    }
-
-    public int GetEffectiveThorns()
-    {
-        int flatModifier = 0;
-        int percentModifier = 0;
-
-        foreach (Status status in Statuses)
-        {
-            if (!status.IsActive())
-                continue;
-
-            int modifier = status.ReflectBuffPerStack * status.Stacks;
-
-            if (status.Modifier == StatModifierType.Percentage)
-                percentModifier += modifier;
-            else
-                flatModifier += modifier;
-        }
-
-        return Math.Max(0,
-            Thorns + (Thorns * percentModifier / 100) + flatModifier);
     }
 
     public bool HasStatus(StatusType statusType)
@@ -215,38 +167,41 @@ public class BattleCreature
     
     public void ApplyDamage(int damage, DamageSource damageSource, StatusType statusType = StatusType.None)
     {
-        if (damage <= 0) return;
+        if (IsDead) return;
+
+        if (damage <= 0)
+        {
+            if (damageSource == DamageSource.Attack)
+                Console.Write("  " + Name + " blocked all the damage!\n");
+            return;
+        }
             
-        Health -= damage;
+        Health = Math.Max(0, Health - damage);
         
         switch (damageSource)
         {
             case DamageSource.Attack:
-                Console.Write("  " + Name + " took " + damage + " damage. Reamining HP: " + Health + "\n");
+                Console.Write("  " + Name + " took " + damage + " damage. Remaining HP: " + Health + "\n");
                 break;
 
             case DamageSource.Status:
-                Console.Write("  " + Name + " took " + damage + " " + statusType + " damage. Reamining HP: " + Health + "\n");
+                Console.Write("  " + Name + " took " + damage + " " + statusType + " damage. Remaining HP: " + Health + "\n");
                 break;
 
             case DamageSource.Thorns:
-                Console.Write("  " + Name + " took " + damage + " thorns damage. Reamining HP: " + Health + "\n");
+                Console.Write("  " + Name + " took " + damage + " thorns damage. Remaining HP: " + Health + "\n");
                 break;
         }
         
-        if (Health <= 0)
-        {
-            Health = 0;
+        if (Health == 0)
             Kill();
-        }
     }
     
     public void ApplyStatChange(StatType stat, int amount, StatModifierType modifier)
     {
-        if(modifier == StatModifierType.Percentage)
-            Console.Write("  " + Name + "'s " + stat + " was increased by " + amount + "%\n");
-        else
-            Console.Write("  " + Name + "'s " + stat + " was increased by " + amount + "\n");
+        string direction = amount >= 0 ? "increased" : "decreased";
+        string percentSign = modifier == StatModifierType.Percentage ? "%" : "";
+        Console.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + "\n");
             
         switch (stat)
         {
@@ -280,6 +235,13 @@ public class BattleCreature
                 Armor = Math.Max(0, Armor + change); //minimum 0 armor
                 break;
             }
+
+            case StatType.Thorns:
+            {
+                int change = CalculateStatChange(Thorns, BaseThorns, amount, modifier);
+                Thorns = Math.Max(0, Thorns + change); //minimum 0 thorns
+                break;
+            }
         }
     }
     
@@ -301,7 +263,7 @@ public class BattleCreature
     
     public void ApplyStatus(StatusType statusType, int stacks)
     {
-        if (Immunities.Contains(statusType) || statusType == StatusType.None)
+        if (IsDead || Immunities.Contains(statusType) || statusType == StatusType.None)
             return;
             
         Console.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");

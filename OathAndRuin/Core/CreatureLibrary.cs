@@ -16,13 +16,18 @@ public static class CreatureLibrary
 
         string json = File.ReadAllText(path);
 
+        // Error on any JSON key that doesn't match a property (e.g. a typo like
+        // "CureStatus" instead of "CureStatuses"), instead of silently ignoring it.
+        JsonSerializerSettings settings = new()
+        {
+            MissingMemberHandling = MissingMemberHandling.Error,
+            Converters = { new StringEnumConverter() }
+        };
+
         try
         {
             CreatureDefinition? creature =
-                JsonConvert.DeserializeObject<CreatureDefinition>(
-                    json,
-                    new StringEnumConverter()
-                );
+                JsonConvert.DeserializeObject<CreatureDefinition>(json, settings);
 
             return creature ?? throw new Exception(
                 $"Could not load creature from {fileName}"

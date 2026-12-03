@@ -32,7 +32,7 @@ public enum StatType
     Attack,
     Speed,
     Armor,
-    Reflect,
+    Thorns,
     None
 }
 

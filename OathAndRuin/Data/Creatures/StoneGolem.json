@@ -27,7 +27,6 @@
     {
       "Name": "Earthquake",
       "Target": "AllEnemies",
-      "Slot": "Force",
       "Actions": [
         {
           "Effect": "Damage",

@@ -77,7 +77,7 @@
         },
         {
           "Effect": "CureStatus",
-          "CureStatus": "Bleed"
+          "CureStatuses": ["Bleed"]
         }
       ]
     }

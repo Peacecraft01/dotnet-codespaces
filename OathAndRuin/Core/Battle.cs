@@ -45,7 +45,7 @@ public class Battle
 //******************************************************************************************************
     public void ExecuteMoveSelectionPhase()
     {
-        //GET SELECTED MOVE
+        // The user picks a move and (if needed) a target for each of their creatures
         foreach (BattleCreature creature in UserPlayer.Creatures)
         {
             if (creature.IsEmpty || creature.IsDead)
@@ -56,7 +56,7 @@ public class Battle
             Console.Write("2) " + creature.MoveB + "\n");
             Console.Write("3) Skip\n");
                 
-            int moveSelection = int.Parse(Console.ReadLine()!);
+            int moveSelection = ReadChoice(1, 3);
             if (moveSelection == 1)
                 creature.SetActiveMove(creature.MoveA);
             else if (moveSelection == 2)
@@ -64,9 +64,10 @@ public class Battle
             else
                 creature.SetActiveMove(new CreatureMove());
                 
-            SetSelectedTarget(creature);
+            creature.SetChosenTarget(AskUserForTarget(creature));
         }
         
+        // The enemy picks a random move and a random target for each of its creatures
         foreach (BattleCreature creature in EnemyPlayer.Creatures)
         {
             if (creature.IsEmpty || creature.IsDead) 
@@ -77,122 +78,174 @@ public class Battle
             else
                 creature.SetActiveMove(creature.MoveB);
                 
-            creature.SetTargetZone(GetRandomTarget(creature, creature.ActiveMove.Target));
+            creature.SetChosenTarget(PickRandomChosenTarget(creature));
         }
     }
     
-    public void SetSelectedTarget(BattleCreature creature)
+    // Asks the user which creature their move should target.
+    // Returns null if the move doesn't need a chosen target (or there is nothing valid to pick).
+    public BattleCreature? AskUserForTarget(BattleCreature creature)
     {
-        switch (creature.ActiveMove.Target)
+        TargetType targetType = creature.ActiveMove.Target;
+
+        if (!IsChosenTargetType(targetType))
+            return null;
+
+        List<BattleCreature> options = GetValidTargets(creature, targetType);
+
+        if (options.Count == 0)
         {
-            case TargetType.SingleAlly:
-                Console.Write("Select target ally:\n");
-                Console.Write("  1) " + UserPlayer.Creatures[0].Name + "\n");
-                Console.Write("  2) " + UserPlayer.Creatures[1].Name + "\n");
-                Console.Write("  3) " + UserPlayer.Creatures[2].Name + "\n");
-                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
-                break;
-            
-            case TargetType.SingleOtherAlly:
-                Console.Write("Select target ally (not itself):\n");
-                Console.Write("  1) " + UserPlayer.Creatures[0].Name + "\n");
-                Console.Write("  2) " + UserPlayer.Creatures[1].Name + "\n");
-                Console.Write("  3) " + UserPlayer.Creatures[2].Name + "\n");
-                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
-                break;
-            
-            case TargetType.SingleEnemy:
-                Console.Write("Select target enemy:\n");
-                Console.Write("  1) " + EnemyPlayer.Creatures[0].Name + "\n");
-                Console.Write("  2) " + EnemyPlayer.Creatures[1].Name + "\n");
-                Console.Write("  3) " + EnemyPlayer.Creatures[2].Name + "\n");
-                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
-                break;
-            
-            case TargetType.Anyone:
-                Console.Write("Select target:\n");
-                Console.Write("  1) " + UserPlayer.Creatures[0].Name + "\n");
-                Console.Write("  2) " + UserPlayer.Creatures[1].Name + "\n");
-                Console.Write("  3) " + UserPlayer.Creatures[2].Name + "\n");
-                Console.Write("  4) " + EnemyPlayer.Creatures[0].Name + "\n");
-                Console.Write("  5) " + EnemyPlayer.Creatures[1].Name + "\n");
-                Console.Write("  6) " + EnemyPlayer.Creatures[2].Name + "\n");
-                creature.SetTargetZone(int.Parse(Console.ReadLine()!));
-                break;
+            Console.Write("  There are no valid targets for " + creature.ActiveMove.Name + "\n");
+            return null;
+        }
 
-            case TargetType.RandomAlly:
-            case TargetType.RandomEnemy:
-                creature.SetTargetZone(GetRandomTarget(creature, creature.ActiveMove.Target));
-                break;
+        Console.Write("Select a target:\n");
+        for (int i = 0; i < options.Count; i++)
+            Console.Write("  " + (i + 1) + ") " + options[i].Name + " (" + GetOwner(options[i]).Name + ")\n");
+
+        int selection = ReadChoice(1, options.Count);
+        return options[selection - 1];
+    }
+
+    // Picks a random target for the move, the same way the user would choose one.
+    // Returns null if the move doesn't need a chosen target (or there is nothing valid to pick).
+    public BattleCreature? PickRandomChosenTarget(BattleCreature creature)
+    {
+        TargetType targetType = creature.ActiveMove.Target;
+
+        if (!IsChosenTargetType(targetType))
+            return null;
+
+        return PickRandom(GetValidTargets(creature, targetType));
+    }
+
+    // Reads a number from the console, asking again until it is between min and max
+    private int ReadChoice(int min, int max)
+    {
+        while (true)
+        {
+            string? input = Console.ReadLine();
+
+            if (input == null)
+                throw new InvalidOperationException("Console input ended unexpectedly.");
+
+            if (int.TryParse(input, out int choice) && choice >= min && choice <= max)
+                return choice;
+
+            Console.Write("Please enter a number from " + min + " to " + max + ": ");
         }
     }
-    
-    public int GetRandomTarget(BattleCreature creature, TargetType targetType)
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// TARGETING
+//******************************************************************************************************
+    // Target types where one specific creature is picked when the move is selected
+    public static bool IsChosenTargetType(TargetType targetType)
     {
-        bool isUserCreature = UserPlayer.Creatures.Contains(creature);
+        return targetType is TargetType.SingleAlly
+                          or TargetType.SingleOtherAlly
+                          or TargetType.SingleEnemy
+                          or TargetType.Anyone;
+    }
 
-        List<BattleCreature> allies = isUserCreature
-            ? UserPlayer.Creatures
-            : EnemyPlayer.Creatures;
-
-        List<BattleCreature> enemies = isUserCreature
-            ? EnemyPlayer.Creatures
-            : UserPlayer.Creatures;
-
-        List<int> validZones = new();
+    // Every living creature that the target type could legally hit.
+    // "attacker" is only needed for TargetType.Attacker (used by triggered abilities).
+    public List<BattleCreature> GetValidTargets(BattleCreature actor, TargetType targetType, BattleCreature? attacker = null)
+    {
+        List<BattleCreature> allies = GetLivingCreatures(GetAllies(actor));
+        List<BattleCreature> enemies = GetLivingCreatures(GetEnemies(actor));
+        List<BattleCreature> everyone = allies.Concat(enemies).ToList();
 
         switch (targetType)
         {
+            case TargetType.Self:
+                return new() { actor };
+
             case TargetType.SingleAlly:
             case TargetType.RandomAlly:
+            case TargetType.AllAllies:
+                return allies;
+
             case TargetType.SingleOtherAlly:
-                for (int i = 0; i < allies.Count; i++)
-                {
-                    BattleCreature target = allies[i];
-
-                    if (target.IsEmpty || target.IsDead)
-                        continue;
-
-                    if (targetType == TargetType.SingleOtherAlly
-                        && target == creature)
-                        continue;
-
-                    validZones.Add(i + 1);
-                }
-                break;
+            case TargetType.AllOtherAllies:
+                return allies.Where(creature => creature != actor).ToList();
 
             case TargetType.SingleEnemy:
             case TargetType.RandomEnemy:
-                for (int i = 0; i < enemies.Count; i++)
-                {
-                    if (!enemies[i].IsEmpty && !enemies[i].IsDead)
-                        validZones.Add(i + 1);
-                }
-                break;
+            case TargetType.AllEnemies:
+                return enemies;
 
             case TargetType.Anyone:
-                for (int i = 0; i < allies.Count; i++)
-                {
-                    if (!allies[i].IsEmpty && !allies[i].IsDead)
-                        validZones.Add(i + 1);
-                }
+            case TargetType.All:
+                return everyone;
 
-                for (int i = 0; i < enemies.Count; i++)
-                {
-                    if (!enemies[i].IsEmpty && !enemies[i].IsDead)
-                        validZones.Add(i + 4);
-                }
-                break;
+            case TargetType.AllOthers:
+                return everyone.Where(creature => creature != actor).ToList();
+
+            case TargetType.Attacker:
+                if (attacker == null || attacker.IsDead)
+                    return new();
+                return new() { attacker };
+
+            default:
+                return new();
         }
+    }
 
-        if (validZones.Count == 0)
+    // The creatures an action actually hits right now.
+    //  - Chosen target types hit the chosen creature, if it's still a valid target
+    //  - Random target types pick one valid target at random
+    //  - Everything else hits all valid targets
+    public List<BattleCreature> ResolveTargets(BattleCreature actor, TargetType targetType,
+                                               BattleCreature? chosenTarget, BattleCreature? attacker = null)
+    {
+        List<BattleCreature> validTargets = GetValidTargets(actor, targetType, attacker);
+
+        if (IsChosenTargetType(targetType))
         {
-            return 0;
+            if (chosenTarget != null && validTargets.Contains(chosenTarget))
+                return new() { chosenTarget };
+            return new();
         }
 
-        int selectedZone = validZones[Random.Shared.Next(validZones.Count)];
+        if (targetType is TargetType.RandomAlly or TargetType.RandomEnemy)
+        {
+            BattleCreature? randomTarget = PickRandom(validTargets);
+            if (randomTarget == null)
+                return new();
+            return new() { randomTarget };
+        }
 
-        return selectedZone;
+        return validTargets;
+    }
+
+    public Player GetOwner(BattleCreature creature)
+    {
+        return UserPlayer.Creatures.Contains(creature) ? UserPlayer : EnemyPlayer;
+    }
+
+    public List<BattleCreature> GetAllies(BattleCreature creature)
+    {
+        return GetOwner(creature).Creatures;
+    }
+
+    public List<BattleCreature> GetEnemies(BattleCreature creature)
+    {
+        return GetOwner(creature) == UserPlayer ? EnemyPlayer.Creatures : UserPlayer.Creatures;
+    }
+
+    private List<BattleCreature> GetLivingCreatures(List<BattleCreature> creatures)
+    {
+        return creatures.Where(creature => !creature.IsEmpty && !creature.IsDead).ToList();
+    }
+
+    private BattleCreature? PickRandom(List<BattleCreature> creatures)
+    {
+        if (creatures.Count == 0)
+            return null;
+        return creatures[Random.Shared.Next(creatures.Count)];
     }
 //______________________________________________________________________________________________________
 
@@ -206,7 +259,9 @@ public class Battle
         {
             BattleCreature nextCreature = GetNextFastestCreature();
             if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
-            ExecuteActionList(nextCreature, nextCreature.ActiveMove.Actions);
+
+            CreatureMove move = nextCreature.ActiveMove;
+            ExecuteActionList(nextCreature, move.Name, move.Actions, nextCreature.ChosenTarget);
             nextCreature.ClearActiveMove();
         }
     }
@@ -263,105 +318,32 @@ public class Battle
         return fastest;
     }
     
-    public void ExecuteActionList(BattleCreature creature, List<Action> actionList, bool allowDeadActor = false)
+    // Runs a list of actions for a creature. Used for moves now, and later for triggered abilities.
+    //  - sourceName:   what gets printed as being used (the move or ability name)
+    //  - chosenTarget: the creature picked for Single*/Anyone targets (null if none)
+    //  - attacker:     the creature that caused a trigger, for TargetType.Attacker (null if none)
+    public void ExecuteActionList(BattleCreature actor, string sourceName, List<Action> actionList,
+                                  BattleCreature? chosenTarget, BattleCreature? attacker = null)
     {
-        Console.Write(creature.Name + " uses " + creature.ActiveMove.Name + "\n");
-        
-        bool isUserCreature = UserPlayer.Creatures.Contains(creature);
-
-        List<BattleCreature> allies = isUserCreature
-            ? UserPlayer.Creatures
-            : EnemyPlayer.Creatures;
-
-        List<BattleCreature> enemies = isUserCreature
-            ? EnemyPlayer.Creatures
-            : UserPlayer.Creatures;
+        Console.Write(actor.Name + " uses " + sourceName + "\n");
             
         foreach (Action action in actionList)
         {
-            if(creature.IsDead && !allowDeadActor) break;
+            if (actor.IsDead) break;
+
+            List<BattleCreature> targets = ResolveTargets(actor, action.Target, chosenTarget, attacker);
+
+            if (targets.Count == 0 && IsChosenTargetType(action.Target))
+                Console.Write("  But the target is no longer there!\n");
 
             for (int hit = 0; hit < action.HitCount; hit++)
             {
-                switch (action.Target)
-                {
-                    case TargetType.Self:
-                        ApplyAction(action, creature, creature);
-                        break;
-                        
-                    case TargetType.SingleAlly:
-                    case TargetType.SingleOtherAlly:
-                        ApplyAction(action, creature, allies[creature.TargetZone-1]);
-                        break;
+                // Pick new targets for every hit after the first (e.g. random targets)
+                if (hit > 0 && action.RetargetEachHit)
+                    targets = ResolveTargets(actor, action.Target, chosenTarget, attacker);
 
-                    case TargetType.RandomAlly:
-                    {
-                            int targetZone = action.RetargetEachHit
-                                ? GetRandomTarget(creature, action.Target)
-                                : creature.TargetZone;
-
-                            if (targetZone == 0)
-                                break;
-
-                            ApplyAction(action, creature, allies[targetZone - 1]);
-                            break;
-                    }
-                        
-                    case TargetType.SingleEnemy:
-                        ApplyAction(action, creature, enemies[creature.TargetZone-1]);
-                        break;
-
-                    case TargetType.RandomEnemy:
-                    {
-                        int targetZone = action.RetargetEachHit
-                            ? GetRandomTarget(creature, action.Target)
-                            : creature.TargetZone;
-
-                        if (targetZone == 0)
-                            break;
-
-                        ApplyAction(action, creature, enemies[targetZone - 1]);
-                        break;
-                    }
-                        
-                    case TargetType.Anyone:
-                        if (creature.TargetZone < 4)
-                            ApplyAction(action, creature, allies[creature.TargetZone-1]);
-                        else
-                            ApplyAction(action, creature, enemies[creature.TargetZone-4]);
-                        break;
-                        
-                    case TargetType.AllAllies:
-                        foreach (BattleCreature curCreature in allies)
-                            ApplyAction(action, creature, curCreature);
-                        break;
-                    
-                    case TargetType.AllOtherAllies:
-                        foreach (BattleCreature curCreature in allies)
-                        {
-                            if (curCreature != creature)
-                                ApplyAction(action, creature, curCreature);
-                        }
-                        break;
-                        
-                    case TargetType.AllEnemies:
-                        foreach (BattleCreature curCreature in enemies)
-                            ApplyAction(action, creature, curCreature);
-                        break;
-                        
-                    case TargetType.AllOthers:
-                        foreach (BattleCreature curCreature in allies.Concat(enemies))
-                        {
-                            if (curCreature != creature)
-                                ApplyAction(action, creature, curCreature);
-                        }
-                        break;
-                        
-                    case TargetType.All:
-                        foreach (BattleCreature curCreature in allies.Concat(enemies))
-                            ApplyAction(action, creature, curCreature);
-                        break;
-                }
+                foreach (BattleCreature target in targets)
+                    ApplyAction(action, actor, target);
             }
         }
         CheckForDeaths();
@@ -376,53 +358,60 @@ public class Battle
         //check if there is a conditioned failed amount to use, if not then skip
         int amount = action.Amount;
         if (!ConditionsPassed(action, actor, target))
+        {
             if (action.CondFailAmount == null)
                 return;
-            else 
-                amount = action.CondFailAmount.Value;
+            amount = action.CondFailAmount.Value;
+        }
 
         // Calculate the stack bonus before subsequent actions can cure the status.
         if (action.Effect == EffectType.Damage && action.DamagePerStatusStack != 0
             && action.CondStatus != StatusType.None)
             amount += target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
 
-            switch (action.Effect)
+        switch (action.Effect)
+        {
+            case EffectType.Damage:
             {
-                case EffectType.Damage:
-                    int damage = (int)(
-                        (long)actor.GetEffectiveAttack() * amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
-                        / 1_000_000);
-                    
-                    //account for target's armor if not self damage and damage isn't piercing
-                    if (actor != target && !action.IsPiercing)
-                        damage -= target.GetEffectiveArmor();
-                    
-                    int thornsDamage = target.GetEffectiveThorns();
-                    target.ApplyDamage(damage, DamageSource.Attack);
-                    actor.ApplyDamage(thornsDamage, DamageSource.Thorns);
+                bool isSelfDamage = actor == target;
+
+                int damage = (int)(
+                    (long)actor.GetEffectiveAttack() * amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
+                    / 1_000_000);
                 
-                    if (RollStatusChance(action.StatusChance))
-                        target.ApplyStatus(action.Status, action.StatusStacks);
-                    break;
+                //account for target's armor if not self damage and damage isn't piercing
+                if (!isSelfDamage && !action.IsPiercing)
+                    damage -= target.GetEffectiveArmor();
                 
-                case EffectType.StatChange:
-                    target.ApplyStatChange(action.Stat, amount, action.Modifier);
-                    break;
-                
-                case EffectType.Heal:
-                    target.ApplyHeal(amount);
-                    break;
-                
-                case EffectType.ApplyStatus:
-                    if (RollStatusChance(action.StatusChance))
-                        target.ApplyStatus(action.Status, action.StatusStacks);
-                    break;
-                    
-                case EffectType.CureStatus:
-                    foreach (StatusType status in action.CureStatuses)
-                        target.CureStatus(status);
-                    break;
+                target.ApplyDamage(damage, DamageSource.Attack);
+
+                //thorns hurt the attacker even if armor blocked all the damage, but never on self damage
+                if (!isSelfDamage)
+                    actor.ApplyDamage(target.GetEffectiveThorns(), DamageSource.Thorns);
+            
+                if (RollStatusChance(action.StatusChance))
+                    target.ApplyStatus(action.Status, action.StatusStacks);
+                break;
             }
+            
+            case EffectType.StatChange:
+                target.ApplyStatChange(action.Stat, amount, action.Modifier);
+                break;
+            
+            case EffectType.Heal:
+                target.ApplyHeal(amount);
+                break;
+            
+            case EffectType.ApplyStatus:
+                if (RollStatusChance(action.StatusChance))
+                    target.ApplyStatus(action.Status, action.StatusStacks);
+                break;
+                
+            case EffectType.CureStatus:
+                foreach (StatusType status in action.CureStatuses)
+                    target.CureStatus(status);
+                break;
+        }
     }
 
     public bool ConditionsPassed(Action action, BattleCreature actor, BattleCreature target)

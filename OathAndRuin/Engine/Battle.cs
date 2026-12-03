@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 public class Battle
 {
 //******************************************************************************************************
@@ -223,7 +227,7 @@ public class Battle
             if (!EnemyPlayer.Creatures[zone - 1].IsEmpty || EnemyPlayer.Hand.Count == 0)
                 continue;
 
-            CreatureCard card = EnemyPlayer.Hand[Random.Shared.Next(EnemyPlayer.Hand.Count)];
+            CreatureCard card = EnemyPlayer.Hand[GameRandom.Next(EnemyPlayer.Hand.Count)];
             EnemyPlayer.SetCreature(card, zone);
         }
     }
@@ -281,7 +285,7 @@ public class Battle
             if (moves.Count == 0)
                 creature.SetActiveMove(new CreatureMove());
             else
-                creature.SetActiveMove(moves[Random.Shared.Next(moves.Count)]);
+                creature.SetActiveMove(moves[GameRandom.Next(moves.Count)]);
                 
             creature.SetChosenTarget(PickRandomChosenTarget(creature));
         }
@@ -450,7 +454,7 @@ public class Battle
     {
         if (creatures.Count == 0)
             return null;
-        return creatures[Random.Shared.Next(creatures.Count)];
+        return creatures[GameRandom.Next(creatures.Count)];
     }
 //______________________________________________________________________________________________________
 
@@ -518,7 +522,7 @@ public class Battle
                 {
                     tiedCount++;
 
-                    if (Random.Shared.Next(tiedCount) == 0)
+                    if (GameRandom.Next(tiedCount) == 0)
                         fastest = creature;
                 }
             }
@@ -796,12 +800,12 @@ public class Battle
     
     public bool RollStatusChance(int statusChance)
     {
-        return Random.Shared.Next(100) < statusChance;
+        return GameRandom.Next(100) < statusChance;
     }
     
     public bool RollCritChance(int critChance)
     {
-        return Random.Shared.Next(100) < critChance;
+        return GameRandom.Next(100) < critChance;
     }
 //______________________________________________________________________________________________________
 
@@ -923,7 +927,7 @@ public class Battle
     {
         return abilities
             .OrderByDescending(triggered => triggered.Owner.GetEffectiveSpeed())
-            .ThenBy(triggered => Random.Shared.Next())
+            .ThenBy(triggered => GameRandom.Next())
             .ToList();
     }
 

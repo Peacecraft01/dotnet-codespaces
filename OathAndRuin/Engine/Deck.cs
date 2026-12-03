@@ -1,39 +1,48 @@
-// A stat buff (or debuff) a creature is currently getting from another creature's aura.
-// These are recalculated from scratch after every action, so they disappear as soon as
-// the aura's creature dies or a condition stops being true.
-public class AuraBuff
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// A player's draw pile. Holds CreatureCards (the rolled cards the player owns);
+// a card only becomes a BattleCreature once it's set on the field.
+public class Deck
 {
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string               AuraName        { get; private set; }
-    public StatType             Stat            { get; private set; }
-    public int                  Amount          { get; private set; }
-    public StatModifierType     Modifier        { get; private set; }
+    public List<CreatureCard>       Cards           { get; private set; } = new();
+    public int                      Count           => Cards.Count;
 //______________________________________________________________________________________________________
 
 
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public AuraBuff(string auraName, StatType stat, int amount, StatModifierType modifier)
+    public Deck(List<CreatureCard> cards)
     {
-        AuraName    = auraName;
-        Stat        = stat;
-        Amount      = amount;
-        Modifier    = modifier;
+        Cards = new List<CreatureCard>(cards);
     }
+
+    public Deck() {}
 //______________________________________________________________________________________________________
 
 
 //******************************************************************************************************
-// PRINTING FUNCTIONS
+// GENERAL FUNCTIONS
 //******************************************************************************************************
-    public override string ToString()
+    public void Shuffle()
     {
-        string sign = Amount >= 0 ? "+" : "";
-        string percentSign = Modifier == StatModifierType.Percentage ? "%" : "";
-        return AuraName + "(" + sign + Amount + percentSign + " " + Stat + ")";
+        Cards = Cards.OrderBy(card => GameRandom.Next()).ToList();
+    }
+
+    // Takes the top card off the deck. Returns null if the deck is empty.
+    public CreatureCard? Draw()
+    {
+        if (Cards.Count == 0)
+            return null;
+
+        CreatureCard topCard = Cards[0];
+        Cards.RemoveAt(0);
+        return topCard;
     }
 //______________________________________________________________________________________________________
 }

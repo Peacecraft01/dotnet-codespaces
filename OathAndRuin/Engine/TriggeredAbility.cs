@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 // An ability that has been triggered during battle and is waiting its turn to go off
 public class TriggeredAbility
 {

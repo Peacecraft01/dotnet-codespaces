@@ -3,11 +3,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 //TODOS: 
-// End of turn action list for creatures
-// On hit action list for creatures (not triggered by reflect damage, shouldn't apply any damage to avoid infinite loops)
-// On death action list for creatures
-// On ally death action list for creatures
-// On enemy death action list for creatures
 // Pheonix mechanic to come back to life with X amount of HP after death
 
 public class Program

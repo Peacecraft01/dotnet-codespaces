@@ -27,6 +27,7 @@ public class BattleCreature
     public bool             IsEmpty             { get; private set; } = false;
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
     public BattleCreature?  ChosenTarget        { get; private set; } = null;
+    public bool             HasEnteredBattle    { get; private set; } = false;
 //______________________________________________________________________________________________________
 
 
@@ -67,6 +68,11 @@ public class BattleCreature
     public void SetChosenTarget (BattleCreature? target)
     {
         ChosenTarget = target;
+    }
+    
+    public void MarkEnteredBattle()
+    {
+        HasEnteredBattle = true;
     }
     
     public int GetEffectiveSpeed()  => GetEffectiveStat(StatType.Speed);

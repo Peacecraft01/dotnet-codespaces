@@ -6,6 +6,13 @@ public class Battle
     public Player       UserPlayer          { get; private set; } = new Player();
     public Player       EnemyPlayer         { get; private set; } = new Player();
     public int          Turn                { get; private set; } = 1;
+
+    // Abilities that have been triggered but haven't gone off yet
+    private List<TriggeredAbility>  PendingAbilities    = new();
+
+    // Dead creatures whose death has already been handled (prize paid, death triggers queued).
+    // Dead creatures stay in their zone until all triggers are resolved, then get removed.
+    private HashSet<BattleCreature> HandledDeaths       = new();
 //______________________________________________________________________________________________________
 
 
@@ -29,10 +36,11 @@ public class Battle
         Console.Write(PrintGameState());
         //---Draw Phase (TODO)
         //---Creature Set Phase (TODO)
-        ExecuteMoveSelectionPhase();//---Move Selection Phase
+        TriggerEnteredBattleAbilities();
+        ExecuteMoveSelectionPhase();
         ExecuteBattlePhase();
         ExecuteStatusEffects();
-        //---Apply Statuses Phase (TODO)
+        TriggerEndOfTurnAbilities();
         Turn++;
         //END TURN
     }
@@ -261,8 +269,11 @@ public class Battle
             if (nextCreature.IsEmpty || WeHaveAWinner()) break; //no more creatures with active moves or someone won
 
             CreatureMove move = nextCreature.ActiveMove;
-            ExecuteActionList(nextCreature, move.Name, move.Actions, nextCreature.ChosenTarget);
+            Console.Write(nextCreature.Name + " uses " + move.Name + "\n");
+            ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
             nextCreature.ClearActiveMove();
+
+            ResolveDeathsAndTriggers();
         }
     }
     
@@ -318,18 +329,19 @@ public class Battle
         return fastest;
     }
     
-    // Runs a list of actions for a creature. Used for moves now, and later for triggered abilities.
-    //  - sourceName:   what gets printed as being used (the move or ability name)
-    //  - chosenTarget: the creature picked for Single*/Anyone targets (null if none)
-    //  - attacker:     the creature that caused a trigger, for TargetType.Attacker (null if none)
-    public void ExecuteActionList(BattleCreature actor, string sourceName, List<Action> actionList,
-                                  BattleCreature? chosenTarget, BattleCreature? attacker = null)
+    // Runs a list of actions for a creature. Used for both moves and triggered abilities.
+    //  - chosenTarget:   the creature picked for Single*/Anyone targets (null if none)
+    //  - attacker:       the creature that caused a trigger, for TargetType.Attacker (null if none)
+    //  - allowDeadActor: lets a creature finish its actions even though it's dead (OnOwnDeath abilities)
+    public void ExecuteActionList(BattleCreature actor, List<Action> actionList, BattleCreature? chosenTarget,
+                                  BattleCreature? attacker = null, bool allowDeadActor = false)
     {
-        Console.Write(actor.Name + " uses " + sourceName + "\n");
-            
+        // A creature stops acting when it dies (e.g. from thorns), unless it's a death ability
+        bool ActorCanAct() => allowDeadActor || !actor.IsDead;
+
         foreach (Action action in actionList)
         {
-            if (actor.IsDead) break;
+            if (!ActorCanAct()) break;
 
             List<BattleCreature> targets = ResolveTargets(actor, action.Target, chosenTarget, attacker);
 
@@ -343,15 +355,17 @@ public class Battle
                     targets = ResolveTargets(actor, action.Target, chosenTarget, attacker);
 
                 foreach (BattleCreature target in targets)
-                    ApplyAction(action, actor, target);
+                {
+                    if (ActorCanAct())
+                        ApplyAction(action, actor, target);
+                }
             }
         }
-        CheckForDeaths();
     }
 
     public void ApplyAction (Action action, BattleCreature actor, BattleCreature target)
     {
-        if (target.IsEmpty || target.IsDead || actor.IsDead)
+        if (target.IsEmpty || target.IsDead)
             return;
 
         //We check if the action's conditions are passed. If they don't, then
@@ -388,6 +402,10 @@ public class Battle
                 //thorns hurt the attacker even if armor blocked all the damage, but never on self damage
                 if (!isSelfDamage)
                     actor.ApplyDamage(target.GetEffectiveThorns(), DamageSource.Thorns);
+
+                //being hit by another creature triggers the target's Attacked abilities
+                if (!isSelfDamage)
+                    QueueTrigger(TriggerType.Attacked, target, actor);
             
                 if (RollStatusChance(action.StatusChance))
                     target.ApplyStatus(action.Status, action.StatusStacks);
@@ -508,7 +526,175 @@ public class Battle
                 creature.ApplyCurrentStatuses();
         }
 
-        CheckForDeaths();
+        ResolveDeathsAndTriggers();
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// ABILITY TRIGGERS AND DEATHS
+//******************************************************************************************************
+    // How triggers work:
+    //  1. Something happens (a creature is attacked, dies, the turn ends...) and QueueTrigger
+    //     adds every ability that reacts to it to PendingAbilities.
+    //  2. ResolveDeathsAndTriggers runs all pending abilities in speed order. Anything they
+    //     trigger (more deaths, more attacks) is queued and resolved in the next round.
+    //  3. Once nothing is left pending, dead creatures are removed from their zones.
+    //
+    // This can't loop forever: Attacked abilities can never deal damage (checked when loading
+    // the creature JSON), each creature only dies once, and the other triggers fire once per turn.
+
+    // Adds every ability that reacts to this event to the pending list.
+    //  - subject:  the creature the event happened to (the one attacked, the one that died...)
+    //  - attacker: the creature that attacked the subject (only for TriggerType.Attacked)
+    public void QueueTrigger(TriggerType trigger, BattleCreature subject, BattleCreature? attacker = null)
+    {
+        List<BattleCreature> reactingCreatures;
+
+        switch (trigger)
+        {
+            case TriggerType.OnAllyDeath:
+                reactingCreatures = GetLivingCreatures(GetAllies(subject));
+                break;
+
+            case TriggerType.OnEnemyDeath:
+                reactingCreatures = GetLivingCreatures(GetEnemies(subject));
+                break;
+
+            default: // Attacked, EndOfTurn, EnteredBattle, OnOwnDeath
+                reactingCreatures = new() { subject };
+                break;
+        }
+
+        foreach (BattleCreature creature in reactingCreatures)
+        {
+            foreach (Ability ability in creature.Abilities)
+            {
+                if (ability.Trigger == trigger)
+                    PendingAbilities.Add(new TriggeredAbility(creature, ability, attacker));
+            }
+        }
+    }
+
+    // Handles new deaths and runs pending abilities until everything has settled.
+    // Call this after anything that can deal damage or trigger abilities.
+    public void ResolveDeathsAndTriggers()
+    {
+        const int maxRounds = 100; // safety net, the rules above should make this unreachable
+        int round = 0;
+
+        while (true)
+        {
+            HandleNewDeaths();
+
+            if (PendingAbilities.Count == 0)
+                break;
+
+            round++;
+            if (round > maxRounds)
+            {
+                Console.Write("WARNING: Abilities kept triggering each other, stopping the chain.\n");
+                PendingAbilities.Clear();
+                break;
+            }
+
+            // Take the current batch; anything these abilities trigger goes into the next batch
+            List<TriggeredAbility> batch = SortBySpeed(PendingAbilities);
+            PendingAbilities = new();
+
+            foreach (TriggeredAbility triggered in batch)
+                ExecuteTriggeredAbility(triggered);
+        }
+
+        RemoveDeadCreatures();
+    }
+
+    public void ExecuteTriggeredAbility(TriggeredAbility triggered)
+    {
+        BattleCreature owner = triggered.Owner;
+        bool isDeathAbility = triggered.Ability.Trigger == TriggerType.OnOwnDeath;
+
+        // The creature died before its ability could go off
+        if (owner.IsDead && !isDeathAbility)
+            return;
+
+        Console.Write(owner.Name + "'s " + triggered.Ability.Name + " activates!\n");
+        ExecuteActionList(owner, triggered.Ability.Actions, chosenTarget: null,
+                          attacker: triggered.Attacker, allowDeadActor: isDeathAbility);
+    }
+
+    // Fastest creature first, ties broken randomly
+    private List<TriggeredAbility> SortBySpeed(List<TriggeredAbility> abilities)
+    {
+        return abilities
+            .OrderByDescending(triggered => triggered.Owner.GetEffectiveSpeed())
+            .ThenBy(triggered => Random.Shared.Next())
+            .ToList();
+    }
+
+    // Creatures that just died: pay out their prize and queue their death triggers.
+    // They stay in their zone for now so their abilities still know who their allies are.
+    private void HandleNewDeaths()
+    {
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        {
+            if (creature.IsEmpty || !creature.IsDead || HandledDeaths.Contains(creature))
+                continue;
+
+            HandledDeaths.Add(creature);
+            GetOwner(creature).DealPrizeDamage(creature.Prize);
+
+            QueueTrigger(TriggerType.OnOwnDeath, creature);
+            QueueTrigger(TriggerType.OnAllyDeath, creature);
+            QueueTrigger(TriggerType.OnEnemyDeath, creature);
+        }
+    }
+
+    // Clears the zones of dead creatures and checks if a player is out of creatures
+    private void RemoveDeadCreatures()
+    {
+        foreach (Player player in new[] { UserPlayer, EnemyPlayer })
+        {
+            for (int i = 0; i < player.Creatures.Count; i++)
+            {
+                if (!player.Creatures[i].IsEmpty && player.Creatures[i].IsDead)
+                    player.Creatures[i] = new BattleCreature();
+            }
+
+            if (player.NoMoreCreatures())
+                player.Kill();
+        }
+
+        HandledDeaths.Clear();
+    }
+
+    // EnteredBattle abilities fire once, the first turn a creature is on the field
+    public void TriggerEnteredBattleAbilities()
+    {
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        {
+            if (creature.IsEmpty || creature.IsDead || creature.HasEnteredBattle)
+                continue;
+
+            creature.MarkEnteredBattle();
+            QueueTrigger(TriggerType.EnteredBattle, creature);
+        }
+
+        ResolveDeathsAndTriggers();
+    }
+
+    public void TriggerEndOfTurnAbilities()
+    {
+        if (WeHaveAWinner())
+            return;
+
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        {
+            if (!creature.IsEmpty && !creature.IsDead)
+                QueueTrigger(TriggerType.EndOfTurn, creature);
+        }
+
+        ResolveDeathsAndTriggers();
     }
 //______________________________________________________________________________________________________
 
@@ -516,42 +702,6 @@ public class Battle
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
-    public void CheckForDeaths()
-    {
-        for (int i = 0; i < UserPlayer.Creatures.Count; i++)
-        {
-            BattleCreature creature = UserPlayer.Creatures[i];
-
-            if (creature.IsEmpty)
-                continue;
-
-            if (creature.IsDead)
-            {
-                UserPlayer.DealPrizeDamage(creature.Prize);
-                UserPlayer.Creatures[i] = new BattleCreature();
-            }
-        }
-
-        for (int i = 0; i < EnemyPlayer.Creatures.Count; i++)
-        {
-            BattleCreature creature = EnemyPlayer.Creatures[i];
-
-            if (creature.IsEmpty)
-                continue;
-
-            if (creature.IsDead)
-            {
-                EnemyPlayer.DealPrizeDamage(creature.Prize);
-                EnemyPlayer.Creatures[i] = new BattleCreature();
-            }
-        }
-        
-        if (UserPlayer.NoMoreCreatures())
-            UserPlayer.Kill();
-        if (EnemyPlayer.NoMoreCreatures())
-            EnemyPlayer.Kill();
-    }
-    
     public bool WeHaveAWinner()
     {
         return (EnemyPlayer.IsDead || UserPlayer.IsDead);

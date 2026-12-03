@@ -9,6 +9,8 @@ public class Player
     public List<BattleCreature>     Creatures       { get; private set; } = new() {new BattleCreature(), new BattleCreature(), new BattleCreature()};
     public Deck                     Deck            { get; private set; } = new Deck();
     public List<CreatureCard>       Hand            { get; private set; } = new();
+
+    public const int                MaxHandSize     = 10;
 //______________________________________________________________________________________________________
 
 
@@ -37,14 +39,31 @@ public class Player
         Creatures[zone-1] = creature;
     }
 
-    // Moves the top card of the deck into the hand. Returns the card, or null if the deck is empty.
+    public bool IsHandFull()
+    {
+        return Hand.Count >= MaxHandSize;
+    }
+
+    // Takes the top card of the deck and adds it to the hand. If the hand is already full,
+    // the card is burned (lost for good) instead. Returns the card, or null if the deck is empty.
     public CreatureCard? DrawCard()
     {
         CreatureCard? card = Deck.Draw();
 
-        if (card != null)
+        if (card != null && !IsHandFull())
             Hand.Add(card);
 
+        return card;
+    }
+
+    // Removes a random card from the hand. Returns it, or null if the hand is empty.
+    public CreatureCard? DiscardRandomCard()
+    {
+        if (Hand.Count == 0)
+            return null;
+
+        CreatureCard card = Hand[Random.Shared.Next(Hand.Count)];
+        Hand.Remove(card);
         return card;
     }
 

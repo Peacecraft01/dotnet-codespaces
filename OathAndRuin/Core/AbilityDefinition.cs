@@ -44,6 +44,15 @@ public class AbilityDefinition
                 throw new InvalidOperationException(
                     $"{where}: Attacked abilities can't deal damage (this prevents infinite loops).");
 
+            // Card effects pick a player instead of creatures, so the target rules below don't apply.
+            // Auras still reject them (auras only allow StatChange).
+            if (action.IsCardEffect())
+            {
+                if (Trigger == TriggerType.Aura)
+                    ValidateAuraAction(action, target, where);
+                continue;
+            }
+
             // Nobody picks a target when an ability triggers
             if (Battle.IsChosenTargetType(target))
                 throw new InvalidOperationException(

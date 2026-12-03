@@ -15,6 +15,7 @@ public class Action
     public int                  StatusStacks        { get; init; } = 0;
     public int                  StatusChance        { get; init; } = 0;
     public List<StatusType>     CureStatuses        { get; init; } = new();
+    public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
@@ -64,8 +65,11 @@ public class Action
             }
 
             case EffectType.Heal:
-                text = $"Heal {GetTargetText()} for {Amount} HP";
+            {
+                string healTarget = Target == TargetType.Self ? "itself" : GetTargetName();
+                text = $"Heal {healTarget} for {Amount} HP";
                 break;
+            }
 
             case EffectType.StatChange:
                 text = GetStatChangeText();
@@ -80,6 +84,14 @@ public class Action
                 text = $"Cure {string.Join(", ", CureStatuses)} {GetTargetText()}";
                 break;
 
+            case EffectType.DrawCards:
+                text = $"{GetPlayerText("draw", "draws")} {GetCardCountText()}";
+                break;
+
+            case EffectType.DiscardCards:
+                text = $"{GetPlayerText("discard", "discards")} {GetCardCountText()} at random";
+                break;
+
             default:
                 text = "Unknown action";
                 break;
@@ -89,7 +101,108 @@ public class Action
         if (HitCount > 1 && Effect != EffectType.Damage)
             text += $" ({HitCount} times)";
 
+        string conditionText = GetConditionText();
+        if (conditionText != "")
+            text += $"\n  {conditionText}";
+
         return text;
+    }
+
+    public bool HasConditions()
+    {
+        return CondElement != ElementType.None
+            || CondStatus  != StatusType.None
+            || CondState   != CreatureState.None
+            || CondTribe   != TribeType.None;
+    }
+
+    // Describes the action's conditions, e.g.
+    //   "Only if the target has Poison"
+    //   "If the target is below half health; otherwise 80% damage"
+    //   "Only affects targets that are Elemental"
+    // Returns "" if the action has no conditions.
+    private string GetConditionText()
+    {
+        if (!HasConditions())
+            return "";
+
+        // ApplyStatus and CureStatus don't use Amount, so with a CondFailAmount
+        // they happen either way and the condition changes nothing
+        bool usesAmount = Effect is not (EffectType.ApplyStatus or EffectType.CureStatus);
+        if (CondFailAmount != null && !usesAmount)
+            return "";
+
+        // Who the condition is checked on. Card actions always check the creature using them.
+        bool checksActor = CondSubject == ConditionSubject.Actor || IsCardEffect() || Target == TargetType.Self;
+        bool checksGroup = !checksActor && Target is TargetType.AllAllies or TargetType.AllOtherAllies
+                                                  or TargetType.AllEnemies or TargetType.AllOthers or TargetType.All;
+
+        if (checksGroup)
+        {
+            string groupConditions = GetConditionPhrase(plural: true);
+
+            if (CondFailAmount == null)
+                return $"Only affects targets that {groupConditions}";
+            return $"Full effect on targets that {groupConditions}; others get {GetAmountText(CondFailAmount.Value)}";
+        }
+
+        string subject = checksActor ? "this creature" : "the target";
+        string conditions = GetConditionPhrase(plural: false);
+
+        if (CondFailAmount == null)
+            return $"Only if {subject} {conditions}";
+        return $"If {subject} {conditions}; otherwise {GetAmountText(CondFailAmount.Value)}";
+    }
+
+    // e.g. "is Forest and has Poison" (or "are Forest and have Poison" for groups)
+    private string GetConditionPhrase(bool plural)
+    {
+        string isOrAre = plural ? "are" : "is";
+        string hasOrHave = plural ? "have" : "has";
+        List<string> parts = new();
+
+        if (CondElement != ElementType.None)
+            parts.Add($"{isOrAre} {CondElement}");
+
+        if (CondTribe != TribeType.None)
+            parts.Add($"{isOrAre} {CondTribe}");
+
+        if (CondStatus != StatusType.None)
+            parts.Add($"{hasOrHave} {CondStatus}");
+
+        if (CondState == CreatureState.FullHealth)
+            parts.Add($"{isOrAre} at full health");
+        else if (CondState == CreatureState.BelowHalfHealth)
+            parts.Add($"{isOrAre} below half health");
+
+        return string.Join(" and ", parts);
+    }
+
+    // How an amount reads for this effect, e.g. "80% damage", "75 HP", "-10 Attack", "2 cards"
+    private string GetAmountText(int amount)
+    {
+        switch (Effect)
+        {
+            case EffectType.Damage:
+                return $"{amount}% damage";
+
+            case EffectType.Heal:
+                return $"{amount} HP";
+
+            case EffectType.StatChange:
+            {
+                string sign = amount >= 0 ? "+" : "";
+                string percentSign = Modifier == StatModifierType.Percentage ? "%" : "";
+                return $"{sign}{amount}{percentSign} {Stat}";
+            }
+
+            case EffectType.DrawCards:
+            case EffectType.DiscardCards:
+                return amount == 1 ? "1 card" : $"{amount} cards";
+
+            default:
+                return amount.ToString();
+        }
     }
 
     private string GetStatChangeText()
@@ -103,39 +216,78 @@ public class Action
         return $"{value} {Stat} {GetTargetText()}";
     }
 
+    // Card effects affect a player's hand instead of creatures, so they ignore Target
+    public bool IsCardEffect()
+    {
+        return Effect is EffectType.DrawCards or EffectType.DiscardCards;
+    }
+
+    // e.g. "Draw", "Enemy draws", "Both players draw"
+    private string GetPlayerText(string verb, string verbForOnePlayer)
+    {
+        switch (Player)
+        {
+            case PlayerTargetType.Enemy:    return $"Enemy {verbForOnePlayer}";
+            case PlayerTargetType.Both:     return $"Both players {verb}";
+            default:                        return char.ToUpper(verb[0]) + verb.Substring(1);
+        }
+    }
+
+    private string GetCardCountText()
+    {
+        return Amount == 1 ? "1 card" : $"{Amount} cards";
+    }
+
+    // e.g. "to target enemy", "to all allies"
     private string GetTargetText()
+    {
+        string name = GetTargetName();
+        return name == "" ? "" : "to " + name;
+    }
+
+    // Who the action affects, e.g. "target enemy", "all allies"
+    private string GetTargetName()
     {
         switch (Target)
         {
             case TargetType.Self:
-                return "to self";
+                return "self";
 
             case TargetType.SingleAlly:
-                return "to target ally";
+                return "target ally";
 
             case TargetType.SingleOtherAlly:
-                return "to another ally";
+                return "another ally";
 
             case TargetType.SingleEnemy:
-                return "to target enemy";
+                return "target enemy";
 
             case TargetType.Anyone:
-                return "to target creature";
+                return "target creature";
+
+            case TargetType.RandomAlly:
+                return "a random ally";
+
+            case TargetType.RandomEnemy:
+                return "a random enemy";
+
+            case TargetType.Attacker:
+                return "the attacker";
 
             case TargetType.AllAllies:
-                return "to all allies";
+                return "all allies";
 
             case TargetType.AllOtherAllies:
-                return "to all other allies";
+                return "all other allies";
 
             case TargetType.AllEnemies:
-                return "to all enemies";
+                return "all enemies";
 
             case TargetType.AllOthers:
-                return "to all other creatures";
+                return "all other creatures";
 
             case TargetType.All:
-                return "to all creatures";
+                return "all creatures";
 
             default:
                 return "";

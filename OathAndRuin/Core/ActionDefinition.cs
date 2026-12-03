@@ -15,6 +15,7 @@ public class ActionDefinition
     public ValueRange           StatusStacks        { get; init; } = new ValueRange(1, 1);
     public ValueRange           StatusChance        { get; init; } = new ValueRange(100, 100);
     public List<StatusType>     CureStatuses        { get; init; } = new();
+    public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
@@ -31,6 +32,12 @@ public class ActionDefinition
 //******************************************************************************************************
 // GENERAL FUNCTIONS
 //******************************************************************************************************
+    // Card effects affect a player's hand instead of creatures, so they ignore Target
+    public bool IsCardEffect()
+    {
+        return Effect is EffectType.DrawCards or EffectType.DiscardCards;
+    }
+
     public Action GenerateAction(TargetType parentTarget)
     {
         return new Action()
@@ -52,6 +59,7 @@ public class ActionDefinition
             StatusStacks    =       this.StatusStacks.Roll(),
             StatusChance    =       this.StatusChance.Roll(),
             CureStatuses    =       this.CureStatuses,
+            Player          =       this.Player,
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
             IsPiercing      =       this.IsPiercing,

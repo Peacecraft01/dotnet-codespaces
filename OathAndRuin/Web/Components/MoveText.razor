@@ -1,0 +1,22 @@
+@* A move's name, limits and what each action does *@
+<div class="move-text">
+    <div class="move-name">
+        @Move.Name
+        @if (Move.Priority > 0)
+        {
+            <span class="tag">Priority @Move.Priority</span>
+        }
+    </div>
+    @if (Move.GetLimitText() != "")
+    {
+        <div class="move-limits">@Move.GetLimitText()</div>
+    }
+    @foreach (var action in Move.Actions)
+    {
+        <div class="action-text">@action.ToString()</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CreatureMove Move { get; set; } = default!;
+}

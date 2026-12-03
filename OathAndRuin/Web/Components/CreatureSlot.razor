@@ -1,0 +1,85 @@
+@* One zone on the field: the creature in it (with live health, stats and statuses) or an empty spot.
+   ChildContent is extra content the page puts underneath, like the move buttons. *@
+<div class="slot @(Creature.IsEmpty ? "empty" : "card el-" + Creature.Element.ToString().ToLower()) @(Highlight ? "highlight" : "") @(Selected ? "selected" : "") @(Creature.IsDead ? "dead" : "")"
+     @onclick="OnClick">
+    @if (Creature.IsEmpty)
+    {
+        <div class="empty-text">@EmptyText</div>
+    }
+    else
+    {
+        <div class="card-header">
+            <span class="card-name">@Creature.Name</span>
+            <span class="prize" title="Prize: life its owner loses when it dies">@Creature.Prize</span>
+        </div>
+        <div class="card-tags">
+            @if (Creature.Element != ElementType.Neutral) { <span class="tag el-tag">@Creature.Element</span> }
+            @if (Creature.Tribe != TribeType.None) { <span class="tag">@Creature.Tribe</span> }
+            @if (Creature.RebirthsLeft > 0) { <span class="tag" title="Rebirths left">♻ @Creature.RebirthsLeft</span> }
+        </div>
+
+        <div class="hp-bar" title="Health">
+            <div class="hp-fill" style="width: @HealthPercent()%"></div>
+            <span class="hp-text">@Creature.Health / @Creature.GetEffectiveMaxHealth()</span>
+        </div>
+
+        <div class="stats">
+            <span title="Attack" class="@StatClass(Creature.GetEffectiveAttack(), Creature.BaseAttack)">⚔ @Creature.GetEffectiveAttack()</span>
+            <span title="Speed" class="@StatClass(Creature.GetEffectiveSpeed(), Creature.BaseSpeed)">➤ @Creature.GetEffectiveSpeed()</span>
+            @if (Creature.GetEffectiveArmor() > 0 || Creature.BaseArmor > 0)
+            {
+                <span title="Armor" class="@StatClass(Creature.GetEffectiveArmor(), Creature.BaseArmor)">🛡 @Creature.GetEffectiveArmor()</span>
+            }
+            @if (Creature.GetEffectiveThorns() > 0 || Creature.BaseThorns > 0)
+            {
+                <span title="Thorns" class="@StatClass(Creature.GetEffectiveThorns(), Creature.BaseThorns)">✹ @Creature.GetEffectiveThorns()</span>
+            }
+        </div>
+
+        @if (Creature.Statuses.Any(status => status.IsActive()))
+        {
+            <div class="statuses">
+                @foreach (Status status in Creature.Statuses.Where(status => status.IsActive()))
+                {
+                    <span class="status status-@status.Type.ToString().ToLower()" title="@StatusTitle(status)">
+                        @status.Name@(status.Stacks > 1 ? " ×" + status.Stacks : "")
+                    </span>
+                }
+            </div>
+        }
+
+        @if (Creature.Abilities.Count > 0)
+        {
+            <div class="slot-abilities">
+                @foreach (Ability ability in Creature.Abilities)
+                {
+                    <AbilityText Ability="ability" />
+                }
+            </div>
+        }
+
+        @ChildContent
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BattleCreature Creature { get; set; } = default!;
+    [Parameter] public string EmptyText { get; set; } = "Empty";
+    [Parameter] public bool Highlight { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private int HealthPercent()
+    {
+        int max = Creature.GetEffectiveMaxHealth();
+        return max <= 0 ? 0 : Math.Clamp(Creature.Health * 100 / max, 0, 100);
+    }
+
+    // Green when buffed above its base value, red when lowered
+    private static string StatClass(int effective, int baseValue) =>
+        effective > baseValue ? "buffed" : effective < baseValue ? "debuffed" : "";
+
+    private static string StatusTitle(Status status) =>
+        status.CurrentDuration > 50 ? status.Name : status.Name + " (" + status.CurrentDuration + " turns left)";
+}

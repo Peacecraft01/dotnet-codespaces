@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OathAndRuin.Engine", "..\Oa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OathAndRuin.ConsoleApp", "..\OathAndRuin\ConsoleApp\OathAndRuin.ConsoleApp.csproj", "{C1CFE375-7061-405D-9FAE-E02F30ECB751}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OathAndRuin.Web", "..\OathAndRuin\Web\OathAndRuin.Web.csproj", "{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,18 @@ Global
 		{C1CFE375-7061-405D-9FAE-E02F30ECB751}.Release|x64.Build.0 = Release|Any CPU
 		{C1CFE375-7061-405D-9FAE-E02F30ECB751}.Release|x86.ActiveCfg = Release|Any CPU
 		{C1CFE375-7061-405D-9FAE-E02F30ECB751}.Release|x86.Build.0 = Release|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Debug|x64.Build.0 = Debug|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Debug|x86.Build.0 = Debug|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Release|x64.ActiveCfg = Release|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Release|x64.Build.0 = Release|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Release|x86.ActiveCfg = Release|Any CPU
+		{1208ADFC-4BCF-467F-96A9-B72C9A3E47FB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

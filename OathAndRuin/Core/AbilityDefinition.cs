@@ -56,7 +56,32 @@ public class AbilityDefinition
 
             if (target == TargetType.None)
                 throw new InvalidOperationException($"{where} has an action with no Target.");
+
+            if (Trigger == TriggerType.Aura)
+                ValidateAuraAction(action, target, where);
         }
+    }
+
+    // Auras are always-on stat buffs, so only stat changes on fixed groups of creatures make sense
+    private void ValidateAuraAction(ActionDefinition action, TargetType target, string where)
+    {
+        if (action.Effect != EffectType.StatChange)
+            throw new InvalidOperationException(
+                $"{where}: auras can only use StatChange actions, not {action.Effect}.");
+
+        if (action.Stat == StatType.None)
+            throw new InvalidOperationException($"{where}: aura StatChange has no Stat.");
+
+        // Random targets would pick someone new every time auras are recalculated
+        bool isFixedGroup = target is TargetType.Self
+                                   or TargetType.AllAllies
+                                   or TargetType.AllOtherAllies
+                                   or TargetType.AllEnemies
+                                   or TargetType.AllOthers
+                                   or TargetType.All;
+        if (!isFixedGroup)
+            throw new InvalidOperationException(
+                $"{where}: auras can't use the {target} target. Use Self or one of the All* targets.");
     }
 //______________________________________________________________________________________________________
 }

@@ -1,0 +1,315 @@
+@page "/"
+@implements IDisposable
+
+@* The game screen. All the rules live in the Engine (Battle); this page shows the board,
+   turns the player's clicks into Battle calls, and lets the EnemyAI make the enemy's choices. *@
+
+<div class="game">
+    <div class="board">
+
+        @* ---------------- ENEMY ---------------- *@
+        <PlayerBar Player="enemy" />
+        <div class="field">
+            @foreach (BattleCreature creature in enemy.Creatures)
+            {
+                <CreatureSlot Creature="creature" Highlight="IsValidTarget(creature)"
+                              OnClick="() => ClickCreature(creature)" />
+            }
+        </div>
+
+        @* ---------------- PHASE BAR ---------------- *@
+        <div class="phase-bar">
+            @if (battle.Phase == BattlePhase.GameOver)
+            {
+                <div class="phase-title">@GameOverText()</div>
+                <button class="primary" @onclick="NewGame">New Game</button>
+            }
+            else if (battle.Phase == BattlePhase.SetCreatures)
+            {
+                <div class="phase-title">Turn @battle.Turn · Set Creatures</div>
+                @if (pendingSacrificeZone != null && selectedCard != null)
+                {
+                    BattleCreature current = me.Creatures[pendingSacrificeZone.Value - 1];
+                    <div class="prompt warning">
+                        Sacrifice @current.Name to set @selectedCard.Name? You lose @current.Prize life.
+                        <button @onclick="ConfirmSacrifice">Sacrifice</button>
+                        <button @onclick="() => pendingSacrificeZone = null">Cancel</button>
+                    </div>
+                }
+                else if (confirmEmptyFinish)
+                {
+                    <div class="prompt warning">
+                        Your field is empty, so ending now means you LOSE.
+                        <button @onclick="FinishSetPhase">End anyway</button>
+                        <button @onclick="() => confirmEmptyFinish = false">Cancel</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="prompt">
+                        @(selectedCard == null ? "Pick a card from your hand, then a zone to set it in." : "Pick a zone for " + selectedCard.Name + ".")
+                    </div>
+                    <button class="primary" @onclick="FinishSetPhase">Done Setting</button>
+                }
+            }
+            else if (battle.Phase == BattlePhase.ChooseMoves)
+            {
+                <div class="phase-title">Turn @battle.Turn · Choose Moves</div>
+                @if (targeting != null)
+                {
+                    <div class="prompt">
+                        Pick a target for @targeting.Value.Move.Name.
+                        <button @onclick="() => targeting = null">Cancel</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="prompt">Pick a move for each creature. Creatures without a move do nothing.</div>
+                    <button class="primary" @onclick="Fight">Fight!</button>
+                }
+            }
+            @if (notice != null)
+            {
+                <div class="notice">@notice</div>
+            }
+        </div>
+
+        @* ---------------- YOU ---------------- *@
+        <div class="field">
+            @for (int i = 0; i < 3; i++)
+            {
+                int zone = i + 1;
+                BattleCreature creature = me.Creatures[i];
+                <CreatureSlot Creature="creature" EmptyText="@("Zone " + zone)"
+                              Highlight="IsValidTarget(creature) || CanSetInZone(zone)"
+                              Selected="targeting?.Creature == creature"
+                              OnClick="() => ClickMyZone(zone)">
+                    @if (battle.Phase == BattlePhase.ChooseMoves && !creature.IsDead)
+                    {
+                        <MovePicker Battle="battle" Creature="creature" OnPick="move => PickMove(creature, move)" />
+                    }
+                </CreatureSlot>
+            }
+        </div>
+        <PlayerBar Player="me" />
+
+        @* ---------------- HAND ---------------- *@
+        <div class="hand">
+            @if (me.Hand.Count == 0)
+            {
+                <div class="empty-hand">Your hand is empty.</div>
+            }
+            @foreach (CreatureCard card in me.Hand)
+            {
+                <HandCard Card="card" Selected="card == selectedCard"
+                          Clickable="battle.Phase == BattlePhase.SetCreatures"
+                          OnClick="() => ClickHandCard(card)" />
+            }
+        </div>
+    </div>
+
+    @* ---------------- BATTLE LOG ---------------- *@
+    <div class="log">
+        <div class="log-title">Battle Log</div>
+        <div class="log-scroll">
+            <div>
+                @foreach (string line in log)
+                {
+                    <div class="log-line @LogLineClass(line)">@line</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int StartingLife = 10;
+    private const int DeckSize     = 15;
+
+    private Battle battle = default!;
+    private Player me     = default!;
+    private Player enemy  = default!;
+
+    private readonly List<string> log = new();
+
+    // What the player is in the middle of doing
+    private CreatureCard? selectedCard;                                   // set phase: card picked from hand
+    private int? pendingSacrificeZone;                                    // set phase: waiting to confirm a sacrifice
+    private bool confirmEmptyFinish;                                      // set phase: waiting to confirm ending with an empty field
+    private (BattleCreature Creature, CreatureMove Move)? targeting;       // move phase: move picked, waiting for a target
+    private string? notice;                                               // a short message, e.g. why something isn't allowed
+
+    protected override void OnInitialized()
+    {
+        BattleLog.OnMessage += AddToLog;
+        NewGame();
+    }
+
+    public void Dispose()
+    {
+        BattleLog.OnMessage -= AddToLog;
+    }
+
+    private void NewGame()
+    {
+        // Only collectible creatures go in decks (created cards like turrets are left out)
+        List<CreatureDefinition> creatures = GameData.Creatures.Where(creature => creature.Collectible).ToList();
+
+        me    = new Player("Sam", StartingLife, Deck.CreateRandom(creatures, DeckSize));
+        enemy = new Player("Enemy", StartingLife, Deck.CreateRandom(creatures, DeckSize));
+        battle = new Battle(me, enemy);
+
+        log.Clear();
+        ClearSelections();
+        battle.StartMatch();
+    }
+
+    private void AddToLog(string message)
+    {
+        foreach (string line in message.Split('\n'))
+        {
+            if (line.Trim() != "")
+                log.Add(line);
+        }
+    }
+
+    private void ClearSelections()
+    {
+        selectedCard = null;
+        pendingSacrificeZone = null;
+        confirmEmptyFinish = false;
+        targeting = null;
+        notice = null;
+    }
+
+//******************************************************************************************************
+// SET PHASE
+//******************************************************************************************************
+    private void ClickHandCard(CreatureCard card)
+    {
+        if (battle.Phase != BattlePhase.SetCreatures)
+            return;
+
+        ClearSelections();
+        selectedCard = card == selectedCard ? null : card;
+    }
+
+    private bool CanSetInZone(int zone) =>
+        battle.Phase == BattlePhase.SetCreatures && selectedCard != null && me.CanSetCreature(zone);
+
+    private void ClickMyZone(int zone)
+    {
+        BattleCreature creature = me.Creatures[zone - 1];
+
+        if (battle.Phase == BattlePhase.ChooseMoves)
+        {
+            ClickCreature(creature);
+            return;
+        }
+
+        if (battle.Phase != BattlePhase.SetCreatures || selectedCard == null)
+            return;
+
+        notice = null;
+
+        if (creature.IsEmpty)
+            SetSelectedCard(zone);
+        else if (!me.CanSetCreature(zone))
+            notice = "You can't sacrifice " + creature.Name + ": its prize of " + creature.Prize + " would bring your life to 0.";
+        else
+            pendingSacrificeZone = zone;
+    }
+
+    private void ConfirmSacrifice()
+    {
+        if (pendingSacrificeZone != null)
+            SetSelectedCard(pendingSacrificeZone.Value);
+    }
+
+    private void SetSelectedCard(int zone)
+    {
+        if (selectedCard != null)
+            battle.SetCreature(me, selectedCard, zone);
+
+        ClearSelections();
+    }
+
+    private void FinishSetPhase()
+    {
+        if (me.NoMoreCreatures() && !confirmEmptyFinish)
+        {
+            ClearSelections();
+            confirmEmptyFinish = true;
+            return;
+        }
+
+        ClearSelections();
+        EnemyAI.SetCreatures(battle, enemy);
+        battle.FinishSetPhase();
+    }
+
+//******************************************************************************************************
+// MOVE PHASE
+//******************************************************************************************************
+    private void PickMove(BattleCreature creature, CreatureMove move)
+    {
+        ClearSelections();
+
+        if (move.NoMove || !Battle.IsChosenTargetType(move.Target))
+        {
+            battle.ChooseMove(creature, move, null);
+            return;
+        }
+
+        // Moves with a chosen target wait for the player to click one
+        if (battle.GetValidTargets(creature, move.Target).Count == 0)
+            notice = "There's nothing " + move.Name + " can target right now.";
+        else
+            targeting = (creature, move);
+    }
+
+    private bool IsValidTarget(BattleCreature creature)
+    {
+        if (targeting == null || creature.IsEmpty)
+            return false;
+
+        return battle.GetValidTargets(targeting.Value.Creature, targeting.Value.Move.Target).Contains(creature);
+    }
+
+    private void ClickCreature(BattleCreature creature)
+    {
+        if (targeting == null || !IsValidTarget(creature))
+            return;
+
+        battle.ChooseMove(targeting.Value.Creature, targeting.Value.Move, creature);
+        targeting = null;
+    }
+
+    private void Fight()
+    {
+        ClearSelections();
+        EnemyAI.ChooseMoves(battle, enemy);
+        battle.ResolveTurn();
+    }
+
+//******************************************************************************************************
+// DISPLAY HELPERS
+//******************************************************************************************************
+    private string GameOverText()
+    {
+        Player? winner = battle.GetWinner();
+
+        if (winner == null)
+            return "Draw!";
+        return winner == me ? "Victory!" : "Defeat";
+    }
+
+    private static string LogLineClass(string line)
+    {
+        if (line.StartsWith("====="))
+            return "log-header";
+        if (!line.StartsWith(" "))
+            return "log-event";
+        return "";
+    }
+}

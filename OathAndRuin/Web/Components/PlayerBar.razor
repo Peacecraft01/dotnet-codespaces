@@ -1,0 +1,11 @@
+@* A player's life and card counts *@
+<div class="player-bar">
+    <span class="player-name">@Player.Name</span>
+    <span class="life" title="Life: lose it all and you lose the game">❤ @Player.Health</span>
+    <span title="Cards in hand">✋ @Player.Hand.Count</span>
+    <span title="Cards left in deck">🂠 @Player.Deck.Count</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Player Player { get; set; } = default!;
+}

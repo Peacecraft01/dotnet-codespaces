@@ -1,0 +1,48 @@
+@* The move buttons under one of the player's creatures during the move phase.
+   Shows what it's going to do, the moves it can pick, and why any others are locked. *@
+<div class="move-picker" @onclick:stopPropagation="true">
+    <div class="chosen">
+        @if (Creature.GetMoves().Count == 0)
+        {
+            <span class="idle">No moves</span>
+        }
+        else if (Creature.ActiveMove.NoMove)
+        {
+            <span class="idle">No move chosen</span>
+        }
+        else
+        {
+            <span>➜ @Creature.ActiveMove.Name@(Creature.ChosenTarget != null ? " → " + Creature.ChosenTarget.Name : "")</span>
+        }
+    </div>
+
+    @foreach (CreatureMove move in Creature.GetMoves())
+    {
+        string reason = Battle.GetUnusableReason(Creature, move);
+        int? usesLeft = Creature.GetUsesLeft(move);
+
+        <button class="move-button @(Creature.ActiveMove == move ? "chosen-move" : "")"
+                disabled="@(reason != "")" @onclick="() => OnPick.InvokeAsync(move)">
+            <MoveText Move="move" />
+            @if (usesLeft != null)
+            {
+                <div class="move-limits">Uses left: @usesLeft</div>
+            }
+            @if (reason != "")
+            {
+                <div class="locked">Locked: @reason</div>
+            }
+        </button>
+    }
+
+    @if (Creature.GetMoves().Count > 0)
+    {
+        <button class="skip-button" @onclick="() => OnPick.InvokeAsync(new CreatureMove())">Skip</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Battle Battle { get; set; } = default!;
+    [Parameter, EditorRequired] public BattleCreature Creature { get; set; } = default!;
+    [Parameter] public EventCallback<CreatureMove> OnPick { get; set; }
+}

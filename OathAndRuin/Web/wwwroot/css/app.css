@@ -1,0 +1,332 @@
+/* ============================================================
+   Oath and Ruin - game styles
+   ============================================================ */
+
+:root {
+    --bg: #15131a;
+    --panel: #201d27;
+    --panel-light: #2b2734;
+    --text: #e8e2d6;
+    --muted: #9a93a6;
+    --gold: #d9b45a;
+    --good: #6fcf7a;
+    --bad: #e56b6b;
+    --highlight: #f2d16b;
+
+    /* element colors */
+    --el-neutral: #8a8494;
+    --el-fire: #e5683c;
+    --el-water: #4a9be8;
+    --el-earth: #a9814f;
+    --el-forest: #5bb05f;
+    --el-electric: #e8cf3a;
+    --el-ice: #7fd8e8;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+}
+
+button {
+    background: var(--panel-light);
+    color: var(--text);
+    border: 1px solid #4a4456;
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font: inherit;
+}
+button:hover:not(:disabled) { border-color: var(--gold); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary {
+    background: #6b4f1d;
+    border-color: var(--gold);
+    font-weight: 600;
+    padding: 8px 20px;
+}
+
+/* ---------- page layout: board on the left, log on the right ---------- */
+.game {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 12px;
+    padding: 12px;
+    height: 100vh;
+}
+.board {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    min-width: 0;
+}
+
+/* ---------- players ---------- */
+.player-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 4px 8px;
+    color: var(--muted);
+}
+.player-name { color: var(--text); font-weight: 700; font-size: 16px; }
+.life { color: var(--bad); font-weight: 700; font-size: 16px; }
+
+/* ---------- the three zones ---------- */
+.field {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+/* ---------- cards and creatures ---------- */
+.card, .slot {
+    background: var(--panel);
+    border: 2px solid var(--el-neutral);
+    border-radius: 10px;
+    padding: 8px;
+}
+.slot { min-height: 150px; }
+.slot.empty {
+    border: 2px dashed #3d3848;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.empty-text { color: #5c5668; font-size: 16px; }
+.slot.dead { opacity: 0.4; }
+.slot.highlight, .card.highlight {
+    border-color: var(--highlight);
+    box-shadow: 0 0 12px var(--highlight);
+    cursor: pointer;
+}
+.selected { box-shadow: 0 0 0 3px var(--gold), 0 0 16px var(--gold) !important; }
+
+.el-neutral  { border-color: var(--el-neutral); }
+.el-fire     { border-color: var(--el-fire); }
+.el-water    { border-color: var(--el-water); }
+.el-earth    { border-color: var(--el-earth); }
+.el-forest   { border-color: var(--el-forest); }
+.el-electric { border-color: var(--el-electric); }
+.el-ice      { border-color: var(--el-ice); }
+.el-fire .el-tag     { background: var(--el-fire); color: #1b1410; }
+.el-water .el-tag    { background: var(--el-water); color: #0f1720; }
+.el-earth .el-tag    { background: var(--el-earth); color: #1a140d; }
+.el-forest .el-tag   { background: var(--el-forest); color: #0e1a0f; }
+.el-electric .el-tag { background: var(--el-electric); color: #1d1a08; }
+.el-ice .el-tag      { background: var(--el-ice); color: #0d1a1d; }
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.card-name { font-weight: 700; font-size: 15px; }
+.prize {
+    background: #5a1f1f;
+    color: #ffd6d6;
+    border-radius: 50%;
+    min-width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.tag {
+    background: var(--panel-light);
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0; font-weight: 600; }
+.buffed { color: var(--good); }
+.debuffed { color: var(--bad); }
+
+.hp-bar {
+    position: relative;
+    height: 18px;
+    background: #3a1e22;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 4px 0;
+}
+.hp-fill { height: 100%; background: linear-gradient(#59c46a, #3a9a4a); transition: width 0.3s; }
+.hp-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    text-shadow: 0 1px 2px #000;
+}
+
+.statuses { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.status {
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #444;
+}
+.status-burn      { background: #8a3a1a; }
+.status-poison    { background: #5b2e7a; }
+.status-paralyze  { background: #8a7a1a; }
+.status-bleed     { background: #7a1a2a; }
+.status-frostbite { background: #1a5a7a; }
+.status-freeze    { background: #2a8aa8; }
+.status-blocking  { background: #4a5a6a; }
+
+/* move and ability text */
+.move-text, .ability-text { margin-top: 6px; text-align: left; }
+.move-name, .ability-name { font-weight: 700; color: var(--gold); }
+.ability-name { color: #b9a6e8; }
+.move-limits { color: var(--muted); font-size: 12px; font-style: italic; }
+.action-text { font-size: 12px; white-space: pre-line; color: #cfc8bb; }
+.slot-abilities { border-top: 1px solid #3a3544; margin-top: 6px; }
+
+/* ---------- phase bar ---------- */
+.phase-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid #3a3544;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+.phase-title { font-size: 18px; font-weight: 700; color: var(--gold); }
+.prompt { color: var(--muted); flex: 1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.prompt.warning { color: var(--highlight); }
+.notice { width: 100%; color: var(--bad); }
+
+/* ---------- move picker under your creatures ---------- */
+.move-picker { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.chosen { font-weight: 700; color: var(--highlight); }
+.idle { color: var(--muted); font-style: italic; }
+.move-button { text-align: left; padding: 6px 8px; }
+.move-button .move-text { margin-top: 0; }
+.move-button.chosen-move { border-color: var(--highlight); background: #3b3420; }
+.locked { color: var(--bad); font-size: 12px; }
+.skip-button { padding: 4px; color: var(--muted); }
+
+/* ---------- hand ---------- */
+.hand {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 4px 12px;
+}
+.hand-card { flex: 0 0 210px; }
+.hand-card.clickable { cursor: pointer; }
+.hand-card.clickable:hover { transform: translateY(-3px); }
+.empty-hand { color: var(--muted); padding: 20px; }
+
+/* ---------- battle log ---------- */
+.log {
+    background: var(--panel);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.log-title { padding: 10px 12px; font-weight: 700; color: var(--gold); border-bottom: 1px solid #3a3544; }
+/* column-reverse keeps the log scrolled to the newest line */
+.log-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column-reverse; padding: 8px 12px; }
+.log-line { font-size: 12px; white-space: pre-wrap; color: #bdb6c8; }
+.log-header { color: var(--gold); font-weight: 700; margin-top: 10px; }
+.log-event { color: var(--text); font-weight: 600; margin-top: 4px; }
+
+/* ---------- small screens (phones): log goes under the board ---------- */
+@media (max-width: 900px) {
+    .game { grid-template-columns: 1fr; height: auto; }
+    .log { height: 300px; }
+    .field { gap: 4px; }
+    .card, .slot { padding: 6px; }
+    .hand-card { flex-basis: 180px; }
+}
+
+/* ============================================================
+   Blazor's loading spinner and error bar (from the template)
+   ============================================================ */
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
+
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
+
+.loading-progress {
+    position: absolute;
+    display: block;
+    width: 8rem;
+    height: 8rem;
+    inset: 20vh 0 auto 0;
+    margin: 0 auto 0 auto;
+}
+
+    .loading-progress circle {
+        fill: none;
+        stroke: #e0e0e0;
+        stroke-width: 0.6rem;
+        transform-origin: 50% 50%;
+        transform: rotate(-90deg);
+    }
+
+        .loading-progress circle:last-child {
+            stroke: #1b6ec2;
+            stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
+            transition: stroke-dasharray 0.05s ease-in-out;
+        }
+
+.loading-progress-text {
+    position: absolute;
+    text-align: center;
+    font-weight: bold;
+    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+}
+
+    .loading-progress-text:after {
+        content: var(--blazor-load-percentage-text, "Loading");
+    }
+

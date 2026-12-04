@@ -1,0 +1,38 @@
+@* A card in the player's hand: the full rolled card, so you can read everything before setting it *@
+<div class="card hand-card el-@Card.Element.ToString().ToLower() @(Selected ? "selected" : "") @(Clickable ? "clickable" : "")"
+     @onclick="OnClick">
+    <div class="card-header">
+        <span class="card-name">@Card.Name</span>
+        <span class="prize" title="Prize: life you lose when it dies">@Card.Prize</span>
+    </div>
+    <div class="card-tags">
+        @if (Card.Element != ElementType.Neutral) { <span class="tag el-tag">@Card.Element</span> }
+        @if (Card.Tribe != TribeType.None) { <span class="tag">@Card.Tribe</span> }
+        @foreach (StatusType immunity in Card.Immunities) { <span class="tag">Immune: @immunity</span> }
+    </div>
+    <div class="stats">
+        <span title="Health">❤ @Card.Health</span>
+        <span title="Attack">⚔ @Card.Attack</span>
+        <span title="Speed">➤ @Card.Speed</span>
+        @if (Card.Armor > 0) { <span title="Armor">🛡 @Card.Armor</span> }
+        @if (Card.Thorns > 0) { <span title="Thorns">✹ @Card.Thorns</span> }
+        @if (Card.Rebirths > 0) { <span title="Rebirths (health % when reborn)">♻ @Card.Rebirths (@(Card.RebirthHealth)%)</span> }
+    </div>
+    <div class="card-body">
+        @foreach (CreatureMove move in Card.GetMoves())
+        {
+            <MoveText Move="move" />
+        }
+        @foreach (Ability ability in Card.Abilities)
+        {
+            <AbilityText Ability="ability" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CreatureCard Card { get; set; } = default!;
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public bool Clickable { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+}

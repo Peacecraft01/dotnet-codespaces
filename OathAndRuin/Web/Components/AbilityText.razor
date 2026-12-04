@@ -1,0 +1,23 @@
+@* An ability's name, trigger and what each action does *@
+<div class="ability-text">
+    <div class="ability-name">@Ability.Name <span class="tag">@TriggerName(Ability.Trigger)</span></div>
+    @foreach (var action in Ability.Actions)
+    {
+        <div class="action-text">@action.ToString()</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Ability Ability { get; set; } = default!;
+
+    private static string TriggerName(TriggerType trigger) => trigger switch
+    {
+        TriggerType.Attacked     => "When attacked",
+        TriggerType.EndOfTurn    => "End of turn",
+        TriggerType.OnOwnDeath   => "On death",
+        TriggerType.OnAllyDeath  => "When an ally dies",
+        TriggerType.OnEnemyDeath => "When an enemy dies",
+        TriggerType.Aura         => "Aura",
+        _                        => trigger.ToString()
+    };
+}

@@ -219,7 +219,7 @@ public class CreatureCard
 
             foreach (Action action in move.Actions)
             {
-                AddText(action.ToString());
+                AddText(action.Describe(Attack));
             }
 
             output += Line() + "\n";
@@ -237,7 +237,7 @@ public class CreatureCard
             output += Line() + "\n";
 
             foreach (Action action in ability.Actions)
-                AddText(action.ToString());
+                AddText(action.Describe(Attack));
 
             output += Line() + "\n";
             output += border + "\n";

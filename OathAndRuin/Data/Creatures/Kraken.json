@@ -1,39 +1,35 @@
 {
   "Name": "Kraken",
-  "HealthRange": [1500, 1800],
+  "HealthRange": [950, 1000],
   "AttackRange": [210, 240],
   "SpeedRange": [150, 180],
   "ArmorRange": 10,
   "Element": "Water",
   "Immunities": ["Freeze", "Frostbite"],
   "Prize": 4,
-
   "MovePossibilities": [
     {
       "Name": "Tentacle Hammer",
       "Target": "SingleEnemy",
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Water",
-          "Amount": [100, 120]
+          "Amount": 100,
+          "Element": "Water"
         },
         {
-            "Effect": "StatChange",
-            "Stat": "Attack",
-            "Amount": [-20, -10]
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": [-20, -10]
         }
       ]
     },
     {
       "Name": "Deep Water Spray",
       "Target": "AllEnemies",
+      "Slot": "B",
       "Actions": [
-        {
-          "Effect": "Damage",
-          "Amount": [30, 40],
-          "Element": "Water"
-        },
         {
           "Effect": "StatChange",
           "Stat": "Attack",
@@ -63,29 +59,13 @@
           "Amount": [150, 200]
         },
         {
-            "Effect": "StatChange",
-            "Stat": "Attack",
-            "Amount": [10, 20]
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": [10, 20]
         },
         {
           "Effect": "CureStatus",
           "CureStatuses": ["Burn", "Paralyze", "Poison", "Bleed"]
-        }
-      ]
-    },
-    {
-      "Name": "Drag to the Deeps",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Element": "Water",
-          "Amount": [80, 110]
-        },
-        {
-          "Effect": "Heal",
-          "Target": "Self",
-          "Amount": [100, 150]
         }
       ]
     }

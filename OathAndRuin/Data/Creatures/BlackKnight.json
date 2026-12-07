@@ -1,33 +1,20 @@
 {
   "Name": "Black Knight",
-  "HealthRange": [650, 800],
+  "HealthRange": [600, 650],
   "AttackRange": [290, 330],
   "SpeedRange": [200, 240],
   "ArmorRange": [75, 100],
   "Element": "Neutral",
   "Prize": 3,
-
   "MovePossibilities": [
     {
-      "Name": "Heavy Strike",
+      "Name": "Executioner's Blow",
       "Target": "SingleEnemy",
-      "Priority": -1,
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Amount": [130, 160]
-        }
-      ]
-    },
-    {
-      "Name": "Black Mace",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Amount": [100, 120],
-          "Status": "Bleed",
-          "StatusStacks": [10, 15]
+          "Amount": 100
         }
       ]
     },
@@ -45,55 +32,6 @@
         {
           "Effect": "Heal",
           "Amount": [100, 150]
-        }
-      ]
-    },
-    {
-        "Name": "Shield Bash",
-        "Target": "SingleEnemy",
-        "Slot": "B",
-        "Priority": 1,
-        "Actions": [
-            {
-                "Effect": "Damage",
-                "Amount": [20, 30]
-            },
-            {
-                "Effect": "StatChange",
-                "Stat": "Speed",
-                "Amount": [-30, -20]
-            },
-            {
-                "Effect": "ApplyStatus",
-                "Target": "Self",
-                "Status": "Blocking",
-                "StatusStacks": 1
-            }
-        ]
-    },
-    {
-      "Name": "Double Strike",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "HitCount": 2,
-          "CritChance": [25, 50],
-          "Amount": [50, 70]
-        }
-      ]
-    },
-    {
-      "Name": "Executioner's Blow",
-      "Target": "SingleEnemy",
-      "Priority": -1,
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "CondState": "BelowHalfHealth",
-          "Amount": [200, 250],
-          "CondFailAmount": 80
         }
       ]
     }

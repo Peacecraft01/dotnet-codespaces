@@ -1,22 +1,21 @@
 {
   "Name": "Water Elemental",
-  "HealthRange": [600, 800],
+  "HealthRange": [500, 550],
   "AttackRange": [100, 130],
   "SpeedRange": [200, 230],
   "Element": "Water",
   "Tribe": "Elemental",
   "Prize": 2,
-
   "MovePossibilities": [
     {
       "Name": "Incremental Waves",
-      "Target": "AllEnemies",
+      "Target": "SingleEnemy",
       "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Water",
-          "Amount": [10, 20]
+          "Amount": 100,
+          "Element": "Water"
         },
         {
           "Effect": "StatChange",

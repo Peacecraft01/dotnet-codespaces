@@ -53,7 +53,7 @@
             <div class="slot-abilities">
                 @foreach (Ability ability in Creature.Abilities)
                 {
-                    <AbilityText Ability="ability" />
+                    <AbilityText Ability="ability" Attack="Creature.GetEffectiveAttack()" />
                 }
             </div>
         }

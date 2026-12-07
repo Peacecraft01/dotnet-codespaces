@@ -1,33 +1,21 @@
 {
   "Name": "Hydra",
-  "HealthRange": [1100, 1400],
+  "HealthRange": [850, 900],
   "AttackRange": [100, 150],
   "SpeedRange": [120, 160],
-  "ArmorRange": 0,
   "ThornsRange": 10,
   "Element": "Neutral",
   "Immunities": ["Poison"],
   "Prize": 3,
-
   "MovePossibilities": [
-    {
-      "Name": "Toxic Breath",
-      "Target": "AllEnemies",
-      "Actions": [
-        {
-          "Effect": "ApplyStatus",
-          "Status": "Poison",
-          "StatusStacks": [20, 30]
-        }
-      ]
-    },
     {
       "Name": "Toxic Claws",
       "Target": "SingleEnemy",
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Amount": [100, 120],
+          "Amount": 100,
           "Status": "Poison",
           "StatusStacks": [10, 20]
         },
@@ -40,32 +28,14 @@
       ]
     },
     {
-      "Name": "Multi-Headed Strike",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Amount": [25, 40],
-          "Status": "Poison",
-          "StatusChance": [50, 75],
-          "StatusStacks": [5, 10],
-          "HitCount": [4, 5]
-        }
-      ]
-    },
-    {
-      "Name": "Regrow Head",
-      "Target": "Self",
+      "Name": "Toxic Breath",
+      "Target": "AllEnemies",
       "Slot": "B",
       "Actions": [
         {
-          "Effect": "Heal",
-          "Amount": [150, 200]
-        },
-        {
-          "Effect": "StatChange",
-          "Stat": "Attack",
-          "Amount": [20, 50]
+          "Effect": "ApplyStatus",
+          "Status": "Poison",
+          "StatusStacks": [20, 30]
         }
       ]
     },

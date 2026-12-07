@@ -191,13 +191,13 @@ public class Battle
     // Nothing triggers here: setting a creature on an occupied zone sacrifices the old one,
     // which skips its death abilities and rebirths but still costs its prize.
 
-    // Sets a card from the player's hand into a zone (1-3), sacrificing whatever was there.
+    // Sets a card from the player's hand into a zone (1 to Player.ZoneCount), sacrificing whatever was there.
     // Returns false (and changes nothing) if that isn't allowed, e.g. the sacrifice would end the game.
     public bool SetCreature(Player player, CreatureCard card, int zone)
     {
         RequirePhase(BattlePhase.SetCreatures);
 
-        if (!player.Hand.Contains(card) || zone < 1 || zone > 3)
+        if (!player.Hand.Contains(card) || zone < 1 || zone > Player.ZoneCount)
             return false;
 
         BattleCreature current = player.Creatures[zone - 1];
@@ -218,7 +218,7 @@ public class Battle
         }
 
         player.SetCreature(card, zone);
-        player.Creatures[zone - 1].StartCooldowns(Turn); // it can pick a move this turn
+        player.Creatures[zone - 1].EnterField(Turn); // it can pick a move this turn
         return true;
     }
 //______________________________________________________________________________________________________
@@ -636,7 +636,7 @@ public class Battle
                 }
 
                 BattleCreature creature = card.GenerateBattleCreature();
-                creature.StartCooldowns(Turn + 1); // it can't pick a move until next turn
+                creature.EnterField(Turn + 1); // it can't pick a move until next turn
                 player.AddCreature(zone, creature);
                 BattleLog.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
             }
@@ -913,8 +913,13 @@ public class Battle
 
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
         {
-            if (!creature.IsEmpty && !creature.IsDead)
-                QueueTrigger(TriggerType.EndOfTurn, creature);
+            if (creature.IsEmpty || creature.IsDead)
+                continue;
+
+            QueueTrigger(TriggerType.EndOfTurn, creature);
+
+            if (creature.FirstTurn == Turn)
+                QueueTrigger(TriggerType.EndOfFirstTurn, creature);
         }
 
         ResolveDeathsAndTriggers();

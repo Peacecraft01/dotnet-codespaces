@@ -132,6 +132,7 @@ public enum TriggerType
 {
     Attacked,
     EndOfTurn,
+    EndOfFirstTurn, // the end of the first turn the creature is on the field (once only)
     OnOwnDeath,
     OnAllyDeath,
     OnEnemyDeath,

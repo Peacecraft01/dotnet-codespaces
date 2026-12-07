@@ -1,104 +1,42 @@
 {
   "Name": "Thunderstorm Elemental",
-  "HealthRange": [500, 650],
+  "HealthRange": [400, 450],
   "AttackRange": [310, 350],
   "SpeedRange": [290, 320],
   "Element": "Electric",
   "Tribe": "Elemental",
   "Immunities": ["Paralyze"],
   "Prize": 2,
-
   "MovePossibilities": [
     {
       "Name": "Thunderbolt",
       "Target": "SingleEnemy",
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
+          "Amount": 100,
           "Element": "Electric",
-          "Amount": [120, 150],
           "Status": "Paralyze",
           "StatusChance": [10, 20]
         },
         {
-            "Effect": "StatChange",
-            "Target": "AllOtherAllies",
-            "Stat": "Attack",
-            "Amount": [5, 10],
-            "CondTribe": "Elemental"
+          "Effect": "StatChange",
+          "Target": "AllOtherAllies",
+          "Stat": "Attack",
+          "Amount": [5, 10],
+          "CondTribe": "Elemental"
         }
       ]
     },
     {
-      "Name": "Uncontrolled Storm",
-      "Target": "RandomEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Amount": [25, 30],
-          "HitCount": [4, 5],
-          "RetargetEachHit": true,
-          "Element": "Electric"
-        },
-        {
-            "Effect": "StatChange",
-            "Target": "AllOtherAllies",
-            "Stat": "Attack",
-            "Amount": [5, 10],
-            "CondTribe": "Elemental"
-        }
-      ]
-    },
-    {
-      "Name": "Thunder Burst",
-      "Target": "AllEnemies",
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Amount": [100, 120],
-          "Status": "Paralyze",
-          "StatusChance": [10, 15],
-          "Element": "Electric"
-        },
-        {
-            "Effect": "Damage",
-            "Target": "AllOtherAllies",
-            "Amount": [20, 35],
-            "Element": "Electric"
-        },
-                {
-            "Effect": "StatChange",
-            "Target": "AllOtherAllies",
-            "Stat": "Attack",
-            "Amount": [5, 10],
-            "CondTribe": "Elemental"
-        }
-      ]
-    },
-    {
-      "Name": "Final Bolt",
+      "Name": "Thunder Wave",
       "Target": "SingleEnemy",
       "Slot": "B",
       "Actions": [
         {
-          "Effect": "Damage",
-          "Amount": [150, 175],
-          "Element": "Electric",
-          "Status": "Paralyze",
-          "StatusChance": [20, 40]
-        },
-        {
-            "Effect": "StatChange",
-            "Target": "AllOtherAllies",
-            "Stat": "Attack",
-            "Amount": [5, 10],
-            "CondTribe": "Elemental"
-        },
-        {
-            "Effect": "Damage",
-            "Target": "Self",
-            "Amount": 500
+          "Effect": "ApplyStatus",
+          "Status": "Paralyze"
         }
       ]
     }

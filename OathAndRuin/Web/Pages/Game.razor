@@ -9,7 +9,7 @@
 
         @* ---------------- ENEMY ---------------- *@
         <PlayerBar Player="enemy" />
-        <div class="field">
+        <div class="field" style="grid-template-columns: repeat(@Player.ZoneCount, 1fr)">
             @foreach (BattleCreature creature in enemy.Creatures)
             {
                 <CreatureSlot Creature="creature" Highlight="IsValidTarget(creature)"
@@ -75,8 +75,8 @@
         </div>
 
         @* ---------------- YOU ---------------- *@
-        <div class="field">
-            @for (int i = 0; i < 3; i++)
+        <div class="field" style="grid-template-columns: repeat(@Player.ZoneCount, 1fr)">
+            @for (int i = 0; i < Player.ZoneCount; i++)
             {
                 int zone = i + 1;
                 BattleCreature creature = me.Creatures[i];

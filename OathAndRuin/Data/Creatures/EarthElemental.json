@@ -1,12 +1,11 @@
 {
   "Name": "Earth Elemental",
-  "HealthRange": [800, 1000],
+  "HealthRange": [700, 750],
   "AttackRange": [200, 230],
   "SpeedRange": [120, 150],
   "Element": "Earth",
   "Tribe": "Elemental",
   "Prize": 2,
-
   "MovePossibilities": [
     {
       "Name": "Crush",
@@ -15,8 +14,8 @@
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Earth",
-          "Amount": [100, 120]
+          "Amount": 100,
+          "Element": "Earth"
         },
         {
           "Effect": "StatChange",

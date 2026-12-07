@@ -13,10 +13,13 @@
     }
     @foreach (var action in Move.Actions)
     {
-        <div class="action-text">@action.ToString()</div>
+        <div class="action-text">@action.Describe(Attack)</div>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public CreatureMove Move { get; set; } = default!;
+
+    // The creature's Attack, so damage shows as a real number. Leave it out to show percentages.
+    [Parameter] public int? Attack { get; set; }
 }

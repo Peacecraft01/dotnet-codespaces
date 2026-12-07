@@ -21,11 +21,11 @@
     <div class="card-body">
         @foreach (CreatureMove move in Card.GetMoves())
         {
-            <MoveText Move="move" />
+            <MoveText Move="move" Attack="Card.Attack" />
         }
         @foreach (Ability ability in Card.Abilities)
         {
-            <AbilityText Ability="ability" />
+            <AbilityText Ability="ability" Attack="Card.Attack" />
         }
     </div>
 </div>

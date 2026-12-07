@@ -1,66 +1,22 @@
 {
   "Name": "Alexia the Huntress",
-  "HealthRange": [800, 1000],
+  "HealthRange": [550, 600],
   "AttackRange": [200, 250],
   "SpeedRange": [220, 280],
-  "ArmorRange": 0,
   "Element": "Forest",
   "Prize": 3,
-
   "MovePossibilities": [
     {
       "Name": "Poisoned Arrow",
       "Target": "SingleEnemy",
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
+          "Amount": 100,
           "Element": "Forest",
           "Status": "Poison",
-          "StatusStacks": [10, 20],
-          "Amount": [100, 120]
-        }
-      ]
-    },
-    {
-      "Name": "Piercing Arrow",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "IsPiercing": true,
-          "CritChance": [15, 30],
-          "Amount": [100, 120]
-        }
-      ]
-    },
-    {
-      "Name": "Flaming Arrow",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Element": "Fire",
-          "Status": "Burn",
-          "StatusChance": [15, 30],
-          "Amount": [100, 120]
-        }
-      ]
-    },
-    {
-      "Name": "Hidden Dagger",
-      "Target": "SingleEnemy",
-      "Priority": 1,
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "CritChance": [75, 100],
-          "Amount": [70, 90]
-        },
-        {
-          "Effect": "ApplyStatus",
-          "Status": "Bleed",
-          "StatusStacks": [3, 6],
-          "StatusChance": [25, 50]
+          "StatusStacks": [10, 20]
         }
       ]
     },

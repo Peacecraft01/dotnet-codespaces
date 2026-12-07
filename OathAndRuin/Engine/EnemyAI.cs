@@ -9,7 +9,7 @@ public static class EnemyAI
     // Fills every empty zone with a random card from the hand. Never sacrifices.
     public static void SetCreatures(Battle battle, Player player)
     {
-        for (int zone = 1; zone <= 3; zone++)
+        for (int zone = 1; zone <= Player.ZoneCount; zone++)
         {
             if (!player.Creatures[zone - 1].IsEmpty || player.Hand.Count == 0)
                 continue;

@@ -86,12 +86,12 @@ public class ConsoleGame
         }
     }
 
-    // Returns the zone (1-3) the user wants to set the card in, or 0 to cancel
+    // Returns the zone (1 to Player.ZoneCount) the user wants to set the card in, or 0 to cancel
     private int AskUserForZone(CreatureCard card)
     {
         Console.Write("Choose a zone for " + card.Name + ":\n");
 
-        for (int zone = 1; zone <= 3; zone++)
+        for (int zone = 1; zone <= Player.ZoneCount; zone++)
         {
             BattleCreature current = User.Creatures[zone - 1];
 
@@ -104,7 +104,7 @@ public class ConsoleGame
         }
         Console.Write("  0) Cancel\n");
 
-        return ReadChoice(0, 3);
+        return ReadChoice(0, Player.ZoneCount);
     }
 
     private bool UserConfirms(string question)
@@ -134,7 +134,7 @@ public class ConsoleGame
             Console.Write("Select which move to use for " + creature.Name + "\n");
             for (int i = 0; i < moves.Count; i++)
             {
-                Console.Write((i + 1) + ") " + moves[i]);
+                Console.Write((i + 1) + ") " + moves[i].Describe(creature.GetEffectiveAttack()));
 
                 int? usesLeft = creature.GetUsesLeft(moves[i]);
                 if (usesLeft != null)
@@ -230,9 +230,7 @@ public class ConsoleGame
     {
         return
             player.Name + ": Life(" + player.Health + ") - Hand(" + player.Hand.Count + ") - Deck(" + player.Deck.Count + ")\n" +
-            "  Zone 1: " + player.Creatures[0].ToShortString() + "\n" +
-            "  Zone 2: " + player.Creatures[1].ToShortString() + "\n" +
-            "  Zone 3: " + player.Creatures[2].ToShortString() + "\n";
+            string.Concat(player.Creatures.Select((creature, i) => "  Zone " + (i + 1) + ": " + creature.ToShortString() + "\n"));
     }
 
     // The cards in a player's hand, numbered for choosing

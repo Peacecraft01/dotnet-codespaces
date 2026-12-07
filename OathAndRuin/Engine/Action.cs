@@ -40,6 +40,13 @@ public class Action
 //******************************************************************************************************
     public override string ToString()
     {
+        return Describe();
+    }
+
+    // The action in words. If the attacker's Attack is given, damage is shown as the real number
+    // ("Deal 230 damage") instead of a percentage ("Deal 100% damage").
+    public string Describe(int? attack = null)
+    {
         string text;
 
         switch (Effect)
@@ -50,7 +57,8 @@ public class Action
                     ? ""
                     : $"{Element} ";
 
-                text = $"Deal {Amount}% {elementText}damage {GetTargetText()}";
+                string damageText = attack == null ? Amount + "%" : (attack.Value * Amount / 100).ToString();
+                text = $"Deal {damageText} {elementText}damage {GetTargetText()}";
 
                 if (DamagePerStatusStack != 0 && CondStatus != StatusType.None)
                     text += $" (+{DamagePerStatusStack}% per {CondStatus} stack)";

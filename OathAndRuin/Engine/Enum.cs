@@ -151,5 +151,6 @@ public enum BattlePhase
     NotStarted,     // call StartMatch
     SetCreatures,   // call SetCreature as many times as wanted, then FinishSetPhase
     ChooseMoves,    // call ChooseMove for each creature, then ResolveTurn
+    Resolving,      // the turn is being played out step by step (ResolveTurnStepByStep)
     GameOver        // someone lost (or both did, which is a draw)
 }

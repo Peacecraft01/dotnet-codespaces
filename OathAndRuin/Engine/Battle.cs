@@ -100,11 +100,30 @@ public class Battle
     // then starts the next turn (or ends the game).
     public void ResolveTurn()
     {
-        RequirePhase(BattlePhase.ChooseMoves);
+        foreach (BattleStep step in ResolveTurnStepByStep())
+        {
+            // nothing to show, just run every step
+        }
+    }
 
-        ExecuteBattlePhase();
-        ExecuteStatusEffects();
-        TriggerEndOfTurnAbilities();
+    // The same as ResolveTurn, but it pauses at every moment of the turn (a creature about to act,
+    // damage dealt, a status ticking...) so a screen can show the battle step by step.
+    // Nothing happens until you go through the steps (e.g. with foreach), and the turn
+    // is only over once you've gone through all of them.
+    public IEnumerable<BattleStep> ResolveTurnStepByStep()
+    {
+        RequirePhase(BattlePhase.ChooseMoves);
+        Phase = BattlePhase.Resolving;
+
+        foreach (BattleStep step in ExecuteBattlePhase())
+            yield return step;
+
+        foreach (BattleStep step in ExecuteStatusEffects())
+            yield return step;
+
+        foreach (BattleStep step in TriggerEndOfTurnAbilities())
+            yield return step;
+
         Turn++;
 
         if (WeHaveAWinner())
@@ -403,7 +422,7 @@ public class Battle
 //******************************************************************************************************
 // BATTLE PHASE FUNCTIONS
 //******************************************************************************************************
-    private void ExecuteBattlePhase()
+    private IEnumerable<BattleStep> ExecuteBattlePhase()
     {
         while (true)
         {
@@ -419,10 +438,14 @@ public class Battle
                 usesText = " (" + usesLeft + (usesLeft == 1 ? " use" : " uses") + " left)";
 
             BattleLog.Write(nextCreature.Name + " uses " + move.Name + usesText + "\n");
+            yield return BattleStep.Acting(nextCreature, nextCreature.ChosenTarget, nextCreature.Name + " uses " + move.Name);
+
             ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
             nextCreature.ClearActiveMove();
+            yield return BattleStep.Result(nextCreature);
 
-            ResolveDeathsAndTriggers();
+            foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+                yield return step;
         }
     }
     
@@ -789,18 +812,20 @@ public class Battle
 //******************************************************************************************************
 // STATUS EFFECT FUNCTIONS
 //******************************************************************************************************
-    private void ExecuteStatusEffects()
+    private IEnumerable<BattleStep> ExecuteStatusEffects()
     {
-        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures).ToList())
         {
             if (!creature.IsDead && !creature.IsEmpty)
             {
                 creature.ApplyCurrentStatuses();
                 RecalculateAuras();
+                yield return BattleStep.Result(text: "Status effects");
             }
         }
 
-        ResolveDeathsAndTriggers();
+        foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+            yield return step;
     }
 //______________________________________________________________________________________________________
 
@@ -855,6 +880,15 @@ public class Battle
     // Call this after anything that can deal damage or trigger abilities.
     public void ResolveDeathsAndTriggers()
     {
+        foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+        {
+            // nothing to show, just run every step
+        }
+    }
+
+    // ResolveDeathsAndTriggers, pausing before and after each ability and after the dead are removed
+    private IEnumerable<BattleStep> ResolveDeathsAndTriggersStepByStep()
+    {
         const int maxRounds = 100; // safety net, the rules above should make this unreachable
         int round = 0;
 
@@ -878,10 +912,27 @@ public class Battle
             PendingAbilities = new();
 
             foreach (TriggeredAbility triggered in batch)
+            {
+                if (!CanActivate(triggered))
+                    continue;
+
+                yield return BattleStep.Acting(triggered.Owner, null, triggered.Owner.Name + "'s " + triggered.Ability.Name);
                 ExecuteTriggeredAbility(triggered);
+                yield return BattleStep.Result(triggered.Owner);
+            }
         }
 
+        bool anyoneDied = UserPlayer.Creatures.Concat(EnemyPlayer.Creatures).Any(creature => creature.IsDead);
         RebirthOrRemoveDeadCreatures();
+
+        if (anyoneDied)
+            yield return BattleStep.Result();
+    }
+
+    // An ability can't go off if its creature died first, unless it's that creature's death ability
+    private static bool CanActivate(TriggeredAbility triggered)
+    {
+        return !triggered.Owner.IsDead || triggered.Ability.Trigger == TriggerType.OnOwnDeath;
     }
 
     public void ExecuteTriggeredAbility(TriggeredAbility triggered)
@@ -890,7 +941,7 @@ public class Battle
         bool isDeathAbility = triggered.Ability.Trigger == TriggerType.OnOwnDeath;
 
         // The creature died before its ability could go off
-        if (owner.IsDead && !isDeathAbility)
+        if (!CanActivate(triggered))
             return;
 
         BattleLog.Write(owner.Name + "'s " + triggered.Ability.Name + " activates!\n");
@@ -954,10 +1005,10 @@ public class Battle
         HandledDeaths.Clear();
     }
 
-    private void TriggerEndOfTurnAbilities()
+    private IEnumerable<BattleStep> TriggerEndOfTurnAbilities()
     {
         if (WeHaveAWinner())
-            return;
+            yield break;
 
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
         {
@@ -970,7 +1021,8 @@ public class Battle
                 QueueTrigger(TriggerType.EndOfFirstTurn, creature);
         }
 
-        ResolveDeathsAndTriggers();
+        foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+            yield return step;
     }
 //______________________________________________________________________________________________________
 

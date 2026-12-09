@@ -8,14 +8,19 @@
     }
     else
     {
-        <div class="card-header">
-            <span class="card-name">@Creature.Name</span>
-            <span class="prize" title="Prize: life its owner loses when it dies">@Creature.Prize</span>
-        </div>
-        <div class="card-tags">
-            @if (Creature.Element != ElementType.Neutral) { <span class="tag el-tag">@Creature.Element</span> }
-            @if (Creature.Tribe != TribeType.None) { <span class="tag">@Creature.Tribe</span> }
-            @if (Creature.RebirthsLeft > 0) { <span class="tag" title="Rebirths left">♻ @Creature.RebirthsLeft</span> }
+        <div class="slot-top">
+            <CreatureArt Name="@Creature.Name" Small="true" />
+            <div class="slot-title">
+                <div class="card-header">
+                    <span class="card-name">@Creature.Name</span>
+                    <span class="prize" title="Prize: life its owner loses when it dies">@Creature.Prize</span>
+                </div>
+                <div class="card-tags">
+                    @if (Creature.Element != ElementType.Neutral) { <span class="tag el-tag">@Creature.Element</span> }
+                    @if (Creature.Tribe != TribeType.None) { <span class="tag">@Creature.Tribe</span> }
+                    @if (Creature.RebirthsLeft > 0) { <span class="tag" title="Rebirths left">♻ @Creature.RebirthsLeft</span> }
+                </div>
+            </div>
         </div>
 
         <div class="hp-bar" title="Health">

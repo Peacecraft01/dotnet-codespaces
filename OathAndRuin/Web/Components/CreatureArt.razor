@@ -1,0 +1,14 @@
+@* A creature's picture: wwwroot/images/creatures/<name in lowercase, words joined by hyphens>.svg,
+   e.g. "Alexia the Huntress" -> alexia-the-huntress.svg. If there's no picture yet, nothing shows. *@
+<div class="art @(Small ? "art-small" : "")">
+    <img src="images/creatures/@(FileName(Name)).svg" alt=""
+         onerror="this.parentElement.style.display='none'" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public bool Small { get; set; }   // the thumbnail used on the field
+
+    private static string FileName(string name) =>
+        System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+}

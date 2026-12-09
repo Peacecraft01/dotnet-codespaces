@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
 
 public static class CreatureLibrary
 {
@@ -77,27 +75,7 @@ public static class CreatureLibrary
     // fileName is only used to say which file is broken in error messages.
     public static CreatureDefinition Parse(string json, string fileName)
     {
-        // Error on any JSON key that doesn't match a property (e.g. a typo like
-        // "CureStatus" instead of "CureStatuses"), instead of silently ignoring it.
-        JsonSerializerSettings settings = new()
-        {
-            MissingMemberHandling = MissingMemberHandling.Error,
-            Converters = { new StringEnumConverter() }
-        };
-
-        CreatureDefinition? creature;
-        try
-        {
-            creature = JsonConvert.DeserializeObject<CreatureDefinition>(json, settings);
-        }
-        catch (JsonException ex)
-        {
-            // Newtonsoft's message already says where in the file the problem is (path, line, position)
-            throw new InvalidOperationException($"Error loading creature file {fileName}: {ex.Message}", ex);
-        }
-
-        if (creature == null)
-            throw new InvalidOperationException($"Could not load creature from {fileName}");
+        CreatureDefinition creature = GameJson.Deserialize<CreatureDefinition>(json, "creature file " + fileName);
 
         foreach (CreatureMoveDefinition move in creature.MovePossibilities)
             move.Validate(creature.Name);

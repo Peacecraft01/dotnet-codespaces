@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public class CreatureCard
+public class CreatureCard : Card
 {
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string               Name            { get; private set; } = "Empty";
     public int                  Health          { get; private set; } = 0;
     public int                  Attack          { get; private set; } = 0;
     public int                  Speed           { get; private set; } = 0;
@@ -116,7 +115,7 @@ public class CreatureCard
     
     // One line for hand listings, e.g.
     // "Stone Golem - HP 1,150 / Atk 270 / Spd 120 / Prize 3 - Crushing Fist, Ancient Harden"
-    public string ToShortString()
+    public override string ToShortString()
     {
         string text = $"{Name} - HP {Health:N0} / Atk {Attack:N0} / Spd {Speed:N0} / Prize {Prize}";
 
@@ -136,7 +135,7 @@ public class CreatureCard
         return text;
     }
 
-    public string ToCardString()
+    public override string ToCardString()
     {
         const int width = 42;
 

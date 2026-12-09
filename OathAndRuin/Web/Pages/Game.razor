@@ -47,11 +47,17 @@
                         <button @onclick="() => confirmEmptyFinish = false">Cancel</button>
                     </div>
                 }
-                else
+                else if (selectedCard is ActionCard { } allCreaturesCard && !allCreaturesCard.NeedsTarget())
                 {
                     <div class="prompt">
-                        @(selectedCard == null ? "Pick a card from your hand, then a zone to set it in." : "Pick a zone for " + selectedCard.Name + ".")
+                        Play @allCreaturesCard.Name on all your creatures?
+                        <button @onclick="() => PlayActionCard(allCreaturesCard, null)">Play</button>
+                        <button @onclick="ClearSelections">Cancel</button>
                     </div>
+                }
+                else
+                {
+                    <div class="prompt">@SetPhasePrompt()</div>
                     <button class="primary" @onclick="FinishSetPhase">Done Setting</button>
                 }
             }
@@ -90,7 +96,7 @@
                 int zone = i + 1;
                 BattleCreature creature = me.Creatures[i];
                 <CreatureSlot Creature="creature" EmptyText="@("Zone " + zone)"
-                              Highlight="IsValidTarget(creature) || CanSetInZone(zone)"
+                              Highlight="IsValidTarget(creature) || CanSetInZone(zone) || CanPlayActionOn(creature)"
                               Selected="targeting?.Creature == creature"
                               Acting="creature == actingCreature" Targeted="creature == targetedCreature"
                               Effect="effects.GetValueOrDefault(creature)"
@@ -110,11 +116,20 @@
             {
                 <div class="empty-hand">Your hand is empty.</div>
             }
-            @foreach (CreatureCard card in me.Hand)
+            @foreach (Card card in me.Hand)
             {
-                <HandCard Card="card" Selected="card == selectedCard"
-                          Clickable="battle.Phase == BattlePhase.SetCreatures"
-                          OnClick="() => ClickHandCard(card)" />
+                @if (card is CreatureCard creatureCard)
+                {
+                    <HandCard Card="creatureCard" Selected="card == selectedCard"
+                              Clickable="battle.Phase == BattlePhase.SetCreatures"
+                              OnClick="() => ClickHandCard(card)" />
+                }
+                else if (card is ActionCard actionCard)
+                {
+                    <ActionHandCard Card="actionCard" Selected="card == selectedCard"
+                                    Clickable="battle.Phase == BattlePhase.SetCreatures"
+                                    OnClick="() => ClickHandCard(card)" />
+                }
             }
         </div>
     </div>
@@ -134,8 +149,9 @@
 </div>
 
 @code {
-    private const int StartingLife = 10;
-    private const int DeckSize     = 15;
+    private const int StartingLife  = 10;
+    private const int CreatureCount = Deck.MinCreatureCards;
+    private const int ActionCount   = 5;
 
     private Battle battle = default!;
     private Player me     = default!;
@@ -144,7 +160,7 @@
     private readonly List<string> log = new();
 
     // What the player is in the middle of doing
-    private CreatureCard? selectedCard;                                   // set phase: card picked from hand
+    private Card? selectedCard;                                           // set phase: card picked from hand
     private int? pendingSacrificeZone;                                    // set phase: waiting to confirm a sacrifice
     private bool confirmEmptyFinish;                                      // set phase: waiting to confirm ending with an empty field
     private (BattleCreature Creature, CreatureMove Move)? targeting;       // move phase: move picked, waiting for a target
@@ -175,11 +191,12 @@
 
     private void NewGame()
     {
-        // Only collectible creatures go in decks (created cards like turrets are left out)
+        // Only collectible cards go in decks (created cards like turrets are left out)
         List<CreatureDefinition> creatures = GameData.Creatures.Where(creature => creature.Collectible).ToList();
+        List<ActionCardDefinition> actionCards = GameData.ActionCards.Where(card => card.Collectible).ToList();
 
-        me    = new Player("Sam", StartingLife, Deck.CreateRandom(creatures, DeckSize));
-        enemy = new Player("Enemy", StartingLife, Deck.CreateRandom(creatures, DeckSize));
+        me    = new Player("Sam", StartingLife, Deck.CreateRandom(creatures, actionCards, CreatureCount, ActionCount));
+        enemy = new Player("Enemy", StartingLife, Deck.CreateRandom(creatures, actionCards, CreatureCount, ActionCount));
         battle = new Battle(me, enemy);
 
         log.Clear();
@@ -208,7 +225,7 @@
 //******************************************************************************************************
 // SET PHASE
 //******************************************************************************************************
-    private void ClickHandCard(CreatureCard card)
+    private void ClickHandCard(Card card)
     {
         if (battle.Phase != BattlePhase.SetCreatures)
             return;
@@ -217,10 +234,24 @@
         selectedCard = card == selectedCard ? null : card;
     }
 
-    private bool CanSetInZone(int zone) =>
-        battle.Phase == BattlePhase.SetCreatures && selectedCard != null && me.CanSetCreature(zone);
+    private string SetPhasePrompt()
+    {
+        if (selectedCard is ActionCard actionCard)
+            return "Pick one of your creatures for " + actionCard.Name + ".";
+        if (selectedCard != null)
+            return "Pick a zone for " + selectedCard.Name + ".";
+        return "Pick a card from your hand: creatures go in a zone, Action Cards on your creatures.";
+    }
 
-    private void ClickMyZone(int zone)
+    private bool CanSetInZone(int zone) =>
+        battle.Phase == BattlePhase.SetCreatures && selectedCard is CreatureCard && me.CanSetCreature(zone);
+
+    // A single-target Action Card is picked and this creature could take it
+    private bool CanPlayActionOn(BattleCreature creature) =>
+        battle.Phase == BattlePhase.SetCreatures && selectedCard is ActionCard card && card.NeedsTarget()
+        && battle.GetActionCardTargets(me, card, creature).Count > 0;
+
+    private async Task ClickMyZone(int zone)
     {
         BattleCreature creature = me.Creatures[zone - 1];
 
@@ -232,6 +263,13 @@
 
         if (battle.Phase != BattlePhase.SetCreatures || selectedCard == null)
             return;
+
+        if (selectedCard is ActionCard actionCard)
+        {
+            if (CanPlayActionOn(creature))
+                await PlayActionCard(actionCard, creature);
+            return;
+        }
 
         notice = null;
 
@@ -251,13 +289,23 @@
 
     private void SetSelectedCard(int zone)
     {
-        if (selectedCard != null)
-            battle.SetCreature(me, selectedCard, zone);
+        if (selectedCard is CreatureCard card)
+            battle.SetCreature(me, card, zone);
 
         ClearSelections();
     }
 
-    private void FinishSetPhase()
+    // Plays the card and flashes what it did on the creatures it changed
+    private async Task PlayActionCard(ActionCard card, BattleCreature? target)
+    {
+        ClearSelections();
+        TakeSnapshots();
+
+        if (battle.PlayActionCard(me, card, target))
+            await ShowChanges();
+    }
+
+    private async Task FinishSetPhase()
     {
         if (me.NoMoreCreatures() && !confirmEmptyFinish)
         {
@@ -267,8 +315,13 @@
         }
 
         ClearSelections();
+
+        // The enemy sets its creatures first, so its Action Cards can be shown landing on them
         EnemyAI.SetCreatures(battle, enemy);
+        TakeSnapshots();
+        EnemyAI.PlayActionCards(battle, enemy);
         battle.FinishSetPhase();
+        await ShowChanges();
     }
 
 //******************************************************************************************************
@@ -316,7 +369,7 @@
         EnemyAI.ChooseMoves(battle, enemy);
 
         skipping = false;
-        snapshots = AllCreatures().ToDictionary(creature => creature, CreatureSnapshot.Of);
+        TakeSnapshots();
 
         foreach (BattleStep step in battle.ResolveTurnStepByStep())
         {
@@ -347,18 +400,7 @@
     // Flashes whatever changed since the last step. Steps where nothing visible changed are skipped.
     private async Task ShowResult(BattleStep step)
     {
-        Dictionary<BattleCreature, CreatureEffect> changes = new();
-
-        foreach (BattleCreature creature in AllCreatures())
-        {
-            CreatureSnapshot now = CreatureSnapshot.Of(creature);
-
-            if (snapshots.TryGetValue(creature, out CreatureSnapshot? before)
-                && CreatureEffect.Compare(before, now) is CreatureEffect effect)
-                changes[creature] = effect;
-
-            snapshots[creature] = now;
-        }
+        Dictionary<BattleCreature, CreatureEffect> changes = CompareWithSnapshots();
 
         if (changes.Count == 0)
             return;
@@ -383,6 +425,53 @@
         effects = changes;
         StateHasChanged();
         await Task.Delay(ResultDelayMs);
+    }
+
+    // Outside the battle (e.g. an Action Card): flashes what changed since TakeSnapshots,
+    // and clears the flashes again afterwards unless something newer replaced them
+    private async Task ShowChanges()
+    {
+        Dictionary<BattleCreature, CreatureEffect> changes = CompareWithSnapshots();
+
+        if (changes.Count == 0)
+            return;
+
+        effects = new();
+        StateHasChanged();
+        await Task.Delay(30); // lets the same animation play again on the same creature
+
+        effects = changes;
+        StateHasChanged();
+        await Task.Delay(ResultDelayMs);
+
+        if (effects == changes)
+            effects = new();
+    }
+
+    // Remembers how every creature looks right now, to compare with later
+    private void TakeSnapshots()
+    {
+        snapshots = AllCreatures().ToDictionary(creature => creature, CreatureSnapshot.Of);
+    }
+
+    // What visibly changed on each creature since the snapshots were taken (and updates the snapshots).
+    // Creatures that weren't there at the last snapshot (e.g. just set) have nothing to compare with.
+    private Dictionary<BattleCreature, CreatureEffect> CompareWithSnapshots()
+    {
+        Dictionary<BattleCreature, CreatureEffect> changes = new();
+
+        foreach (BattleCreature creature in AllCreatures())
+        {
+            CreatureSnapshot now = CreatureSnapshot.Of(creature);
+
+            if (snapshots.TryGetValue(creature, out CreatureSnapshot? before)
+                && CreatureEffect.Compare(before, now) is CreatureEffect effect)
+                changes[creature] = effect;
+
+            snapshots[creature] = now;
+        }
+
+        return changes;
     }
 
     private IEnumerable<BattleCreature> AllCreatures() =>

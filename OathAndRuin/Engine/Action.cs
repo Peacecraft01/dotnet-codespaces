@@ -33,6 +33,7 @@ public class Action
     public ConditionSubject     CondSubject         { get; init; } = ConditionSubject.Target;
     public int?                 CondFailAmount      { get; init; } = null;
     public int                  DamagePerStatusStack { get; init; } = 0;
+    public int                  Duration            { get; init; } = 0;      // StatChange: turns it lasts, 0 = for good
 //______________________________________________________________________________________________________
 
     
@@ -115,8 +116,12 @@ public class Action
                 break;
                 
             case EffectType.CureStatus:
-                text = $"Cure {string.Join(", ", CureStatuses)} {GetTargetText()}";
+            {
+                // e.g. "Cure target ally of Burn, Poison" or "Cure itself of Bleed"
+                string cureTarget = Target == TargetType.Self ? "itself" : GetTargetName();
+                text = $"Cure {cureTarget} of {string.Join(", ", CureStatuses)}";
                 break;
+            }
 
             case EffectType.DrawCards:
                 text = $"{GetPlayerText("draw", "draws")} {GetCardCountText()}";
@@ -251,7 +256,11 @@ public class Action
             ? $"{sign}{Amount}%"
             : $"{sign}{Amount}";
 
-        return $"{value} {Stat} {GetTargetText()}";
+        string forHowLong = Duration == 1 ? " this turn"
+                          : Duration > 1 ? $" for {Duration} turns"
+                          : "";
+
+        return $"{value} {Stat} {GetTargetText()}{forHowLong}";
     }
 
     // Card effects affect a player's hand instead of creatures, so they ignore Target

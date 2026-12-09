@@ -34,6 +34,7 @@ public class BattleCreature
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
     public BattleCreature?  ChosenTarget        { get; private set; } = null;
     public List<AuraBuff>   AuraBuffs           { get; private set; } = new();
+    public List<TimedBuff>  TimedBuffs          { get; private set; } = new();   // stat changes that only last a few turns
     public int              FirstTurn           { get; private set; } = 0;   // first turn it could pick a move
 
     // Move limits for this battle. The moves themselves belong to the card (and are shared with it),
@@ -96,7 +97,7 @@ public class BattleCreature
     public int GetEffectiveThorns() => GetEffectiveStat(StatType.Thorns);
     public int GetEffectiveMaxHealth() => Math.Max(1, GetEffectiveStat(StatType.MaxHealth));
 
-    // The stat's current value after applying buffs/debuffs from active statuses and auras
+    // The stat's current value after applying buffs/debuffs from active statuses, auras and timed buffs
     public int GetEffectiveStat(StatType stat)
     {
         int currentValue = GetCurrentStat(stat);
@@ -124,6 +125,12 @@ public class BattleCreature
             if (buff.Modifier == StatModifierType.Percentage)
                 percentModifier += buff.Amount;
             else
+                flatModifier += buff.Amount;
+        }
+
+        foreach (TimedBuff buff in TimedBuffs)
+        {
+            if (buff.Stat == stat)
                 flatModifier += buff.Amount;
         }
 
@@ -195,6 +202,7 @@ public class BattleCreature
         Speed = BaseSpeed;
         Armor = BaseArmor;
         Thorns = BaseThorns;
+        TimedBuffs = new();
         IsDead = false;
     }
     
@@ -230,12 +238,20 @@ public class BattleCreature
             Kill();
     }
     
-    public void ApplyStatChange(StatType stat, int amount, StatModifierType modifier)
+    // Changes a stat for good, or for a number of turns if duration is above 0 (see TimedBuff)
+    public void ApplyStatChange(StatType stat, int amount, StatModifierType modifier, int duration = 0)
     {
         string direction = amount >= 0 ? "increased" : "decreased";
         string percentSign = modifier == StatModifierType.Percentage ? "%" : "";
-        BattleLog.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + "\n");
-            
+        string forHowLong = duration == 1 ? " for this turn" : duration > 1 ? " for " + duration + " turns" : "";
+        BattleLog.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + forHowLong + "\n");
+
+        if (duration > 0)
+        {
+            AddTimedBuff(stat, CalculateStatChange(GetCurrentStat(stat), GetBaseStat(stat), amount, modifier), duration);
+            return;
+        }
+
         switch (stat)
         {
             case StatType.Attack:
@@ -290,6 +306,47 @@ public class BattleCreature
             return;
 
         BattleLog.Write("  " + Name + " has been healed by " + healed + ", Health = " + Health + "\n");
+    }
+
+    private void AddTimedBuff(StatType stat, int change, int duration)
+    {
+        int oldMaxHealth = GetEffectiveMaxHealth();
+        TimedBuffs.Add(new TimedBuff(stat, change, duration));
+
+        // Like a permanent change: more max health also means more health, less can't kill
+        if (stat == StatType.MaxHealth)
+            Health = Math.Clamp(Health + GetEffectiveMaxHealth() - oldMaxHealth, 1, GetEffectiveMaxHealth());
+    }
+
+    // Counts down the timed buffs at the end of a turn and removes the ones that ran out.
+    // Losing max health this way lowers health only if it's now above the max, and can never kill.
+    public void CountDownTimedBuffs()
+    {
+        foreach (TimedBuff buff in TimedBuffs.ToList())
+        {
+            if (!buff.CountDown())
+                continue;
+
+            TimedBuffs.Remove(buff);
+            string sign = buff.Amount >= 0 ? "+" : "";
+            BattleLog.Write("  " + Name + "'s " + sign + buff.Amount + " " + buff.Stat + " wore off\n");
+        }
+
+        if (!IsDead)
+            Health = Math.Clamp(Health, 1, GetEffectiveMaxHealth());
+    }
+
+    private int GetBaseStat(StatType stat)
+    {
+        switch (stat)
+        {
+            case StatType.MaxHealth:    return BaseMaxHealth;
+            case StatType.Attack:       return BaseAttack;
+            case StatType.Speed:        return BaseSpeed;
+            case StatType.Armor:        return BaseArmor;
+            case StatType.Thorns:       return BaseThorns;
+            default:                    return 0;
+        }
     }
 
     private int CalculateStatChange(int currentStat, int baseStat, int amount, StatModifierType type)
@@ -485,7 +542,7 @@ public class BattleCreature
             return Name;
             
         return Name + ": HP(" + Health + "/" + GetEffectiveMaxHealth() + ") - Atk(" + GetEffectiveAttack() +
-         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings() + GetAuraStrings();
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings() + GetAuraStrings() + GetTimedBuffStrings();
     }
 
     public string GetRebirthString()
@@ -522,6 +579,14 @@ public class BattleCreature
             return "";
 
         return "\n     Auras: " + string.Join(" ", AuraBuffs) + "\n";
+    }
+
+    public string GetTimedBuffStrings()
+    {
+        if (TimedBuffs.Count == 0)
+            return "";
+
+        return "\n     Buffs: " + string.Join(" ", TimedBuffs) + "\n";
     }
 //______________________________________________________________________________________________________
 }

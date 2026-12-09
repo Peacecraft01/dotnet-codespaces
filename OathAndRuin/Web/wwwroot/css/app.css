@@ -328,6 +328,14 @@ button.primary {
     padding: 4px 4px 12px;
 }
 .hand-card { flex: 0 0 210px; }
+
+/* Action Cards: a parchment-gold frame so they don't read as creatures */
+.action-card {
+    border-color: var(--gold);
+    background: linear-gradient(#2a2418, var(--panel) 45%);
+}
+.action-card .card-name { color: var(--gold); }
+.action-tag { background: var(--gold); color: #1d1608; }
 .hand-card.clickable { cursor: pointer; }
 .hand-card.clickable:hover { transform: translateY(-3px); }
 .empty-hand { color: var(--muted); padding: 20px; }

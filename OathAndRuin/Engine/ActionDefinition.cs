@@ -33,6 +33,8 @@ public class ActionDefinition
     public ConditionSubject     CondSubject         { get; init; } = ConditionSubject.Target;
     public ValueRange?          CondFailAmount      { get; init; } = null;
     public ValueRange           DamagePerStatusStack { get; init; } = new ValueRange();
+    // StatChange: how many turns the change lasts (1 = until the end of this turn). 0 = for good.
+    public int                  Duration            { get; init; } = 0;
 //______________________________________________________________________________________________________
 
 
@@ -79,8 +81,20 @@ public class ActionDefinition
             CondTribe       =       this.CondTribe,
             CondSubject     =       this.CondSubject,
             CondFailAmount  =       this.CondFailAmount?.Roll(),
-            DamagePerStatusStack = this.DamagePerStatusStack.Roll()
+            DamagePerStatusStack = this.DamagePerStatusStack.Roll(),
+            Duration        =       this.Duration
         };
+    }
+
+    // Checks the settings that only make sense together. Throws an error explaining the problem if not.
+    // "where" says what the action belongs to, e.g. "Move 'Whirlpool' on Water Elemental".
+    public void Validate(string where)
+    {
+        if (Duration < 0)
+            throw new InvalidOperationException($"{where}: Duration can't be negative.");
+
+        if (Duration > 0 && Effect != EffectType.StatChange)
+            throw new InvalidOperationException($"{where}: only StatChange actions can have a Duration.");
     }
 //______________________________________________________________________________________________________
 }

@@ -18,10 +18,11 @@
     <ProjectReference Include="../Engine/OathAndRuin.Engine.csproj" />
   </ItemGroup>
 
-  <!-- The creature JSON files are built into the app, so there's nothing extra to download
-       (GameData reads them back out). Adding a new JSON file to Data/Creatures is all it takes. -->
+  <!-- The creature and Action Card JSON files are built into the app, so there's nothing extra to download
+       (GameData reads them back out). Adding a new JSON file to Data/Creatures or Data/ActionCards is all it takes. -->
   <ItemGroup>
     <EmbeddedResource Include="../Data/Creatures/*.json" LogicalName="Creatures/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Data/ActionCards/*.json" LogicalName="ActionCards/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

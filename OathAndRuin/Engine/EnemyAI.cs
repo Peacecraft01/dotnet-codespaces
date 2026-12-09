@@ -5,8 +5,9 @@ using System.Linq;
 // The computer opponent's decisions. It makes its choices through the same Battle methods the user does.
 //
 // It isn't clever, it just follows a few rules of thumb:
-//  - Set phase:  fill empty zones with the best cards in hand, and sacrifice a creature whose
-//                Attack has been crippled if there's a better card to replace it with
+//  - Set phase:  fill empty zones with the best creature cards in hand, sacrifice a creature whose
+//                Attack has been crippled if there's a better card to replace it with, then play
+//                the Action Cards that are clearly worth it right now (the rest are kept for later)
 //  - Move phase: give every move/target option a score (damage dealt, kills, healing, buffs...)
 //                and use the best one. Options that would do nothing score 0.
 //  - Variety:    it doesn't always make the top play, so games don't feel scripted (see the
@@ -26,10 +27,21 @@ public static class EnemyAI
     // Variety: % chance to fill an empty zone with a random card from the hand instead of the best one
     private const int RandomCardChance = 25;
 
+    // An Action Card is only played if it scores at least this much (about a +30 Attack buff),
+    // so e.g. a cure is kept until something needs curing
+    private const int MinActionCardScore = 40;
+
 
 //******************************************************************************************************
 // SET PHASE
 //******************************************************************************************************
+    // The whole set phase: creatures first, then Action Cards (so the creatures it just set can be buffed too)
+    public static void PlaySetPhase(Battle battle, Player player)
+    {
+        SetCreatures(battle, player);
+        PlayActionCards(battle, player);
+    }
+
     public static void SetCreatures(Battle battle, Player player)
     {
         Player opponent = battle.UserPlayer == player ? battle.EnemyPlayer : battle.UserPlayer;
@@ -37,11 +49,12 @@ public static class EnemyAI
         // Empty zones first: they cost nothing to fill
         for (int zone = 1; zone <= Player.ZoneCount; zone++)
         {
-            if (!player.Creatures[zone - 1].IsEmpty || player.Hand.Count == 0)
+            if (!player.Creatures[zone - 1].IsEmpty || !player.HasCreatureInHand())
                 continue;
 
+            List<CreatureCard> creatureCards = player.Hand.OfType<CreatureCard>().ToList();
             CreatureCard card = GameRandom.Next(100) < RandomCardChance
-                ? player.Hand[GameRandom.Next(player.Hand.Count)]
+                ? creatureCards[GameRandom.Next(creatureCards.Count)]
                 : PickBestCard(player, opponent);
 
             battle.SetCreature(player, card, zone);
@@ -53,7 +66,7 @@ public static class EnemyAI
         {
             BattleCreature current = player.Creatures[zone - 1];
 
-            if (current.IsEmpty || !IsCrippled(current) || !player.CanSetCreature(zone) || player.Hand.Count == 0)
+            if (current.IsEmpty || !IsCrippled(current) || !player.CanSetCreature(zone) || !player.HasCreatureInHand())
                 continue;
 
             CreatureCard replacement = PickBestCard(player, opponent);
@@ -61,6 +74,35 @@ public static class EnemyAI
             if (replacement.Attack > current.GetEffectiveAttack())
                 battle.SetCreature(player, replacement, zone);
         }
+    }
+
+    // Plays each Action Card that scores well enough, on the creature it helps most
+    public static void PlayActionCards(Battle battle, Player player)
+    {
+        foreach (ActionCard card in player.Hand.OfType<ActionCard>().ToList())
+        {
+            List<BattleCreature> living = battle.GetLivingCreatures(player);
+            if (living.Count == 0)
+                return;
+
+            // Cards without a target affect everyone, so there's only one way to play them
+            List<BattleCreature?> options = card.NeedsTarget()
+                ? living.Cast<BattleCreature?>().ToList()
+                : new List<BattleCreature?> { null };
+
+            BattleCreature? target = PickBest(options, option => ScoreActionCard(battle, player, card, option));
+
+            if (ScoreActionCard(battle, player, card, target) >= MinActionCardScore)
+                battle.PlayActionCard(player, card, target);
+        }
+    }
+
+    // What an Action Card would do for the player, scored like a move: each creature it affects
+    // counts as using the card's actions on itself
+    private static int ScoreActionCard(Battle battle, Player player, ActionCard card, BattleCreature? target)
+    {
+        return battle.GetActionCardTargets(player, card, target)
+            .Sum(creature => card.Actions.Sum(action => ScoreAction(battle, creature, action, creature) * action.HitCount));
     }
 
     // Its Attack has been knocked down to half or less, and it relies on Attack to deal damage
@@ -73,10 +115,10 @@ public static class EnemyAI
         return usesAttack && creature.GetEffectiveAttack() * 100 <= creature.BaseAttack * CrippledAttackPercent;
     }
 
-    // The card in hand with the highest score (ties go to a random one)
+    // The creature card in hand with the highest score (ties go to a random one)
     private static CreatureCard PickBestCard(Player player, Player opponent)
     {
-        return PickBest(player.Hand, card => ScoreCard(card, opponent));
+        return PickBest(player.Hand.OfType<CreatureCard>().ToList(), card => ScoreCard(card, opponent));
     }
 
     // Rough worth of a card, judged from the card alone (the battle hasn't happened yet):
@@ -251,7 +293,7 @@ public static class EnemyAI
             }
 
             case EffectType.StatChange:
-                return ScoreStatChange(action.Stat, amount, action.Modifier, target, isEnemy);
+                return ScoreStatChange(battle, action.Stat, amount, action.Modifier, target, isEnemy);
 
             case EffectType.ApplyStatus:
             {
@@ -272,7 +314,7 @@ public static class EnemyAI
 
     // Raising an ally's stat or lowering an enemy's. A stat can't go below 0, so lowering one
     // that's already at 0 is worth nothing.
-    private static int ScoreStatChange(StatType stat, int change, StatModifierType modifier, BattleCreature target, bool isEnemy)
+    private static int ScoreStatChange(Battle battle, StatType stat, int change, StatModifierType modifier, BattleCreature target, bool isEnemy)
     {
         int current = target.GetEffectiveStat(stat);
 
@@ -288,11 +330,32 @@ public static class EnemyAI
             StatType.Armor     => change * 2,
             StatType.Thorns    => change,
             StatType.MaxHealth => change / 2,
-            StatType.Speed     => change / 3,
+            StatType.Speed     => change / 3 + SpeedOrderBonus * CountSpeedSwaps(battle, target, current, change),
             _                  => change / 2
         };
 
         return isEnemy ? -value : value;
+    }
+
+    // Extra worth of a speed change for each opposing creature it makes the target faster than
+    // (or slower than, which counts against it): going first is what speed is for
+    private const int SpeedOrderBonus = 40;
+
+    private static int CountSpeedSwaps(Battle battle, BattleCreature target, int speed, int change)
+    {
+        int swaps = 0;
+
+        foreach (BattleCreature opponent in battle.GetEnemies(target).Where(enemy => !enemy.IsEmpty && !enemy.IsDead))
+        {
+            int theirSpeed = opponent.GetEffectiveSpeed();
+
+            if (speed <= theirSpeed && speed + change > theirSpeed)
+                swaps++;    // now goes first
+            else if (speed > theirSpeed && speed + change <= theirSpeed)
+                swaps--;    // now goes second
+        }
+
+        return swaps;
     }
 
     // Rough worth of a status on a creature (before deciding if that's good or bad for us)

@@ -1,0 +1,25 @@
+@* An Action Card in the player's hand: played during the set phase on your own creatures *@
+<div class="card hand-card action-card @(Selected ? "selected" : "") @(Clickable ? "clickable" : "")"
+     @onclick="OnClick">
+    <div class="card-header">
+        <span class="card-name">@Card.Name</span>
+        <span class="tag action-tag">Action</span>
+    </div>
+    <CreatureArt Name="@Card.Name" Folder="actions" />
+    <div class="card-tags">
+        <span class="tag">@(Card.NeedsTarget() ? "One of your creatures" : "All your creatures")</span>
+    </div>
+    <div class="card-body">
+        @foreach (string line in Card.DescribeActions())
+        {
+            <div class="action-text">@line</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ActionCard Card { get; set; } = default!;
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public bool Clickable { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+}

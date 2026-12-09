@@ -43,6 +43,8 @@ public class AbilityDefinition
 
         foreach (ActionDefinition action in Actions)
         {
+            action.Validate(where);
+
             // Same rule as GenerateAction: actions without a target use the ability's target
             TargetType target = action.Target == TargetType.None ? Target : action.Target;
 
@@ -88,6 +90,9 @@ public class AbilityDefinition
 
         if (action.Stat == StatType.None)
             throw new InvalidOperationException($"{where}: aura StatChange has no Stat.");
+
+        if (action.Duration > 0)
+            throw new InvalidOperationException($"{where}: auras last while their creature lives, so they can't have a Duration.");
 
         // Random targets would pick someone new every time auras are recalculated
         bool isFixedGroup = target is TargetType.Self

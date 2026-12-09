@@ -28,7 +28,7 @@ public class ConsoleGame
                 // Set phase: the user sets in secret, then the enemy does
                 Console.Write(PrintField(Enemy) + "\n");
                 RunUserSetPhase();
-                EnemyAI.SetCreatures(battle, Enemy);
+                EnemyAI.PlaySetPhase(battle, Enemy);
                 battle.FinishSetPhase();
 
                 if (battle.Phase == BattlePhase.GameOver)
@@ -67,7 +67,7 @@ public class ConsoleGame
                 return;
             }
 
-            Console.Write("Choose a card to set (1-" + User.Hand.Count + "), or 0 to finish:\n");
+            Console.Write("Choose a card to play (1-" + User.Hand.Count + "), or 0 to finish:\n");
             int cardChoice = ReadChoice(0, User.Hand.Count);
 
             if (cardChoice == 0)
@@ -77,13 +77,48 @@ public class ConsoleGame
                 return;
             }
 
-            CreatureCard card = User.Hand[cardChoice - 1];
-            Console.Write(card.ToCardString());
+            Card chosen = User.Hand[cardChoice - 1];
+            Console.Write(chosen.ToCardString());
 
-            int zone = AskUserForZone(card);
-            if (zone != 0)
-                battle.SetCreature(User, card, zone);
+            if (chosen is CreatureCard card)
+            {
+                int zone = AskUserForZone(card);
+                if (zone != 0)
+                    battle.SetCreature(User, card, zone);
+            }
+            else if (chosen is ActionCard actionCard)
+            {
+                PlayUserActionCard(actionCard);
+            }
         }
+    }
+
+    // Asks which creature an Action Card goes on (if it needs one), then plays it
+    private void PlayUserActionCard(ActionCard card)
+    {
+        List<BattleCreature> creatures = battle.GetLivingCreatures(User);
+
+        if (creatures.Count == 0)
+        {
+            Console.Write("You have no creatures on the field to play " + card.Name + " on.\n");
+            return;
+        }
+
+        if (!card.NeedsTarget())
+        {
+            if (UserConfirms("Play " + card.Name + " on all your creatures?"))
+                battle.PlayActionCard(User, card, null);
+            return;
+        }
+
+        Console.Write("Choose a creature for " + card.Name + ":\n");
+        for (int i = 0; i < creatures.Count; i++)
+            Console.Write("  " + (i + 1) + ") " + creatures[i].Name + "\n");
+        Console.Write("  0) Cancel\n");
+
+        int choice = ReadChoice(0, creatures.Count);
+        if (choice != 0)
+            battle.PlayActionCard(User, card, creatures[choice - 1]);
     }
 
     // Returns the zone (1 to Player.ZoneCount) the user wants to set the card in, or 0 to cancel

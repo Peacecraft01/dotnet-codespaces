@@ -1,54 +1,27 @@
 {
   "Name": "Stone Golem",
-  "HealthRange": [1000, 1300],
-  "AttackRange": [250, 290],
-  "SpeedRange": [100, 150],
-  "ArmorRange": 0,
-  "Element": "Earth",
-  "Prize": 3,
-
+  "HealthRange": 600,
+  "AttackRange": 310,
+  "SpeedRange": 130,
+  "ArmorRange": 10,
+  "Element": "Rock",
+  "Prize": 2,
   "MovePossibilities": [
     {
       "Name": "Crushing Fist",
       "Target": "SingleEnemy",
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Earth",
-          "Amount": [100, 120]
+          "Amount": 100,
+          "Element": "Rock"
         },
         {
           "Effect": "Damage",
           "Target": "Self",
-          "Amount": [10, 20]
-        }
-      ]
-    },
-    {
-      "Name": "Earthquake",
-      "Target": "AllEnemies",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Element": "Earth",
-          "Amount": [30, 50]
-        }
-      ]
-    },
-    {
-      "Name": "Ancient Harden",
-      "Target": "Self",
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "Heal",
-          "Amount": [100, 200]
-        },
-        {
-          "Effect": "StatChange",
-          "Amount": [10, 15],
-          "Stat": "Armor",
-          "Modifier": "Flat"
+          "FlatDamage": true,
+          "Amount": 100
         }
       ]
     },
@@ -58,20 +31,9 @@
       "Slot": "B",
       "Actions": [
         {
-          "Effect": "Damage",
-          "Amount": [15, 30]
-        },
-        {
           "Effect": "StatChange",
-          "Amount": [25, 50],
-          "Stat": "Attack",
-          "Modifier": "Flat"
-        },
-        {
-          "Effect": "StatChange",
-          "Amount": [20, 40],
           "Stat": "Speed",
-          "Modifier": "Flat"
+          "Amount": 100
         }
       ]
     }

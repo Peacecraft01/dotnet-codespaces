@@ -1,47 +1,53 @@
 {
   "Name": "Earth Elemental",
-  "HealthRange": [800, 1000],
-  "AttackRange": [200, 230],
-  "SpeedRange": [120, 150],
-  "Element": "Earth",
+  "HealthRange": 550,
+  "AttackRange": 240,
+  "SpeedRange": 150,
+  "Element": "Ground",
   "Tribe": "Elemental",
   "Prize": 2,
-
   "MovePossibilities": [
     {
-      "Name": "Crush",
+      "Name": "Earthen Crush",
       "Target": "SingleEnemy",
       "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Earth",
-          "Amount": [100, 120]
+          "Amount": 100,
+          "Element": "Ground"
         },
         {
           "Effect": "StatChange",
-          "Target": "AllOtherAllies",
-          "Stat": "Attack",
-          "Amount": [5, 10],
-          "CondTribe": "Elemental"
+          "Stat": "Speed",
+          "Amount": -30
         }
       ]
     },
     {
       "Name": "Earthen Barrier",
-      "Target": "AllOtherAllies",
+      "Target": "AllAllies",
       "Slot": "B",
-      "Uses": 3,
+      "Cooldown": 1,
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Blocking",
+          "StatusStacks": 2
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Elemental Growth",
+      "Trigger": "EndOfTurn",
+      "Target": "AllOtherAllies",
       "Actions": [
         {
           "Effect": "StatChange",
-          "Stat": "Armor",
-          "Amount": [15, 25]
-        },
-        {
-          "Effect": "StatChange",
-          "Stat": "MaxHealth",
-          "Amount": [60, 100],
+          "Stat": "Attack",
+          "Amount": 30,
           "CondTribe": "Elemental"
         }
       ]

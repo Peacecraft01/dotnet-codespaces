@@ -68,6 +68,7 @@ public enum StatusType
     Frostbite,
     Freeze,
     Blocking,
+    Taunt,      // single-target moves from enemies hit this creature instead (e.g. Whirlpool)
     None
 }
 
@@ -77,9 +78,12 @@ public enum ElementType
     Fire,
     Water,
     Ice,
-    Earth,
-    Forest,
     Electric,
+    Grass,
+    Rock,
+    Ground,
+    Poison,
+    Steel,
     None
 }
 
@@ -132,6 +136,7 @@ public enum TriggerType
 {
     Attacked,
     EndOfTurn,
+    EndOfFirstTurn, // the end of the first turn the creature is on the field (once only)
     OnOwnDeath,
     OnAllyDeath,
     OnEnemyDeath,
@@ -146,5 +151,6 @@ public enum BattlePhase
     NotStarted,     // call StartMatch
     SetCreatures,   // call SetCreature as many times as wanted, then FinishSetPhase
     ChooseMoves,    // call ChooseMove for each creature, then ResolveTurn
+    Resolving,      // the turn is being played out step by step (ResolveTurnStepByStep)
     GameOver        // someone lost (or both did, which is a draw)
 }

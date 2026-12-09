@@ -1,83 +1,43 @@
 {
   "Name": "Alexia the Huntress",
-  "HealthRange": [800, 1000],
-  "AttackRange": [200, 250],
-  "SpeedRange": [220, 280],
-  "ArmorRange": 0,
-  "Element": "Forest",
-  "Prize": 3,
-
+  "HealthRange": 500,
+  "AttackRange": 230,
+  "SpeedRange": 270,
+  "Element": "Grass",
+  "Tribe": "Human",
+  "Prize": 2,
   "MovePossibilities": [
     {
       "Name": "Poisoned Arrow",
       "Target": "SingleEnemy",
+      "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Forest",
-          "Status": "Poison",
-          "StatusStacks": [10, 20],
-          "Amount": [100, 120]
-        }
-      ]
-    },
-    {
-      "Name": "Piercing Arrow",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Grass",
           "IsPiercing": true,
-          "CritChance": [15, 30],
-          "Amount": [100, 120]
+          "Status": "Poison",
+          "StatusStacks": 10
         }
       ]
     },
     {
-      "Name": "Flaming Arrow",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Element": "Fire",
-          "Status": "Burn",
-          "StatusChance": [15, 30],
-          "Amount": [100, 120]
-        }
-      ]
-    },
-    {
-      "Name": "Hidden Dagger",
-      "Target": "SingleEnemy",
-      "Priority": 1,
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "CritChance": [75, 100],
-          "Amount": [70, 90]
-        },
-        {
-          "Effect": "ApplyStatus",
-          "Status": "Bleed",
-          "StatusStacks": [3, 6],
-          "StatusChance": [25, 50]
-        }
-      ]
-    },
-    {
-      "Name": "Healing Forest Floor",
+      "Name": "Forest's Bounty",
       "Target": "AllAllies",
       "Slot": "B",
+      "Uses": 3,
       "Actions": [
         {
-          "Effect": "Heal",
-          "CondElement": "Forest",
-          "Amount": [200, 250],
-          "CondFailAmount": [75, 100]
+          "Effect": "CureStatus",
+          "CureStatuses": ["Burn", "Bleed", "Poison"],
+          "CondElement": "Grass"
         },
         {
-          "Effect": "CureStatus",
-          "CureStatuses": ["Bleed"]
+          "Effect": "Heal",
+          "Modifier": "Percentage",
+          "Amount": 100,
+          "CondElement": "Grass"
         }
       ]
     }

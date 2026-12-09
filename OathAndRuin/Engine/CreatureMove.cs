@@ -74,6 +74,12 @@ public class CreatureMove
 
     public override string ToString()
     {
+        return Describe();
+    }
+
+    // The move in words. If the creature's Attack is given, damage shows as real numbers.
+    public string Describe(int? attack = null)
+    {
         string description = Name + "\n";
 
         if (GetLimitText() != "")
@@ -81,7 +87,7 @@ public class CreatureMove
 
         foreach (Action action in Actions)
         {
-            description += "  " + action.ToString() + "\n";
+            description += "  " + action.Describe(attack) + "\n";
         }
 
         return description;

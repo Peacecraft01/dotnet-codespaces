@@ -1,17 +1,32 @@
 {
   "Name": "Ancient Engineer",
-  "HealthRange": [900, 1200],
+  "Collectible": false,
+  "HealthRange": [650, 700],
   "AttackRange": [50, 80],
   "SpeedRange": [210, 235],
   "ArmorRange": 30,
   "Element": "Electric",
   "Tribe": "Human",
   "Prize": 3,
-
   "MovePossibilities": [
+    {
+      "Name": "Concussion Grenade",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Electric",
+          "Status": "Paralyze",
+          "StatusChance": 50
+        }
+      ]
+    },
     {
       "Name": "Turret Acceleration",
       "Target": "AllAllies",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "StatChange",
@@ -24,6 +39,7 @@
     {
       "Name": "Turret Empowerment",
       "Target": "AllAllies",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "StatChange",
@@ -36,6 +52,7 @@
     {
       "Name": "Turret Repair",
       "Target": "AllAllies",
+      "Slot": "B",
       "Actions": [
         {
           "Effect": "Heal",
@@ -49,31 +66,18 @@
           "CondTribe": "Turret"
         }
       ]
-    },
-    {
-      "Name": "Concussion Grenade",
-      "Target": "SingleEnemy",
-      "Actions": [
-        {
-          "Effect": "Damage",
-          "Element": "Electric",
-          "Amount": [100, 120],
-          "Status": "Paralyze",
-          "StatusChance": 50
-        }
-      ]
     }
   ],
-
   "Abilities": [
     {
       "Name": "Turret Assembly",
-      "Trigger": "EndOfTurn",
+      "Trigger": "EndOfFirstTurn",
       "Actions": [
         {
           "Effect": "CreateCard",
           "Creature": "Crafted Turret",
-          "Amount": 1
+          "Amount": 1,
+          "Destination": "Field"
         }
       ]
     }

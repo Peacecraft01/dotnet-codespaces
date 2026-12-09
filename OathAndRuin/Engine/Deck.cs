@@ -25,16 +25,15 @@ public class Deck
     public Deck() {}
 
     // Placeholder until there's a real collection and deck builder:
-    // every card is a freshly rolled copy of a random creature from the list
+    // one copy each of random different creatures. If there are fewer creatures than the
+    // size asked for, the deck is smaller (one of each).
     public static Deck CreateRandom(List<CreatureDefinition> creatures, int size)
     {
-        List<CreatureCard> cards = new();
-
-        for (int i = 0; i < size; i++)
-        {
-            CreatureDefinition creature = creatures[GameRandom.Next(creatures.Count)];
-            cards.Add(creature.GenerateCreatureCard());
-        }
+        List<CreatureCard> cards = creatures
+            .OrderBy(creature => GameRandom.Next())
+            .Take(size)
+            .Select(creature => creature.GenerateCreatureCard())
+            .ToList();
 
         return new Deck(cards);
     }

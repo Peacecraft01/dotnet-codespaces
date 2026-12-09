@@ -100,11 +100,30 @@ public class Battle
     // then starts the next turn (or ends the game).
     public void ResolveTurn()
     {
-        RequirePhase(BattlePhase.ChooseMoves);
+        foreach (BattleStep step in ResolveTurnStepByStep())
+        {
+            // nothing to show, just run every step
+        }
+    }
 
-        ExecuteBattlePhase();
-        ExecuteStatusEffects();
-        TriggerEndOfTurnAbilities();
+    // The same as ResolveTurn, but it pauses at every moment of the turn (a creature about to act,
+    // damage dealt, a status ticking...) so a screen can show the battle step by step.
+    // Nothing happens until you go through the steps (e.g. with foreach), and the turn
+    // is only over once you've gone through all of them.
+    public IEnumerable<BattleStep> ResolveTurnStepByStep()
+    {
+        RequirePhase(BattlePhase.ChooseMoves);
+        Phase = BattlePhase.Resolving;
+
+        foreach (BattleStep step in ExecuteBattlePhase())
+            yield return step;
+
+        foreach (BattleStep step in ExecuteStatusEffects())
+            yield return step;
+
+        foreach (BattleStep step in TriggerEndOfTurnAbilities())
+            yield return step;
+
         Turn++;
 
         if (WeHaveAWinner())
@@ -191,13 +210,13 @@ public class Battle
     // Nothing triggers here: setting a creature on an occupied zone sacrifices the old one,
     // which skips its death abilities and rebirths but still costs its prize.
 
-    // Sets a card from the player's hand into a zone (1-3), sacrificing whatever was there.
+    // Sets a card from the player's hand into a zone (1 to Player.ZoneCount), sacrificing whatever was there.
     // Returns false (and changes nothing) if that isn't allowed, e.g. the sacrifice would end the game.
     public bool SetCreature(Player player, CreatureCard card, int zone)
     {
         RequirePhase(BattlePhase.SetCreatures);
 
-        if (!player.Hand.Contains(card) || zone < 1 || zone > 3)
+        if (!player.Hand.Contains(card) || zone < 1 || zone > Player.ZoneCount)
             return false;
 
         BattleCreature current = player.Creatures[zone - 1];
@@ -218,7 +237,7 @@ public class Battle
         }
 
         player.SetCreature(card, zone);
-        player.Creatures[zone - 1].StartCooldowns(Turn); // it can pick a move this turn
+        player.Creatures[zone - 1].EnterField(Turn); // it can pick a move this turn
         return true;
     }
 //______________________________________________________________________________________________________
@@ -333,6 +352,14 @@ public class Battle
 
         if (IsChosenTargetType(targetType))
         {
+            BattleCreature? taunter = FindTaunter(actor, targetType, chosenTarget);
+            if (taunter != null)
+            {
+                if (taunter != chosenTarget)
+                    BattleLog.Write("  " + taunter.Name + " draws the attack!\n");
+                return new() { taunter };
+            }
+
             if (chosenTarget != null && validTargets.Contains(chosenTarget))
                 return new() { chosenTarget };
             return new();
@@ -347,6 +374,20 @@ public class Battle
         }
 
         return validTargets;
+    }
+
+    // A living enemy with Taunt (e.g. from Whirlpool) that pulls this single-target move onto itself,
+    // or null if there isn't one. Only moves aimed at the taunter's side are pulled; moves on
+    // your own allies and random-target moves aren't.
+    private BattleCreature? FindTaunter(BattleCreature actor, TargetType targetType, BattleCreature? chosenTarget)
+    {
+        bool aimedAtEnemy = targetType == TargetType.SingleEnemy
+            || (targetType == TargetType.Anyone && chosenTarget != null && GetEnemies(actor).Contains(chosenTarget));
+
+        if (!aimedAtEnemy)
+            return null;
+
+        return GetLivingCreatures(GetEnemies(actor)).FirstOrDefault(creature => creature.HasStatus(StatusType.Taunt));
     }
 
     public Player GetOwner(BattleCreature creature)
@@ -381,7 +422,7 @@ public class Battle
 //******************************************************************************************************
 // BATTLE PHASE FUNCTIONS
 //******************************************************************************************************
-    private void ExecuteBattlePhase()
+    private IEnumerable<BattleStep> ExecuteBattlePhase()
     {
         while (true)
         {
@@ -397,10 +438,14 @@ public class Battle
                 usesText = " (" + usesLeft + (usesLeft == 1 ? " use" : " uses") + " left)";
 
             BattleLog.Write(nextCreature.Name + " uses " + move.Name + usesText + "\n");
+            yield return BattleStep.Acting(nextCreature, nextCreature.ChosenTarget, nextCreature.Name + " uses " + move.Name);
+
             ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
             nextCreature.ClearActiveMove();
+            yield return BattleStep.Result(nextCreature);
 
-            ResolveDeathsAndTriggers();
+            foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+                yield return step;
         }
     }
     
@@ -509,24 +554,15 @@ public class Battle
         int amount = conditionalAmount.Value;
 
         // Calculate the stack bonus before subsequent actions can cure the status.
-        if (action.Effect == EffectType.Damage && action.DamagePerStatusStack != 0
-            && action.CondStatus != StatusType.None)
-            amount += target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
+        amount += GetStackBonus(action, target);
 
         switch (action.Effect)
         {
             case EffectType.Damage:
             {
                 bool isSelfDamage = actor == target;
-
-                int damage = (int)(
-                    (long)actor.GetEffectiveAttack() * amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
-                    / 1_000_000);
-                
-                //account for target's armor if not self damage and damage isn't piercing
-                if (!isSelfDamage && !action.IsPiercing)
-                    damage -= target.GetEffectiveArmor();
-                
+                int damage = CalculateDamage(action, actor, target, amount,
+                                             GetCritMultiplier(action), GetElementalModifier(action, target));
                 target.ApplyDamage(damage, DamageSource.Attack);
 
                 //thorns hurt the attacker even if armor blocked all the damage, but never on self damage
@@ -547,6 +583,9 @@ public class Battle
                 break;
             
             case EffectType.Heal:
+                // A Percentage heal is a % of the target's max health (100% = full heal)
+                if (action.Modifier == StatModifierType.Percentage)
+                    amount = target.GetEffectiveMaxHealth() * amount / 100;
                 target.ApplyHeal(amount);
                 break;
             
@@ -636,11 +675,47 @@ public class Battle
                 }
 
                 BattleCreature creature = card.GenerateBattleCreature();
-                creature.StartCooldowns(Turn + 1); // it can't pick a move until next turn
+                creature.EnterField(Turn + 1); // it can't pick a move until next turn
                 player.AddCreature(zone, creature);
                 BattleLog.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
             }
         }
+    }
+
+    // Extra damage from the target's stacks of a status (e.g. "+10 per Poison stack")
+    private int GetStackBonus(Action action, BattleCreature target)
+    {
+        if (action.Effect != EffectType.Damage || action.DamagePerStatusStack == 0 || action.CondStatus == StatusType.None)
+            return 0;
+
+        return target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
+    }
+
+    // One hit's damage. Crit and elemental modifiers are percentages (100 = normal).
+    private int CalculateDamage(Action action, BattleCreature actor, BattleCreature target, int amount,
+                                int critMultiplier, int elementalModifier)
+    {
+        // Flat damage: Amount is the damage itself. Otherwise Amount is a % of the attacker's Attack.
+        long baseDamage = action.FlatDamage ? amount : (long)actor.GetEffectiveAttack() * amount / 100;
+        int damage = (int)(baseDamage * critMultiplier * elementalModifier / 10_000);
+
+        // Armor reduces it, unless it's self damage or piercing
+        if (actor != target && !action.IsPiercing)
+            damage -= target.GetEffectiveArmor();
+
+        return Math.Max(0, damage);
+    }
+
+    // The damage one hit of this action would deal to the target right now, without rolling crits,
+    // logging or changing anything. Used by the AI to compare its options. 0 if it wouldn't hit.
+    public int EstimateDamage(Action action, BattleCreature actor, BattleCreature target)
+    {
+        int? amount = GetConditionalAmount(action, actor, target);
+        if (action.Effect != EffectType.Damage || amount == null)
+            return 0;
+
+        int elementalModifier = IsSuperEffective(action.Element, target.Element) ? 125 : 100;
+        return CalculateDamage(action, actor, target, amount.Value + GetStackBonus(action, target), 100, elementalModifier);
     }
 
     // The amount an action uses against this target, based on its conditions:
@@ -692,38 +767,34 @@ public class Battle
             return 100;
     }
     
+    // Super effective hits deal 125% damage. The attacking element is on the left,
+    // the elements it's super effective against on the right.
     public int GetElementalModifier(Action action, BattleCreature target)
     {
-        bool superEffective = action.Element switch
-        {
-            ElementType.Fire =>
-                target.Element is ElementType.Ice or ElementType.Forest,
-
-            ElementType.Water =>
-                target.Element is ElementType.Fire or ElementType.Earth,
-
-            ElementType.Ice =>
-                target.Element is ElementType.Earth or ElementType.Forest,
-
-            ElementType.Earth =>
-                target.Element is ElementType.Fire or ElementType.Electric,
-
-            ElementType.Forest =>
-                target.Element is ElementType.Water or ElementType.Electric,
-
-            ElementType.Electric =>
-                target.Element is ElementType.Water or ElementType.Ice,
-
-            _ => false
-        };
-
-        if (superEffective)
+        if (IsSuperEffective(action.Element, target.Element))
         {
             BattleLog.Write("  Super Effective!\n");
             return 125;
         }
         else
             return 100;
+    }
+
+    public static bool IsSuperEffective(ElementType attacking, ElementType defending)
+    {
+        return attacking switch
+        {
+            ElementType.Rock     => defending is ElementType.Fire or ElementType.Poison,
+            ElementType.Ground   => defending is ElementType.Electric or ElementType.Fire or ElementType.Poison or ElementType.Steel,
+            ElementType.Grass    => defending is ElementType.Rock or ElementType.Ground or ElementType.Water,
+            ElementType.Water    => defending is ElementType.Rock or ElementType.Ground or ElementType.Fire,
+            ElementType.Ice      => defending is ElementType.Grass or ElementType.Ground,
+            ElementType.Poison   => defending is ElementType.Grass,
+            ElementType.Fire     => defending is ElementType.Grass or ElementType.Ice or ElementType.Steel,
+            ElementType.Electric => defending is ElementType.Water or ElementType.Ice or ElementType.Steel,
+            ElementType.Steel    => defending is ElementType.Ice or ElementType.Poison or ElementType.Rock,
+            _ => false
+        };
     }
     
     public bool RollStatusChance(int statusChance)
@@ -741,18 +812,20 @@ public class Battle
 //******************************************************************************************************
 // STATUS EFFECT FUNCTIONS
 //******************************************************************************************************
-    private void ExecuteStatusEffects()
+    private IEnumerable<BattleStep> ExecuteStatusEffects()
     {
-        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
+        foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures).ToList())
         {
             if (!creature.IsDead && !creature.IsEmpty)
             {
                 creature.ApplyCurrentStatuses();
                 RecalculateAuras();
+                yield return BattleStep.Result(text: "Status effects");
             }
         }
 
-        ResolveDeathsAndTriggers();
+        foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+            yield return step;
     }
 //______________________________________________________________________________________________________
 
@@ -807,6 +880,15 @@ public class Battle
     // Call this after anything that can deal damage or trigger abilities.
     public void ResolveDeathsAndTriggers()
     {
+        foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+        {
+            // nothing to show, just run every step
+        }
+    }
+
+    // ResolveDeathsAndTriggers, pausing before and after each ability and after the dead are removed
+    private IEnumerable<BattleStep> ResolveDeathsAndTriggersStepByStep()
+    {
         const int maxRounds = 100; // safety net, the rules above should make this unreachable
         int round = 0;
 
@@ -830,10 +912,27 @@ public class Battle
             PendingAbilities = new();
 
             foreach (TriggeredAbility triggered in batch)
+            {
+                if (!CanActivate(triggered))
+                    continue;
+
+                yield return BattleStep.Acting(triggered.Owner, null, triggered.Owner.Name + "'s " + triggered.Ability.Name);
                 ExecuteTriggeredAbility(triggered);
+                yield return BattleStep.Result(triggered.Owner);
+            }
         }
 
+        bool anyoneDied = UserPlayer.Creatures.Concat(EnemyPlayer.Creatures).Any(creature => creature.IsDead);
         RebirthOrRemoveDeadCreatures();
+
+        if (anyoneDied)
+            yield return BattleStep.Result();
+    }
+
+    // An ability can't go off if its creature died first, unless it's that creature's death ability
+    private static bool CanActivate(TriggeredAbility triggered)
+    {
+        return !triggered.Owner.IsDead || triggered.Ability.Trigger == TriggerType.OnOwnDeath;
     }
 
     public void ExecuteTriggeredAbility(TriggeredAbility triggered)
@@ -842,7 +941,7 @@ public class Battle
         bool isDeathAbility = triggered.Ability.Trigger == TriggerType.OnOwnDeath;
 
         // The creature died before its ability could go off
-        if (owner.IsDead && !isDeathAbility)
+        if (!CanActivate(triggered))
             return;
 
         BattleLog.Write(owner.Name + "'s " + triggered.Ability.Name + " activates!\n");
@@ -906,18 +1005,24 @@ public class Battle
         HandledDeaths.Clear();
     }
 
-    private void TriggerEndOfTurnAbilities()
+    private IEnumerable<BattleStep> TriggerEndOfTurnAbilities()
     {
         if (WeHaveAWinner())
-            return;
+            yield break;
 
         foreach (BattleCreature creature in UserPlayer.Creatures.Concat(EnemyPlayer.Creatures))
         {
-            if (!creature.IsEmpty && !creature.IsDead)
-                QueueTrigger(TriggerType.EndOfTurn, creature);
+            if (creature.IsEmpty || creature.IsDead)
+                continue;
+
+            QueueTrigger(TriggerType.EndOfTurn, creature);
+
+            if (creature.FirstTurn == Turn)
+                QueueTrigger(TriggerType.EndOfFirstTurn, creature);
         }
 
-        ResolveDeathsAndTriggers();
+        foreach (BattleStep step in ResolveDeathsAndTriggersStepByStep())
+            yield return step;
     }
 //______________________________________________________________________________________________________
 

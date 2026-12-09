@@ -1,4 +1,5 @@
 @page "/"
+@page "/index.html"
 @implements IDisposable
 
 @* The game screen. All the rules live in the Engine (Battle); this page shows the board,
@@ -9,10 +10,12 @@
 
         @* ---------------- ENEMY ---------------- *@
         <PlayerBar Player="enemy" />
-        <div class="field">
+        <div class="field" style="grid-template-columns: repeat(@Player.ZoneCount, 1fr)">
             @foreach (BattleCreature creature in enemy.Creatures)
             {
                 <CreatureSlot Creature="creature" Highlight="IsValidTarget(creature)"
+                              Acting="creature == actingCreature" Targeted="creature == targetedCreature"
+                              Effect="effects.GetValueOrDefault(creature)"
                               OnClick="() => ClickCreature(creature)" />
             }
         </div>
@@ -68,6 +71,12 @@
                     <button class="primary" @onclick="Fight">Fight!</button>
                 }
             }
+            else if (battle.Phase == BattlePhase.Resolving)
+            {
+                <div class="phase-title">Turn @battle.Turn · Battle</div>
+                <div class="prompt step-text">@stepText</div>
+                <button @onclick="() => skipping = true">Skip ▸▸</button>
+            }
             @if (notice != null)
             {
                 <div class="notice">@notice</div>
@@ -75,14 +84,16 @@
         </div>
 
         @* ---------------- YOU ---------------- *@
-        <div class="field">
-            @for (int i = 0; i < 3; i++)
+        <div class="field" style="grid-template-columns: repeat(@Player.ZoneCount, 1fr)">
+            @for (int i = 0; i < Player.ZoneCount; i++)
             {
                 int zone = i + 1;
                 BattleCreature creature = me.Creatures[i];
                 <CreatureSlot Creature="creature" EmptyText="@("Zone " + zone)"
                               Highlight="IsValidTarget(creature) || CanSetInZone(zone)"
                               Selected="targeting?.Creature == creature"
+                              Acting="creature == actingCreature" Targeted="creature == targetedCreature"
+                              Effect="effects.GetValueOrDefault(creature)"
                               OnClick="() => ClickMyZone(zone)">
                     @if (battle.Phase == BattlePhase.ChooseMoves && !creature.IsDead)
                     {
@@ -139,6 +150,17 @@
     private (BattleCreature Creature, CreatureMove Move)? targeting;       // move phase: move picked, waiting for a target
     private string? notice;                                               // a short message, e.g. why something isn't allowed
 
+    // Showing a turn as it plays out (see Fight)
+    private const int ActingDelayMs = 700;                                // how long a creature is shown about to act
+    private const int ResultDelayMs = 900;                                // how long what happened is shown
+    private BattleCreature? actingCreature;                               // glows: it's doing something
+    private BattleCreature? targetedCreature;                             // outlined: the acting creature's chosen target
+    private string stepText = "";                                         // e.g. "Kraken uses Crushing Tentacles"
+    private Dictionary<BattleCreature, CreatureEffect> effects = new();   // flashes and labels from the last step
+    private Dictionary<BattleCreature, CreatureSnapshot> snapshots = new(); // every creature as it was at the last step
+    private bool skipping;                                                // the player pressed Skip: finish the turn at once
+    private bool disposed;
+
     protected override void OnInitialized()
     {
         BattleLog.OnMessage += AddToLog;
@@ -147,6 +169,7 @@
 
     public void Dispose()
     {
+        disposed = true;
         BattleLog.OnMessage -= AddToLog;
     }
 
@@ -285,12 +308,85 @@
         targeting = null;
     }
 
-    private void Fight()
+    // Plays the turn out one step at a time: a creature about to act glows (and its target is
+    // outlined), then whatever happened flashes on the creatures it happened to.
+    private async Task Fight()
     {
         ClearSelections();
         EnemyAI.ChooseMoves(battle, enemy);
-        battle.ResolveTurn();
+
+        skipping = false;
+        snapshots = AllCreatures().ToDictionary(creature => creature, CreatureSnapshot.Of);
+
+        foreach (BattleStep step in battle.ResolveTurnStepByStep())
+        {
+            if (skipping || disposed)
+                continue; // still go through every step, just without showing them
+
+            if (step.Kind == BattleStepKind.Acting)
+            {
+                effects = new();
+                actingCreature = step.Actor;
+                targetedCreature = step.Target;
+                stepText = step.Text;
+                StateHasChanged();
+                await Task.Delay(ActingDelayMs);
+            }
+            else
+            {
+                await ShowResult(step);
+            }
+        }
+
+        actingCreature = null;
+        targetedCreature = null;
+        effects = new();
+        stepText = "";
     }
+
+    // Flashes whatever changed since the last step. Steps where nothing visible changed are skipped.
+    private async Task ShowResult(BattleStep step)
+    {
+        Dictionary<BattleCreature, CreatureEffect> changes = new();
+
+        foreach (BattleCreature creature in AllCreatures())
+        {
+            CreatureSnapshot now = CreatureSnapshot.Of(creature);
+
+            if (snapshots.TryGetValue(creature, out CreatureSnapshot? before)
+                && CreatureEffect.Compare(before, now) is CreatureEffect effect)
+                changes[creature] = effect;
+
+            snapshots[creature] = now;
+        }
+
+        if (changes.Count == 0)
+            return;
+
+        // Steps without an actor (like status damage) aren't anyone's doing
+        if (step.Actor != null || step.Text != "")
+        {
+            actingCreature = step.Actor;
+            targetedCreature = null;
+        }
+        if (step.Text != "")
+            stepText = step.Text;
+
+        // Clear the last step's flashes first, so the same animation can play again on the same creature
+        if (effects.Count > 0)
+        {
+            effects = new();
+            StateHasChanged();
+            await Task.Delay(30);
+        }
+
+        effects = changes;
+        StateHasChanged();
+        await Task.Delay(ResultDelayMs);
+    }
+
+    private IEnumerable<BattleCreature> AllCreatures() =>
+        me.Creatures.Concat(enemy.Creatures).Where(creature => !creature.IsEmpty);
 
 //******************************************************************************************************
 // DISPLAY HELPERS

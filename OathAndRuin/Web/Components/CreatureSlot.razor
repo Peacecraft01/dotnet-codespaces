@@ -1,21 +1,36 @@
 @* One zone on the field: the creature in it (with live health, stats and statuses) or an empty spot.
-   ChildContent is extra content the page puts underneath, like the move buttons. *@
-<div class="slot @(Creature.IsEmpty ? "empty" : "card el-" + Creature.Element.ToString().ToLower()) @(Highlight ? "highlight" : "") @(Selected ? "selected" : "") @(Creature.IsDead ? "dead" : "")"
+   ChildContent is extra content the page puts underneath, like the move buttons.
+   While a turn plays out, Acting/Targeted/Effect show who is doing what to whom. *@
+<div class="slot @(Creature.IsEmpty ? "empty" : "card el-" + Creature.Element.ToString().ToLower()) @(Highlight ? "highlight" : "") @(Selected ? "selected" : "") @(Creature.IsDead ? "dead" : "") @(Acting ? "acting" : "") @(Targeted ? "targeted" : "") @Effect?.Flash"
      @onclick="OnClick">
+    @if (Effect != null)
+    {
+        <div class="fx-popups">
+            @foreach (Popup popup in Effect.Popups)
+            {
+                <span class="popup popup-@popup.Kind">@popup.Text</span>
+            }
+        </div>
+    }
     @if (Creature.IsEmpty)
     {
         <div class="empty-text">@EmptyText</div>
     }
     else
     {
-        <div class="card-header">
-            <span class="card-name">@Creature.Name</span>
-            <span class="prize" title="Prize: life its owner loses when it dies">@Creature.Prize</span>
-        </div>
-        <div class="card-tags">
-            @if (Creature.Element != ElementType.Neutral) { <span class="tag el-tag">@Creature.Element</span> }
-            @if (Creature.Tribe != TribeType.None) { <span class="tag">@Creature.Tribe</span> }
-            @if (Creature.RebirthsLeft > 0) { <span class="tag" title="Rebirths left">♻ @Creature.RebirthsLeft</span> }
+        <div class="slot-top">
+            <CreatureArt Name="@Creature.Name" Small="true" />
+            <div class="slot-title">
+                <div class="card-header">
+                    <span class="card-name">@Creature.Name</span>
+                    <span class="prize" title="Prize: life its owner loses when it dies">@Creature.Prize</span>
+                </div>
+                <div class="card-tags">
+                    @if (Creature.Element != ElementType.Neutral) { <span class="tag el-tag">@Creature.Element</span> }
+                    @if (Creature.Tribe != TribeType.None) { <span class="tag">@Creature.Tribe</span> }
+                    @if (Creature.RebirthsLeft > 0) { <span class="tag" title="Rebirths left">♻ @Creature.RebirthsLeft</span> }
+                </div>
+            </div>
         </div>
 
         <div class="hp-bar" title="Health">
@@ -53,7 +68,7 @@
             <div class="slot-abilities">
                 @foreach (Ability ability in Creature.Abilities)
                 {
-                    <AbilityText Ability="ability" />
+                    <AbilityText Ability="ability" Attack="Creature.GetEffectiveAttack()" />
                 }
             </div>
         }
@@ -69,6 +84,9 @@
     [Parameter] public bool Selected { get; set; }
     [Parameter] public EventCallback OnClick { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool Acting { get; set; }               // it's the one acting right now
+    [Parameter] public bool Targeted { get; set; }             // the acting creature is aiming at it
+    [Parameter] public CreatureEffect? Effect { get; set; }    // what just happened to it
 
     private int HealthPercent()
     {

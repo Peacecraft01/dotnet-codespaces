@@ -10,11 +10,20 @@ public class Player
     public string                   Name            { get; private set; } = "Blank";
     public int                      Health          { get; private set; } = 0;
     public bool                     IsDead          { get; private set; } = false;
-    public List<BattleCreature>     Creatures       { get; private set; } = new() {new BattleCreature(), new BattleCreature(), new BattleCreature()};
+    public List<BattleCreature>     Creatures       { get; private set; } = CreateEmptyZones();
     public Deck                     Deck            { get; private set; } = new Deck();
     public List<CreatureCard>       Hand            { get; private set; } = new();
 
     public const int                MaxHandSize     = 10;
+    public const int                ZoneCount       = 2;     // creatures each player can have on the field
+
+    private static List<BattleCreature> CreateEmptyZones()
+    {
+        List<BattleCreature> zones = new();
+        for (int i = 0; i < ZoneCount; i++)
+            zones.Add(new BattleCreature());
+        return zones;
+    }
 //______________________________________________________________________________________________________
 
 
@@ -71,11 +80,11 @@ public class Player
         return true;
     }
 
-    // The first empty zone (1-3), or 0 if every zone is taken.
+    // The first empty zone (1 to ZoneCount), or 0 if every zone is taken.
     // A dead creature still waiting for its death triggers counts as taking its zone.
     public int FindEmptyZone()
     {
-        for (int zone = 1; zone <= 3; zone++)
+        for (int zone = 1; zone <= ZoneCount; zone++)
         {
             if (Creatures[zone-1].IsEmpty)
                 return zone;

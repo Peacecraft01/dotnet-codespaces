@@ -34,6 +34,7 @@ public class BattleCreature
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
     public BattleCreature?  ChosenTarget        { get; private set; } = null;
     public List<AuraBuff>   AuraBuffs           { get; private set; } = new();
+    public int              FirstTurn           { get; private set; } = 0;   // first turn it could pick a move
 
     // Move limits for this battle. The moves themselves belong to the card (and are shared with it),
     // so the counts are kept here and start fresh every time the card is set.
@@ -431,11 +432,14 @@ public class BattleCreature
         return 0;
     }
 
-    // Puts StartsOnCooldown moves on cooldown when the creature enters the field.
-    // firstTurnItCanAct is the first turn it gets to pick a move: a cooldown of 3 then keeps
-    // the move locked for 3 of the creature's turns, so it can first be used 3 turns later.
-    public void StartCooldowns(int firstTurnItCanAct)
+    // Called when the creature enters the field. firstTurnItCanAct is the first turn it gets to
+    // pick a move (that turn's end is when EndOfFirstTurn abilities fire).
+    // Also puts StartsOnCooldown moves on cooldown: a cooldown of 3 keeps the move locked for
+    // 3 of the creature's turns, so it can first be used 3 turns later.
+    public void EnterField(int firstTurnItCanAct)
     {
+        FirstTurn = firstTurnItCanAct;
+
         foreach (CreatureMove move in GetMoves())
         {
             if (move.StartsOnCooldown)

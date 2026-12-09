@@ -1,51 +1,53 @@
 {
   "Name": "Water Elemental",
-  "HealthRange": [600, 800],
-  "AttackRange": [100, 130],
-  "SpeedRange": [200, 230],
+  "HealthRange": 400,
+  "AttackRange": 200,
+  "SpeedRange": 230,
   "Element": "Water",
   "Tribe": "Elemental",
   "Prize": 2,
-
   "MovePossibilities": [
     {
       "Name": "Incremental Waves",
-      "Target": "AllEnemies",
+      "Target": "SingleEnemy",
       "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Element": "Water",
-          "Amount": [10, 20]
-        },
-        {
-          "Effect": "StatChange",
-          "Target": "AllOtherAllies",
-          "Stat": "Attack",
-          "Amount": [5, 10],
-          "CondTribe": "Elemental"
+          "Amount": 100,
+          "Element": "Water"
         },
         {
           "Effect": "StatChange",
           "Target": "Self",
           "Stat": "Attack",
-          "Amount": [10, 20]
+          "Amount": 20
         }
       ]
     },
     {
-      "Name": "Healing Waves",
-      "Target": "AllAllies",
+      "Name": "Whirlpool",
+      "Target": "Self",
       "Slot": "B",
-      "Cooldown": 1,
+      "Priority": 3,
       "Actions": [
         {
-          "Effect": "Heal",
-          "Amount": [60, 80]
-        },
+          "Effect": "ApplyStatus",
+          "Status": "Taunt"
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Elemental Growth",
+      "Trigger": "EndOfTurn",
+      "Target": "AllOtherAllies",
+      "Actions": [
         {
-          "Effect": "Heal",
-          "Amount": [40, 60],
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 30,
           "CondTribe": "Elemental"
         }
       ]

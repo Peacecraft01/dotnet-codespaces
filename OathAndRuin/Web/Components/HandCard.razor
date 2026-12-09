@@ -5,6 +5,7 @@
         <span class="card-name">@Card.Name</span>
         <span class="prize" title="Prize: life you lose when it dies">@Card.Prize</span>
     </div>
+    <CreatureArt Name="@Card.Name" />
     <div class="card-tags">
         @if (Card.Element != ElementType.Neutral) { <span class="tag el-tag">@Card.Element</span> }
         @if (Card.Tribe != TribeType.None) { <span class="tag">@Card.Tribe</span> }
@@ -21,11 +22,11 @@
     <div class="card-body">
         @foreach (CreatureMove move in Card.GetMoves())
         {
-            <MoveText Move="move" />
+            <MoveText Move="move" Attack="Card.Attack" />
         }
         @foreach (Ability ability in Card.Abilities)
         {
-            <AbilityText Ability="ability" />
+            <AbilityText Ability="ability" Attack="Card.Attack" />
         }
     </div>
 </div>

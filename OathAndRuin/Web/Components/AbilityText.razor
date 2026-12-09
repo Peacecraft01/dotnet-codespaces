@@ -3,17 +3,21 @@
     <div class="ability-name">@Ability.Name <span class="tag">@TriggerName(Ability.Trigger)</span></div>
     @foreach (var action in Ability.Actions)
     {
-        <div class="action-text">@action.ToString()</div>
+        <div class="action-text">@action.Describe(Attack)</div>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public Ability Ability { get; set; } = default!;
 
+    // The creature's Attack, so damage shows as a real number. Leave it out to show percentages.
+    [Parameter] public int? Attack { get; set; }
+
     private static string TriggerName(TriggerType trigger) => trigger switch
     {
         TriggerType.Attacked     => "When attacked",
         TriggerType.EndOfTurn    => "End of turn",
+        TriggerType.EndOfFirstTurn => "End of its first turn",
         TriggerType.OnOwnDeath   => "On death",
         TriggerType.OnAllyDeath  => "When an ally dies",
         TriggerType.OnEnemyDeath => "When an enemy dies",

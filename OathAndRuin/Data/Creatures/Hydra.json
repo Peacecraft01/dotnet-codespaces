@@ -1,41 +1,23 @@
 {
   "Name": "Hydra",
-  "HealthRange": [850, 900],
-  "AttackRange": [100, 150],
-  "SpeedRange": [120, 160],
-  "ThornsRange": 10,
-  "Element": "Neutral",
+  "HealthRange": 600,
+  "AttackRange": 170,
+  "SpeedRange": 100,
+  "Element": "Poison",
   "Immunities": ["Poison"],
-  "Prize": 3,
+  "Prize": 2,
   "MovePossibilities": [
     {
-      "Name": "Toxic Claws",
+      "Name": "Toxic Bite",
       "Target": "SingleEnemy",
       "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
           "Amount": 100,
+          "Element": "Poison",
           "Status": "Poison",
-          "StatusStacks": [10, 20]
-        },
-        {
-          "Effect": "ApplyStatus",
-          "Status": "Bleed",
-          "StatusChance": [50, 75],
-          "StatusStacks": [5, 10]
-        }
-      ]
-    },
-    {
-      "Name": "Toxic Breath",
-      "Target": "AllEnemies",
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "ApplyStatus",
-          "Status": "Poison",
-          "StatusStacks": [20, 30]
+          "StatusStacks": 10
         }
       ]
     },
@@ -46,13 +28,29 @@
       "Actions": [
         {
           "Effect": "Damage",
+          "Element": "Poison",
+          "FlatDamage": true,
+          "Amount": 0,
           "CondStatus": "Poison",
-          "Amount": 100,
-          "DamagePerStatusStack": 5
+          "DamagePerStatusStack": 10
         },
         {
           "Effect": "CureStatus",
           "CureStatuses": ["Poison"]
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Noxious Cloud",
+      "Trigger": "EndOfTurn",
+      "Target": "AllEnemies",
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Poison",
+          "StatusStacks": 5
         }
       ]
     }

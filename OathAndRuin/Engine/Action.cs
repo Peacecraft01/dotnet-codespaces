@@ -25,6 +25,7 @@ public class Action
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
+    public bool                 FlatDamage          { get; init; } = false;  // Amount is exact damage, not a % of Attack
     public ElementType          CondElement         { get; init; } = ElementType.None;
     public StatusType           CondStatus          { get; init; } = StatusType.None;
     public CreatureState        CondState           { get; init; } = CreatureState.None;
@@ -57,11 +58,24 @@ public class Action
                     ? ""
                     : $"{Element} ";
 
-                string damageText = attack == null ? Amount + "%" : (attack.Value * Amount / 100).ToString();
-                text = $"Deal {damageText} {elementText}damage {GetTargetText()}";
+                string unit = FlatDamage ? "" : "%";
+                bool hasStackBonus = DamagePerStatusStack != 0 && CondStatus != StatusType.None;
 
-                if (DamagePerStatusStack != 0 && CondStatus != StatusType.None)
-                    text += $" (+{DamagePerStatusStack}% per {CondStatus} stack)";
+                if (hasStackBonus && Amount == 0)
+                {
+                    // e.g. "Deal 10 Poison damage per Poison stack to target enemy"
+                    text = $"Deal {DamagePerStatusStack}{unit} {elementText}damage per {CondStatus} stack {GetTargetText()}";
+                }
+                else
+                {
+                    string damageText = FlatDamage ? Amount.ToString()
+                                      : attack == null ? Amount + "%"
+                                      : (attack.Value * Amount / 100).ToString();
+                    text = $"Deal {damageText} {elementText}damage {GetTargetText()}";
+
+                    if (hasStackBonus)
+                        text += $" (+{DamagePerStatusStack}{unit} per {CondStatus} stack)";
+                }
 
                 if (HitCount > 1)
                     text += $" ({HitCount} hits)";
@@ -81,7 +95,13 @@ public class Action
             case EffectType.Heal:
             {
                 string healTarget = Target == TargetType.Self ? "itself" : GetTargetName();
-                text = $"Heal {healTarget} for {Amount} HP";
+
+                if (Modifier == StatModifierType.Percentage && Amount >= 100)
+                    text = $"Fully heal {healTarget}";
+                else if (Modifier == StatModifierType.Percentage)
+                    text = $"Heal {healTarget} for {Amount}% of max HP";
+                else
+                    text = $"Heal {healTarget} for {Amount} HP";
                 break;
             }
 
@@ -172,7 +192,7 @@ public class Action
         return $"If {subject} {conditions}; otherwise {GetAmountText(CondFailAmount.Value)}";
     }
 
-    // e.g. "is Forest and has Poison" (or "are Forest and have Poison" for groups)
+    // e.g. "is Grass and has Poison" (or "are Grass and have Poison" for groups)
     private string GetConditionPhrase(bool plural)
     {
         string isOrAre = plural ? "are" : "is";
@@ -202,10 +222,10 @@ public class Action
         switch (Effect)
         {
             case EffectType.Damage:
-                return $"{amount}% damage";
+                return FlatDamage ? $"{amount} damage" : $"{amount}% damage";
 
             case EffectType.Heal:
-                return $"{amount} HP";
+                return Modifier == StatModifierType.Percentage ? $"{amount}% of max HP" : $"{amount} HP";
 
             case EffectType.StatChange:
             {

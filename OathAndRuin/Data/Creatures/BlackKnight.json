@@ -1,20 +1,24 @@
 {
   "Name": "Black Knight",
-  "HealthRange": [600, 650],
-  "AttackRange": [290, 330],
-  "SpeedRange": [200, 240],
-  "ArmorRange": [75, 100],
-  "Element": "Neutral",
-  "Prize": 3,
+  "HealthRange": 500,
+  "AttackRange": 270,
+  "SpeedRange": 180,
+  "ArmorRange": 20,
+  "Element": "Steel",
+  "Tribe": "Human",
+  "Prize": 2,
   "MovePossibilities": [
     {
-      "Name": "Executioner's Blow",
+      "Name": "Black Mace",
       "Target": "SingleEnemy",
       "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
-          "Amount": 100
+          "Amount": 100,
+          "Element": "Steel",
+          "Status": "Bleed",
+          "StatusStacks": 10
         }
       ]
     },
@@ -23,6 +27,7 @@
       "Target": "Self",
       "Slot": "B",
       "Priority": 1,
+      "Cooldown": 1,
       "Actions": [
         {
           "Effect": "ApplyStatus",
@@ -30,8 +35,9 @@
           "StatusStacks": 4
         },
         {
-          "Effect": "Heal",
-          "Amount": [100, 150]
+          "Effect": "StatChange",
+          "Stat": "Thorns",
+          "Amount": 25
         }
       ]
     }

@@ -1,10 +1,11 @@
 {
   "Name": "Alexia the Huntress",
-  "HealthRange": [550, 600],
-  "AttackRange": [200, 250],
-  "SpeedRange": [220, 280],
-  "Element": "Forest",
-  "Prize": 3,
+  "HealthRange": 500,
+  "AttackRange": 230,
+  "SpeedRange": 270,
+  "Element": "Grass",
+  "Tribe": "Human",
+  "Prize": 2,
   "MovePossibilities": [
     {
       "Name": "Poisoned Arrow",
@@ -14,26 +15,29 @@
         {
           "Effect": "Damage",
           "Amount": 100,
-          "Element": "Forest",
+          "Element": "Grass",
+          "IsPiercing": true,
           "Status": "Poison",
-          "StatusStacks": [10, 20]
+          "StatusStacks": 10
         }
       ]
     },
     {
-      "Name": "Healing Forest Floor",
+      "Name": "Forest's Bounty",
       "Target": "AllAllies",
       "Slot": "B",
+      "Uses": 3,
       "Actions": [
         {
-          "Effect": "Heal",
-          "CondElement": "Forest",
-          "Amount": [200, 250],
-          "CondFailAmount": [75, 100]
+          "Effect": "CureStatus",
+          "CureStatuses": ["Burn", "Bleed", "Poison"],
+          "CondElement": "Grass"
         },
         {
-          "Effect": "CureStatus",
-          "CureStatuses": ["Bleed"]
+          "Effect": "Heal",
+          "Modifier": "Percentage",
+          "Amount": 100,
+          "CondElement": "Grass"
         }
       ]
     }

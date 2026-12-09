@@ -1,42 +1,53 @@
 {
   "Name": "Thunderstorm Elemental",
-  "HealthRange": [400, 450],
-  "AttackRange": [310, 350],
-  "SpeedRange": [290, 320],
+  "HealthRange": 350,
+  "AttackRange": 100,
+  "SpeedRange": 300,
   "Element": "Electric",
   "Tribe": "Elemental",
   "Immunities": ["Paralyze"],
   "Prize": 2,
   "MovePossibilities": [
     {
-      "Name": "Thunderbolt",
-      "Target": "SingleEnemy",
+      "Name": "Uncontrolled Storm",
+      "Target": "RandomEnemy",
       "Slot": "A",
       "Actions": [
         {
           "Effect": "Damage",
           "Amount": 100,
           "Element": "Electric",
+          "HitCount": 3,
+          "RetargetEachHit": true,
           "Status": "Paralyze",
-          "StatusChance": [10, 20]
-        },
-        {
-          "Effect": "StatChange",
-          "Target": "AllOtherAllies",
-          "Stat": "Attack",
-          "Amount": [5, 10],
-          "CondTribe": "Elemental"
+          "StatusChance": 10
         }
       ]
     },
     {
-      "Name": "Thunder Wave",
-      "Target": "SingleEnemy",
+      "Name": "Charge",
+      "Target": "Self",
       "Slot": "B",
       "Actions": [
         {
-          "Effect": "ApplyStatus",
-          "Status": "Paralyze"
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 50
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Elemental Growth",
+      "Trigger": "EndOfTurn",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 30,
+          "CondTribe": "Elemental"
         }
       ]
     }

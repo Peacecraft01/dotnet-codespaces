@@ -1,10 +1,11 @@
 {
   "Name": "Stone Golem",
-  "HealthRange": [800, 850],
-  "AttackRange": [250, 290],
-  "SpeedRange": [100, 150],
-  "Element": "Earth",
-  "Prize": 3,
+  "HealthRange": 600,
+  "AttackRange": 310,
+  "SpeedRange": 130,
+  "ArmorRange": 10,
+  "Element": "Rock",
+  "Prize": 2,
   "MovePossibilities": [
     {
       "Name": "Crushing Fist",
@@ -14,12 +15,13 @@
         {
           "Effect": "Damage",
           "Amount": 100,
-          "Element": "Earth"
+          "Element": "Rock"
         },
         {
           "Effect": "Damage",
           "Target": "Self",
-          "Amount": [10, 20]
+          "FlatDamage": true,
+          "Amount": 100
         }
       ]
     },
@@ -29,18 +31,15 @@
       "Slot": "B",
       "Actions": [
         {
-          "Effect": "Damage",
-          "Amount": [15, 30]
-        },
-        {
-          "Effect": "StatChange",
-          "Stat": "Attack",
-          "Amount": [25, 50]
-        },
-        {
           "Effect": "StatChange",
           "Stat": "Speed",
-          "Amount": [20, 40]
+          "Amount": 100
+        },
+        {
+          "Effect": "Damage",
+          "Target": "Self",
+          "FlatDamage": true,
+          "Amount": 100
         }
       ]
     }

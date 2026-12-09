@@ -1,5 +1,6 @@
 {
   "Name": "Ancient Engineer",
+  "Collectible": false,
   "HealthRange": [650, 700],
   "AttackRange": [50, 80],
   "SpeedRange": [210, 235],

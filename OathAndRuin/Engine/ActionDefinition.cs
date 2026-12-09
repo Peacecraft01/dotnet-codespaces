@@ -25,6 +25,7 @@ public class ActionDefinition
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
+    public bool                 FlatDamage          { get; init; } = false;  // Damage: Amount is exact damage, not a % of Attack
     public ElementType          CondElement         { get; init; } = ElementType.None;
     public StatusType           CondStatus          { get; init; } = StatusType.None;
     public CreatureState        CondState           { get; init; } = CreatureState.None;
@@ -71,6 +72,7 @@ public class ActionDefinition
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
             IsPiercing      =       this.IsPiercing,
+            FlatDamage      =       this.FlatDamage,
             CondElement     =       this.CondElement,
             CondStatus      =       this.CondStatus,
             CondState       =       this.CondState,

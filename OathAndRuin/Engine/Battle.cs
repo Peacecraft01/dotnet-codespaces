@@ -333,6 +333,14 @@ public class Battle
 
         if (IsChosenTargetType(targetType))
         {
+            BattleCreature? taunter = FindTaunter(actor, targetType, chosenTarget);
+            if (taunter != null)
+            {
+                if (taunter != chosenTarget)
+                    BattleLog.Write("  " + taunter.Name + " draws the attack!\n");
+                return new() { taunter };
+            }
+
             if (chosenTarget != null && validTargets.Contains(chosenTarget))
                 return new() { chosenTarget };
             return new();
@@ -347,6 +355,20 @@ public class Battle
         }
 
         return validTargets;
+    }
+
+    // A living enemy with Taunt (e.g. from Whirlpool) that pulls this single-target move onto itself,
+    // or null if there isn't one. Only moves aimed at the taunter's side are pulled; moves on
+    // your own allies and random-target moves aren't.
+    private BattleCreature? FindTaunter(BattleCreature actor, TargetType targetType, BattleCreature? chosenTarget)
+    {
+        bool aimedAtEnemy = targetType == TargetType.SingleEnemy
+            || (targetType == TargetType.Anyone && chosenTarget != null && GetEnemies(actor).Contains(chosenTarget));
+
+        if (!aimedAtEnemy)
+            return null;
+
+        return GetLivingCreatures(GetEnemies(actor)).FirstOrDefault(creature => creature.HasStatus(StatusType.Taunt));
     }
 
     public Player GetOwner(BattleCreature creature)
@@ -519,9 +541,9 @@ public class Battle
             {
                 bool isSelfDamage = actor == target;
 
-                int damage = (int)(
-                    (long)actor.GetEffectiveAttack() * amount * GetCritMultiplier(action) * GetElementalModifier(action, target)
-                    / 1_000_000);
+                // Flat damage: Amount is the damage itself. Otherwise Amount is a % of the attacker's Attack.
+                long baseDamage = action.FlatDamage ? amount : (long)actor.GetEffectiveAttack() * amount / 100;
+                int damage = (int)(baseDamage * GetCritMultiplier(action) * GetElementalModifier(action, target) / 10_000);
                 
                 //account for target's armor if not self damage and damage isn't piercing
                 if (!isSelfDamage && !action.IsPiercing)
@@ -547,6 +569,9 @@ public class Battle
                 break;
             
             case EffectType.Heal:
+                // A Percentage heal is a % of the target's max health (100% = full heal)
+                if (action.Modifier == StatModifierType.Percentage)
+                    amount = target.GetEffectiveMaxHealth() * amount / 100;
                 target.ApplyHeal(amount);
                 break;
             
@@ -692,28 +717,21 @@ public class Battle
             return 100;
     }
     
+    // Super effective hits deal 125% damage. The attacking element is on the left,
+    // the elements it's super effective against on the right.
     public int GetElementalModifier(Action action, BattleCreature target)
     {
         bool superEffective = action.Element switch
         {
-            ElementType.Fire =>
-                target.Element is ElementType.Ice or ElementType.Forest,
-
-            ElementType.Water =>
-                target.Element is ElementType.Fire or ElementType.Earth,
-
-            ElementType.Ice =>
-                target.Element is ElementType.Earth or ElementType.Forest,
-
-            ElementType.Earth =>
-                target.Element is ElementType.Fire or ElementType.Electric,
-
-            ElementType.Forest =>
-                target.Element is ElementType.Water or ElementType.Electric,
-
-            ElementType.Electric =>
-                target.Element is ElementType.Water or ElementType.Ice,
-
+            ElementType.Rock     => target.Element is ElementType.Fire or ElementType.Poison,
+            ElementType.Ground   => target.Element is ElementType.Electric or ElementType.Fire or ElementType.Poison or ElementType.Steel,
+            ElementType.Grass    => target.Element is ElementType.Rock or ElementType.Ground or ElementType.Water,
+            ElementType.Water    => target.Element is ElementType.Rock or ElementType.Ground or ElementType.Fire,
+            ElementType.Ice      => target.Element is ElementType.Grass or ElementType.Ground,
+            ElementType.Poison   => target.Element is ElementType.Grass,
+            ElementType.Fire     => target.Element is ElementType.Grass or ElementType.Ice or ElementType.Steel,
+            ElementType.Electric => target.Element is ElementType.Water or ElementType.Ice or ElementType.Steel,
+            ElementType.Steel    => target.Element is ElementType.Ice or ElementType.Poison or ElementType.Rock,
             _ => false
         };
 

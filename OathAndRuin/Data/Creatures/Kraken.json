@@ -1,15 +1,14 @@
 {
   "Name": "Kraken",
-  "HealthRange": [950, 1000],
-  "AttackRange": [210, 240],
-  "SpeedRange": [150, 180],
-  "ArmorRange": 10,
+  "HealthRange": 650,
+  "AttackRange": 200,
+  "SpeedRange": 120,
   "Element": "Water",
   "Immunities": ["Freeze", "Frostbite"],
-  "Prize": 4,
+  "Prize": 2,
   "MovePossibilities": [
     {
-      "Name": "Tentacle Hammer",
+      "Name": "Crushing Tentacles",
       "Target": "SingleEnemy",
       "Slot": "A",
       "Actions": [
@@ -17,11 +16,6 @@
           "Effect": "Damage",
           "Amount": 100,
           "Element": "Water"
-        },
-        {
-          "Effect": "StatChange",
-          "Stat": "Attack",
-          "Amount": [-20, -10]
         }
       ]
     },
@@ -33,39 +27,21 @@
         {
           "Effect": "StatChange",
           "Stat": "Attack",
-          "Amount": [-10, -5]
+          "Amount": -50
         }
       ]
-    },
+    }
+  ],
+  "Abilities": [
     {
-      "Name": "Absolute Zero",
-      "Target": "SingleEnemy",
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "ApplyStatus",
-          "Status": "Freeze"
-        }
-      ]
-    },
-    {
-      "Name": "Dive Below",
+      "Name": "Swift Swim",
+      "Trigger": "EndOfTurn",
       "Target": "Self",
-      "Slot": "B",
-      "Priority": 1,
       "Actions": [
-        {
-          "Effect": "Heal",
-          "Amount": [150, 200]
-        },
         {
           "Effect": "StatChange",
-          "Stat": "Attack",
-          "Amount": [10, 20]
-        },
-        {
-          "Effect": "CureStatus",
-          "CureStatuses": ["Burn", "Paralyze", "Poison", "Bleed"]
+          "Stat": "Speed",
+          "Amount": 20
         }
       ]
     }

@@ -14,7 +14,7 @@ public static class StatusLibrary
                 Type = StatusType.Burn,
                 MaxStacks = 1,
                 MaxDuration = 5,
-                DamagePerStack = 100,
+                DamagePerStack = 50,
                 AttackBuffPerStack = -25,
                 Modifier = StatModifierType.Percentage
             },
@@ -62,6 +62,14 @@ public static class StatusLibrary
                 MaxStacks = 1,
                 MaxDuration = 2,
                 SpeedBuffPerStack = -999
+            },
+            new Status
+            {
+                // Enemies' single-target moves hit this creature instead, until the end of the turn
+                Name = "Taunt",
+                Type = StatusType.Taunt,
+                MaxStacks = 1,
+                MaxDuration = 1
             },
             new Status
             {

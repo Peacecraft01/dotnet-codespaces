@@ -1,13 +1,13 @@
 {
   "Name": "Phoenix",
-  "HealthRange": [450, 500],
-  "AttackRange": [160, 180],
-  "SpeedRange": [240, 260],
+  "HealthRange": 300,
+  "AttackRange": 200,
+  "SpeedRange": 240,
   "Element": "Fire",
-  "Immunities": ["Burn"],
-  "Prize": 3,
+  "Immunities": ["Burn", "Frostbite", "Freeze"],
+  "Prize": 2,
   "RebirthsRange": 2,
-  "RebirthHealthRange": 20,
+  "RebirthHealthRange": 30,
   "MovePossibilities": [
     {
       "Name": "Fiery Peck",
@@ -19,32 +19,24 @@
           "Amount": 100,
           "Element": "Fire",
           "Status": "Burn",
-          "StatusChance": 20
+          "StatusChance": 30
         }
       ]
     },
     {
-      "Name": "Heat Wave",
-      "Target": "AllEnemies",
+      "Name": "Uncontrolled Flame",
+      "Target": "AllOthers",
       "Slot": "B",
-      "Cooldown": 1,
       "Actions": [
         {
           "Effect": "ApplyStatus",
           "Status": "Burn"
-        }
-      ]
-    }
-  ],
-  "Abilities": [
-    {
-      "Name": "Burning Spite",
-      "Trigger": "OnOwnDeath",
-      "Target": "RandomEnemy",
-      "Actions": [
+        },
         {
-          "Effect": "ApplyStatus",
-          "Status": "Burn"
+          "Effect": "Damage",
+          "Target": "Self",
+          "FlatDamage": true,
+          "Amount": 300
         }
       ]
     }

@@ -68,6 +68,7 @@ public enum StatusType
     Frostbite,
     Freeze,
     Blocking,
+    Taunt,      // single-target moves from enemies hit this creature instead (e.g. Whirlpool)
     None
 }
 
@@ -77,9 +78,12 @@ public enum ElementType
     Fire,
     Water,
     Ice,
-    Earth,
-    Forest,
     Electric,
+    Grass,
+    Rock,
+    Ground,
+    Poison,
+    Steel,
     None
 }
 

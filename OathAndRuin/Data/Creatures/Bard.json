@@ -1,13 +1,15 @@
 {
   "Name": "Bard",
-  "HealthRange": [450, 500],
-  "AttackRange": [100, 120],
-  "SpeedRange": [200, 240],
+  "HealthRange": 400,
+  "AttackRange": 60,
+  "SpeedRange": 250,
+  "Element": "Neutral",
+  "Tribe": "Human",
   "Prize": 2,
   "MovePossibilities": [
     {
       "Name": "Dissonant Chord",
-      "Target": "SingleEnemy",
+      "Target": "AllEnemies",
       "Slot": "A",
       "Actions": [
         {
@@ -18,50 +20,26 @@
     },
     {
       "Name": "Strengthening Melody",
-      "Target": "AllOtherAllies",
+      "Target": "AllAllies",
       "Slot": "B",
       "Actions": [
         {
           "Effect": "StatChange",
           "Stat": "Attack",
-          "Amount": [30, 50]
-        }
-      ]
-    },
-    {
-      "Name": "Quickening Melody",
-      "Target": "AllOtherAllies",
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "StatChange",
-          "Stat": "Speed",
-          "Amount": [30, 50]
-        }
-      ]
-    },
-    {
-      "Name": "Heartening Melody",
-      "Target": "AllOtherAllies",
-      "Slot": "B",
-      "Actions": [
-        {
-          "Effect": "StatChange",
-          "Stat": "MaxHealth",
-          "Amount": [60, 100]
+          "Amount": 50
         }
       ]
     }
   ],
   "Abilities": [
     {
-      "Name": "Encore",
+      "Name": "Healing Melody",
       "Trigger": "EndOfTurn",
-      "Target": "Self",
+      "Target": "AllAllies",
       "Actions": [
         {
           "Effect": "Heal",
-          "Amount": 50
+          "Amount": 100
         }
       ]
     }

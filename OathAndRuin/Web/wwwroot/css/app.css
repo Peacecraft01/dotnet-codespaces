@@ -17,10 +17,13 @@
     --el-neutral: #8a8494;
     --el-fire: #e5683c;
     --el-water: #4a9be8;
-    --el-earth: #a9814f;
-    --el-forest: #5bb05f;
     --el-electric: #e8cf3a;
     --el-ice: #7fd8e8;
+    --el-grass: #5bb05f;
+    --el-rock: #a89a6a;
+    --el-ground: #b9824a;
+    --el-poison: #a65fc4;
+    --el-steel: #9fb0c0;
 }
 
 * { box-sizing: border-box; }
@@ -112,16 +115,22 @@ button.primary {
 .el-neutral  { border-color: var(--el-neutral); }
 .el-fire     { border-color: var(--el-fire); }
 .el-water    { border-color: var(--el-water); }
-.el-earth    { border-color: var(--el-earth); }
-.el-forest   { border-color: var(--el-forest); }
 .el-electric { border-color: var(--el-electric); }
 .el-ice      { border-color: var(--el-ice); }
+.el-grass    { border-color: var(--el-grass); }
+.el-rock     { border-color: var(--el-rock); }
+.el-ground   { border-color: var(--el-ground); }
+.el-poison   { border-color: var(--el-poison); }
+.el-steel    { border-color: var(--el-steel); }
 .el-fire .el-tag     { background: var(--el-fire); color: #1b1410; }
 .el-water .el-tag    { background: var(--el-water); color: #0f1720; }
-.el-earth .el-tag    { background: var(--el-earth); color: #1a140d; }
-.el-forest .el-tag   { background: var(--el-forest); color: #0e1a0f; }
 .el-electric .el-tag { background: var(--el-electric); color: #1d1a08; }
 .el-ice .el-tag      { background: var(--el-ice); color: #0d1a1d; }
+.el-grass .el-tag    { background: var(--el-grass); color: #0e1a0f; }
+.el-rock .el-tag     { background: var(--el-rock); color: #1a170d; }
+.el-ground .el-tag   { background: var(--el-ground); color: #1a120a; }
+.el-poison .el-tag   { background: var(--el-poison); color: #150a1a; }
+.el-steel .el-tag    { background: var(--el-steel); color: #0f1418; }
 
 .card-header {
     display: flex;
@@ -191,6 +200,7 @@ button.primary {
 .status-frostbite { background: #1a5a7a; }
 .status-freeze    { background: #2a8aa8; }
 .status-blocking  { background: #4a5a6a; }
+.status-taunt     { background: #1f6f8a; }
 
 /* move and ability text */
 .move-text, .ability-text { margin-top: 6px; text-align: left; }

@@ -531,24 +531,15 @@ public class Battle
         int amount = conditionalAmount.Value;
 
         // Calculate the stack bonus before subsequent actions can cure the status.
-        if (action.Effect == EffectType.Damage && action.DamagePerStatusStack != 0
-            && action.CondStatus != StatusType.None)
-            amount += target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
+        amount += GetStackBonus(action, target);
 
         switch (action.Effect)
         {
             case EffectType.Damage:
             {
                 bool isSelfDamage = actor == target;
-
-                // Flat damage: Amount is the damage itself. Otherwise Amount is a % of the attacker's Attack.
-                long baseDamage = action.FlatDamage ? amount : (long)actor.GetEffectiveAttack() * amount / 100;
-                int damage = (int)(baseDamage * GetCritMultiplier(action) * GetElementalModifier(action, target) / 10_000);
-                
-                //account for target's armor if not self damage and damage isn't piercing
-                if (!isSelfDamage && !action.IsPiercing)
-                    damage -= target.GetEffectiveArmor();
-                
+                int damage = CalculateDamage(action, actor, target, amount,
+                                             GetCritMultiplier(action), GetElementalModifier(action, target));
                 target.ApplyDamage(damage, DamageSource.Attack);
 
                 //thorns hurt the attacker even if armor blocked all the damage, but never on self damage
@@ -668,6 +659,42 @@ public class Battle
         }
     }
 
+    // Extra damage from the target's stacks of a status (e.g. "+10 per Poison stack")
+    private int GetStackBonus(Action action, BattleCreature target)
+    {
+        if (action.Effect != EffectType.Damage || action.DamagePerStatusStack == 0 || action.CondStatus == StatusType.None)
+            return 0;
+
+        return target.GetStatusStacks(action.CondStatus) * action.DamagePerStatusStack;
+    }
+
+    // One hit's damage. Crit and elemental modifiers are percentages (100 = normal).
+    private int CalculateDamage(Action action, BattleCreature actor, BattleCreature target, int amount,
+                                int critMultiplier, int elementalModifier)
+    {
+        // Flat damage: Amount is the damage itself. Otherwise Amount is a % of the attacker's Attack.
+        long baseDamage = action.FlatDamage ? amount : (long)actor.GetEffectiveAttack() * amount / 100;
+        int damage = (int)(baseDamage * critMultiplier * elementalModifier / 10_000);
+
+        // Armor reduces it, unless it's self damage or piercing
+        if (actor != target && !action.IsPiercing)
+            damage -= target.GetEffectiveArmor();
+
+        return Math.Max(0, damage);
+    }
+
+    // The damage one hit of this action would deal to the target right now, without rolling crits,
+    // logging or changing anything. Used by the AI to compare its options. 0 if it wouldn't hit.
+    public int EstimateDamage(Action action, BattleCreature actor, BattleCreature target)
+    {
+        int? amount = GetConditionalAmount(action, actor, target);
+        if (action.Effect != EffectType.Damage || amount == null)
+            return 0;
+
+        int elementalModifier = IsSuperEffective(action.Element, target.Element) ? 125 : 100;
+        return CalculateDamage(action, actor, target, amount.Value + GetStackBonus(action, target), 100, elementalModifier);
+    }
+
     // The amount an action uses against this target, based on its conditions:
     //  - conditions pass:                       the normal Amount
     //  - conditions fail, has a CondFailAmount: the CondFailAmount
@@ -721,27 +748,30 @@ public class Battle
     // the elements it's super effective against on the right.
     public int GetElementalModifier(Action action, BattleCreature target)
     {
-        bool superEffective = action.Element switch
-        {
-            ElementType.Rock     => target.Element is ElementType.Fire or ElementType.Poison,
-            ElementType.Ground   => target.Element is ElementType.Electric or ElementType.Fire or ElementType.Poison or ElementType.Steel,
-            ElementType.Grass    => target.Element is ElementType.Rock or ElementType.Ground or ElementType.Water,
-            ElementType.Water    => target.Element is ElementType.Rock or ElementType.Ground or ElementType.Fire,
-            ElementType.Ice      => target.Element is ElementType.Grass or ElementType.Ground,
-            ElementType.Poison   => target.Element is ElementType.Grass,
-            ElementType.Fire     => target.Element is ElementType.Grass or ElementType.Ice or ElementType.Steel,
-            ElementType.Electric => target.Element is ElementType.Water or ElementType.Ice or ElementType.Steel,
-            ElementType.Steel    => target.Element is ElementType.Ice or ElementType.Poison or ElementType.Rock,
-            _ => false
-        };
-
-        if (superEffective)
+        if (IsSuperEffective(action.Element, target.Element))
         {
             BattleLog.Write("  Super Effective!\n");
             return 125;
         }
         else
             return 100;
+    }
+
+    public static bool IsSuperEffective(ElementType attacking, ElementType defending)
+    {
+        return attacking switch
+        {
+            ElementType.Rock     => defending is ElementType.Fire or ElementType.Poison,
+            ElementType.Ground   => defending is ElementType.Electric or ElementType.Fire or ElementType.Poison or ElementType.Steel,
+            ElementType.Grass    => defending is ElementType.Rock or ElementType.Ground or ElementType.Water,
+            ElementType.Water    => defending is ElementType.Rock or ElementType.Ground or ElementType.Fire,
+            ElementType.Ice      => defending is ElementType.Grass or ElementType.Ground,
+            ElementType.Poison   => defending is ElementType.Grass,
+            ElementType.Fire     => defending is ElementType.Grass or ElementType.Ice or ElementType.Steel,
+            ElementType.Electric => defending is ElementType.Water or ElementType.Ice or ElementType.Steel,
+            ElementType.Steel    => defending is ElementType.Ice or ElementType.Poison or ElementType.Rock,
+            _ => false
+        };
     }
     
     public bool RollStatusChance(int statusChance)

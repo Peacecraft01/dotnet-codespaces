@@ -9,6 +9,8 @@ using System.Linq;
 //                Attack has been crippled if there's a better card to replace it with
 //  - Move phase: give every move/target option a score (damage dealt, kills, healing, buffs...)
 //                and use the best one. Options that would do nothing score 0.
+//  - Variety:    it doesn't always make the top play, so games don't feel scripted (see the
+//                constants below)
 public static class EnemyAI
 {
     // A creature counts as crippled when its Attack is down to this % of its card's Attack or lower
@@ -16,6 +18,13 @@ public static class EnemyAI
 
     // Bonus score for a move that would kill its target (on top of the damage)
     private const int KillBonus = 150;
+
+    // Variety: moves are picked at random from every option scoring at least this % of the best one,
+    // so close calls go either way but clearly bad moves are never picked
+    private const int NearBestMovePercent = 75;
+
+    // Variety: % chance to fill an empty zone with a random card from the hand instead of the best one
+    private const int RandomCardChance = 25;
 
 
 //******************************************************************************************************
@@ -28,11 +37,18 @@ public static class EnemyAI
         // Empty zones first: they cost nothing to fill
         for (int zone = 1; zone <= Player.ZoneCount; zone++)
         {
-            if (player.Creatures[zone - 1].IsEmpty && player.Hand.Count > 0)
-                battle.SetCreature(player, PickBestCard(player, opponent), zone);
+            if (!player.Creatures[zone - 1].IsEmpty || player.Hand.Count == 0)
+                continue;
+
+            CreatureCard card = GameRandom.Next(100) < RandomCardChance
+                ? player.Hand[GameRandom.Next(player.Hand.Count)]
+                : PickBestCard(player, opponent);
+
+            battle.SetCreature(player, card, zone);
         }
 
-        // Then replace crippled creatures, if the player can afford the prize
+        // Then replace crippled creatures, if the player can afford the prize.
+        // Always with the best card: paying life for a random one would be a waste.
         for (int zone = 1; zone <= Player.ZoneCount; zone++)
         {
             BattleCreature current = player.Creatures[zone - 1];
@@ -146,7 +162,8 @@ public static class EnemyAI
             if (options.Count == 0)
                 continue; // nothing it can use, so it does nothing this turn
 
-            var best = PickBest(options, option => ScoreMove(battle, creature, option.Move, option.Target));
+            var best = PickBest(options, option => ScoreMove(battle, creature, option.Move, option.Target),
+                                NearBestMovePercent);
             battle.ChooseMove(creature, best.Move, best.Target);
         }
     }
@@ -341,13 +358,16 @@ public static class EnemyAI
 //******************************************************************************************************
 // HELPERS
 //******************************************************************************************************
-    // The item with the highest score. Ties are broken at random so the AI isn't fully predictable.
-    private static T PickBest<T>(List<T> items, Func<T, int> score)
+    // A random item from the ones scoring at least nearBestPercent % of the highest score
+    // (100 = only the best ones, with ties broken at random). If the best score isn't above 0,
+    // only the best ones count, since a % of a negative score doesn't make sense.
+    private static T PickBest<T>(List<T> items, Func<T, int> score, int nearBestPercent = 100)
     {
         List<int> scores = items.Select(score).ToList();
         int bestScore = scores.Max();
+        int cutoff = bestScore > 0 ? bestScore * nearBestPercent / 100 : bestScore;
 
-        List<T> best = items.Where((item, index) => scores[index] == bestScore).ToList();
-        return best[GameRandom.Next(best.Count)];
+        List<T> candidates = items.Where((item, index) => scores[index] >= cutoff).ToList();
+        return candidates[GameRandom.Next(candidates.Count)];
     }
 }

@@ -63,11 +63,23 @@ public static class EnemyAI
         return PickBest(player.Hand, card => ScoreCard(card, opponent));
     }
 
-    // Rough worth of a card: its Attack plus a share of its Health, more if it hits
-    // one of the opponent's creatures super effectively
+    // Rough worth of a card, judged from the card alone (the battle hasn't happened yet):
+    //   its best move + its every-turn abilities + a share of its health (counting rebirths),
+    //   plus a bonus if one of its attacks is super effective against a creature the opponent has out
     private static int ScoreCard(CreatureCard card, Player opponent)
     {
-        int score = card.Attack + card.Health / 3;
+        int bestMove = card.GetMoves()
+            .Select(move => move.Actions.Sum(action => ScoreActionOnPaper(action, card)))
+            .DefaultIfEmpty(0)
+            .Max();
+
+        int abilities = card.Abilities
+            .Where(ability => ability.Trigger is TriggerType.EndOfTurn or TriggerType.Aura)
+            .Sum(ability => ability.Actions.Sum(action => ScoreActionOnPaper(action, card)));
+
+        int health = card.Health + card.Health * card.Rebirths * card.RebirthHealth / 100;
+
+        int score = bestMove + abilities + health / 3;
 
         bool hasAdvantage = card.GetMoves()
             .SelectMany(move => move.Actions)
@@ -78,6 +90,44 @@ public static class EnemyAI
             score += card.Attack / 4;
 
         return score;
+    }
+
+    // What an action is worth per use, assuming it hits as many creatures as its target type allows
+    // and every hit lands. Hitting both enemies counts double, 3 hits count triple, and so on.
+    private static int ScoreActionOnPaper(Action action, CreatureCard card)
+    {
+        bool hitsSelf = action.Target == TargetType.Self;
+
+        int valuePerTarget = action.Effect switch
+        {
+            EffectType.Damage when hitsSelf => -action.Amount / 2,
+            EffectType.Damage      => (action.FlatDamage ? action.Amount : card.Attack * action.Amount / 100) * action.HitCount,
+            EffectType.Heal        => action.Modifier == StatModifierType.Percentage ? 100 : action.Amount / 2, // only helps once hurt
+            EffectType.StatChange  => action.Stat switch
+            {
+                StatType.Attack => Math.Abs(action.Amount),
+                StatType.Armor  => Math.Abs(action.Amount) * 2,
+                _               => Math.Abs(action.Amount) / 2
+            },
+            EffectType.ApplyStatus => 50 * action.StatusChance / 100,
+            EffectType.CureStatus  => 20,
+            _                      => 0
+        };
+
+        return valuePerTarget * CountPossibleTargets(action.Target);
+    }
+
+    // How many creatures a target type can hit when both fields are full
+    private static int CountPossibleTargets(TargetType targetType)
+    {
+        return targetType switch
+        {
+            TargetType.AllEnemies or TargetType.AllAllies => Player.ZoneCount,
+            TargetType.AllOtherAllies                     => Player.ZoneCount - 1,
+            TargetType.AllOthers                          => Player.ZoneCount * 2 - 1,
+            TargetType.All                                => Player.ZoneCount * 2,
+            _                                             => 1
+        };
     }
 //______________________________________________________________________________________________________
 
@@ -217,7 +267,7 @@ public static class EnemyAI
 
         int value = stat switch
         {
-            StatType.Attack    => change,
+            StatType.Attack    => change * 3 / 2, // lasts the rest of the battle, so worth more than one hit
             StatType.Armor     => change * 2,
             StatType.Thorns    => change,
             StatType.MaxHealth => change / 2,

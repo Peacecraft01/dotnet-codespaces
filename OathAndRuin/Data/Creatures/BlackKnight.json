@@ -37,7 +37,7 @@
         {
           "Effect": "StatChange",
           "Stat": "Thorns",
-          "Amount": 25
+          "Amount": 50
         }
       ]
     }

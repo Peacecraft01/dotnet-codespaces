@@ -34,12 +34,6 @@
           "Effect": "StatChange",
           "Stat": "Speed",
           "Amount": 100
-        },
-        {
-          "Effect": "Damage",
-          "Target": "Self",
-          "FlatDamage": true,
-          "Amount": 100
         }
       ]
     }

@@ -1,0 +1,54 @@
+{
+  "Name": "Thunder Bird",
+  "HealthRange": 450,
+  "AttackRange": 220,
+  "SpeedRange": 300,
+  "Element": "Electric",
+  "SecondElement": "Flying",
+  "Tribe": "Beast",
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Thunderbolt",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Electric",
+          "Status": "Paralyze",
+          "StatusChance": 50
+        }
+      ]
+    },
+    {
+      "Name": "Air Slash",
+      "Target": "SingleEnemy",
+      "Slot": "B",
+      "Priority": 1,
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Flying"
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Electric Field",
+      "Trigger": "Aura",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 30,
+          "CondElement": "Electric"
+        }
+      ]
+    }
+  ]
+}

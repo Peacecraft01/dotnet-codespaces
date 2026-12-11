@@ -14,6 +14,7 @@ public class Battle
 
     public const int    OpeningHandSize     = 5;
     public const int    OpeningCreatures    = 4;    // at least this many of the opening hand are creatures
+    public const int    TurnLimit           = 100;  // if nobody has won after this many turns, the game is a draw
 
     // Abilities that have been triggered but haven't gone off yet
     private List<TriggeredAbility>  PendingAbilities    = new();
@@ -137,12 +138,21 @@ public class Battle
         foreach (BattleStep step in TriggerEndOfTurnAbilities())
             yield return step;
 
-        Turn++;
-
         if (WeHaveAWinner())
+        {
             Phase = BattlePhase.GameOver;
-        else
-            StartTurn();
+            yield break;
+        }
+
+        if (Turn >= TurnLimit)
+        {
+            BattleLog.Write("\nThe turn limit (" + TurnLimit + ") was reached. The game is a draw!\n");
+            Phase = BattlePhase.GameOver;
+            yield break;
+        }
+
+        Turn++;
+        StartTurn();
     }
 
     private void StartTurn()

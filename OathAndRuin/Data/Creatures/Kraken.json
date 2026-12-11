@@ -23,7 +23,7 @@
       "Name": "Deep Water Spray",
       "Target": "AllEnemies",
       "Slot": "B",
-      "Cooldown": 1,
+      "Cooldown": 2,
       "Actions": [
         {
           "Effect": "StatChange",

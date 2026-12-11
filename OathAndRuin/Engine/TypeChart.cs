@@ -21,7 +21,7 @@ public static class TypeChart
     {
         [ElementType.Fire]     = (new[] { ElementType.Grass, ElementType.Ice, ElementType.Steel },
                                     new[] { ElementType.Fire, ElementType.Water, ElementType.Rock, ElementType.Dragon }),
-        [ElementType.Water]    = (new[] { ElementType.Fire, ElementType.Ground },
+        [ElementType.Water]    = (new[] { ElementType.Fire, ElementType.Ground, ElementType.Rock },
                                     new[] { ElementType.Water, ElementType.Grass, ElementType.Dragon }),
         [ElementType.Grass]    = (new[] { ElementType.Water, ElementType.Ground, ElementType.Rock },
                                     new[] { ElementType.Fire, ElementType.Poison, ElementType.Flying, ElementType.Dragon, ElementType.Steel }),

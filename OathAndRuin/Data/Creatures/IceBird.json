@@ -1,0 +1,54 @@
+{
+  "Name": "Ice Bird",
+  "HealthRange": 450,
+  "AttackRange": 210,
+  "SpeedRange": 245,
+  "Element": "Ice",
+  "SecondElement": "Flying",
+  "Tribe": "Beast",
+  "Immunities": ["Frostbite", "Freeze"],
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Ice Beam",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Ice",
+          "Status": "Freeze",
+          "StatusChance": 30
+        }
+      ]
+    },
+    {
+      "Name": "Arctic Snow Storm",
+      "Target": "AllEnemies",
+      "Slot": "B",
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Frostbite",
+          "StatusStacks": 10
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Heavy Snow",
+      "Trigger": "Aura",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 30,
+          "CondElement": "Ice"
+        }
+      ]
+    }
+  ]
+}

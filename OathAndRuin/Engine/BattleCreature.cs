@@ -340,6 +340,35 @@ public class BattleCreature
             Health = Math.Clamp(Health, 1, GetEffectiveMaxHealth());
     }
 
+    // Puts a stat back to the creature's original value: every change to it is undone, timed ones too.
+    // Auras and statuses still count, since they come from somewhere else (e.g. Renew).
+    public void ResetStat(StatType stat)
+    {
+        TimedBuffs.RemoveAll(buff => buff.Stat == stat);
+
+        switch (stat)
+        {
+            case StatType.MaxHealth:    MaxHealth = BaseMaxHealth;  break;
+            case StatType.Attack:       Attack = BaseAttack;        break;
+            case StatType.Speed:        Speed = BaseSpeed;          break;
+            case StatType.Armor:        Armor = BaseArmor;          break;
+            case StatType.Thorns:       Thorns = BaseThorns;        break;
+        }
+
+        // Losing max health this way can't kill, like a timed buff wearing off
+        if (stat == StatType.MaxHealth)
+            Health = Math.Clamp(Health, 1, GetEffectiveMaxHealth());
+
+        BattleLog.Write("  " + Name + "'s " + stat + " was reset to its original " + GetBaseStat(stat) + "\n");
+    }
+
+    // How much ResetStat would change the stat right now (positive if it had been lowered)
+    public int GetResetChange(StatType stat)
+    {
+        int timedChange = TimedBuffs.Where(buff => buff.Stat == stat).Sum(buff => buff.Amount);
+        return GetBaseStat(stat) - GetCurrentStat(stat) - timedChange;
+    }
+
     private int GetBaseStat(StatType stat)
     {
         switch (stat)

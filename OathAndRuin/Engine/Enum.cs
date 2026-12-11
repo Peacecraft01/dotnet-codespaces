@@ -13,6 +13,7 @@ public enum EffectType
     DiscardCards,
     CreateCard,
     HitCountChange,     // a move's damage hits one more (or fewer) times from now on, e.g. Heat Rising
+    ResetStat,          // a stat goes back to the creature's original value, e.g. Renew
     None
 }
 

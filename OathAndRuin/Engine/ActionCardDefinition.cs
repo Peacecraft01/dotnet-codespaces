@@ -27,7 +27,7 @@ public class ActionCardDefinition
     // Action Cards only change the player's own creatures, so only these effects are allowed
     private static readonly EffectType[] AllowedEffects =
     {
-        EffectType.StatChange, EffectType.Heal, EffectType.ApplyStatus, EffectType.CureStatus
+        EffectType.StatChange, EffectType.Heal, EffectType.ApplyStatus, EffectType.CureStatus, EffectType.ResetStat
     };
 
     // Checks the card only does things Action Cards can do. Throws an error explaining the problem if not.

@@ -97,6 +97,9 @@ public class ActionDefinition
 
         if (Duration > 0 && Effect != EffectType.StatChange)
             throw new InvalidOperationException($"{where}: only StatChange actions can have a Duration.");
+
+        if (Effect is EffectType.StatChange or EffectType.ResetStat && Stat == StatType.None)
+            throw new InvalidOperationException($"{where}: {Effect} needs a Stat.");
     }
 //______________________________________________________________________________________________________
 }

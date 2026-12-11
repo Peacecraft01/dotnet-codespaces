@@ -696,6 +696,10 @@ public class Battle
             case EffectType.HitCountChange:
                 target.ChangeHitCount(action.Move, amount);
                 break;
+
+            case EffectType.ResetStat:
+                target.ResetStat(action.Stat);
+                break;
         }
 
         // Anything above could have killed an aura's creature or changed an aura's condition

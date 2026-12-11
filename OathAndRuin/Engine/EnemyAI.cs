@@ -343,6 +343,10 @@ public static class EnemyAI
             case EffectType.StatChange:
                 return ScoreStatChange(battle, action.Stat, amount, action.Modifier, target, isEnemy);
 
+            // Worth whatever it undoes: good after a debuff, bad after a buff
+            case EffectType.ResetStat:
+                return ScoreStatChange(battle, action.Stat, target.GetResetChange(action.Stat), StatModifierType.Flat, target, isEnemy);
+
             case EffectType.ApplyStatus:
             {
                 int value = ScoreStatus(action.Status, action.StatusStacks, target, battle, actor) * action.StatusChance / 100;

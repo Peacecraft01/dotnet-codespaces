@@ -113,6 +113,14 @@ public class Action
                 text = GetStatChangeText();
                 break;
 
+            case EffectType.ResetStat:
+            {
+                // e.g. "Reset target ally's Attack to its original value"
+                string whose = Target == TargetType.Self ? "its" : GetTargetName() + "'s";
+                text = $"Reset {whose} {Stat} to its original value";
+                break;
+            }
+
             case EffectType.ApplyStatus:
                 text = $"Apply {StatusStacks} {Status} {GetTargetText()} " +
                        $"({StatusChance}% chance)";

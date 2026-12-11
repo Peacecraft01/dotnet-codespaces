@@ -1,0 +1,14 @@
+{
+  "Name": "Renew",
+  "Target": "SingleAlly",
+  "Actions": [
+    {
+      "Effect": "ResetStat",
+      "Stat": "Attack"
+    },
+    {
+      "Effect": "ResetStat",
+      "Stat": "Speed"
+    }
+  ]
+}

@@ -85,6 +85,8 @@ public enum ElementType
     Ground,
     Poison,
     Steel,
+    Flying,
+    Dragon,
     None
 }
 

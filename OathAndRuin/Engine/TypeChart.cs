@@ -14,20 +14,33 @@ public static class TypeChart
 {
     public const int StepPercent = 25;   // how much each strong (+) or weak (-) matchup changes damage
 
-    // Attacking element -> the elements it's strong against, and the ones it's weak against.
-    // Elements that aren't listed take normal damage.
+    // Attacking element -> the elements it's strong against (first line) and weak against (second line).
+    // Elements that aren't listed take normal damage. Neutral attacks are normal against everything.
+    // From the Oath and Ruin Type Chart sheet (rows attack, columns defend; green = strong, red = weak).
     private static readonly Dictionary<ElementType, (ElementType[] StrongAgainst, ElementType[] WeakAgainst)> Chart = new()
     {
-        //                      Strong against                                                          Weak against
-        [ElementType.Fire]     = (new[] { ElementType.Grass, ElementType.Ice, ElementType.Steel },               new ElementType[0]),
-        [ElementType.Water]    = (new[] { ElementType.Rock, ElementType.Ground, ElementType.Fire },              new ElementType[0]),
-        [ElementType.Grass]    = (new[] { ElementType.Rock, ElementType.Ground, ElementType.Water },             new ElementType[0]),
-        [ElementType.Electric] = (new[] { ElementType.Water, ElementType.Ice, ElementType.Steel },                new ElementType[0]),
-        [ElementType.Ice]      = (new[] { ElementType.Grass, ElementType.Ground },                               new ElementType[0]),
-        [ElementType.Rock]     = (new[] { ElementType.Fire, ElementType.Poison },                                new ElementType[0]),
-        [ElementType.Ground]   = (new[] { ElementType.Electric, ElementType.Fire, ElementType.Poison, ElementType.Steel }, new ElementType[0]),
-        [ElementType.Poison]   = (new[] { ElementType.Grass },                                                   new ElementType[0]),
-        [ElementType.Steel]    = (new[] { ElementType.Ice, ElementType.Poison, ElementType.Rock },               new ElementType[0]),
+        [ElementType.Fire]     = (new[] { ElementType.Grass, ElementType.Ice, ElementType.Steel },
+                                    new[] { ElementType.Fire, ElementType.Water, ElementType.Rock, ElementType.Dragon }),
+        [ElementType.Water]    = (new[] { ElementType.Fire, ElementType.Ground },
+                                    new[] { ElementType.Water, ElementType.Grass, ElementType.Dragon }),
+        [ElementType.Grass]    = (new[] { ElementType.Water, ElementType.Ground, ElementType.Rock },
+                                    new[] { ElementType.Fire, ElementType.Poison, ElementType.Flying, ElementType.Dragon, ElementType.Steel }),
+        [ElementType.Electric] = (new[] { ElementType.Water, ElementType.Flying },
+                                    new[] { ElementType.Electric, ElementType.Ground, ElementType.Dragon }),
+        [ElementType.Ice]      = (new[] { ElementType.Grass, ElementType.Ground, ElementType.Flying, ElementType.Dragon },
+                                    new[] { ElementType.Fire, ElementType.Ice, ElementType.Steel }),
+        [ElementType.Poison]   = (new[] { ElementType.Grass },
+                                    new[] { ElementType.Poison, ElementType.Ground, ElementType.Steel }),
+        [ElementType.Ground]   = (new[] { ElementType.Fire, ElementType.Electric, ElementType.Poison, ElementType.Steel },
+                                    new[] { ElementType.Grass, ElementType.Flying }),
+        [ElementType.Flying]   = (new[] { ElementType.Grass },
+                                    new[] { ElementType.Rock, ElementType.Steel }),
+        [ElementType.Rock]     = (new[] { ElementType.Fire, ElementType.Ice, ElementType.Flying },
+                                    new[] { ElementType.Ground, ElementType.Steel }),
+        [ElementType.Dragon]   = (new[] { ElementType.Dragon },
+                                    new[] { ElementType.Steel }),
+        [ElementType.Steel]    = (new[] { ElementType.Ice, ElementType.Rock },
+                                    new[] { ElementType.Fire, ElementType.Water, ElementType.Steel }),
     };
 
     // +1 if the attack is strong against this one element, -1 if weak, 0 if normal

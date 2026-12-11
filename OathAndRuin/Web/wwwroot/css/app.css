@@ -24,6 +24,8 @@
     --el-ground: #b9824a;
     --el-poison: #a65fc4;
     --el-steel: #9fb0c0;
+    --el-flying: #9fb4f0;
+    --el-dragon: #7a5ce0;
 }
 
 * { box-sizing: border-box; }
@@ -193,6 +195,8 @@ button.primary {
 .el-ground   { border-color: var(--el-ground); }
 .el-poison   { border-color: var(--el-poison); }
 .el-steel    { border-color: var(--el-steel); }
+.el-flying   { border-color: var(--el-flying); }
+.el-dragon   { border-color: var(--el-dragon); }
 .el-tag.tag-fire       { background: var(--el-fire); color: #1b1410; }
 .el-tag.tag-water      { background: var(--el-water); color: #0f1720; }
 .el-tag.tag-electric   { background: var(--el-electric); color: #1d1a08; }
@@ -202,6 +206,8 @@ button.primary {
 .el-tag.tag-ground     { background: var(--el-ground); color: #1a120a; }
 .el-tag.tag-poison     { background: var(--el-poison); color: #150a1a; }
 .el-tag.tag-steel      { background: var(--el-steel); color: #0f1418; }
+.el-tag.tag-flying     { background: var(--el-flying); color: #0e1220; }
+.el-tag.tag-dragon     { background: var(--el-dragon); color: #f0eaff; }
 
 /* how a move's element lines up against an enemy: green = strong, red = weak, bolder = doubled */
 .matchup { font-size: 11px; font-weight: 700; margin-top: 2px; }

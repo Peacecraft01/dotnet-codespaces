@@ -16,6 +16,7 @@ public class CreatureDefinition
     public ValueRange                       RebirthsRange           { get; init; } = new ValueRange();
     public ValueRange                       RebirthHealthRange      { get; init; } = new ValueRange(100); // % of max health
     public ElementType                      Element                 { get; init; } = ElementType.Neutral;
+    public ElementType                      SecondElement           { get; init; } = ElementType.None;     // for dual-element creatures
     public TribeType                        Tribe                   { get; init; } = TribeType.None;
     public List<StatusType>                 Immunities              { get; init; } = new();
     public int                              Prize                   { get; init; } = 0;
@@ -108,6 +109,7 @@ public class CreatureDefinition
             RebirthsRange.Roll(),
             RebirthHealthRange.Roll(),
             Element,
+            SecondElement,
             Tribe,
             Immunities,
             Prize,

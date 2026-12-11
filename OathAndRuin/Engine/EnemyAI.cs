@@ -139,13 +139,18 @@ public static class EnemyAI
 
         int score = bestMove + abilities + health / 3;
 
-        bool hasAdvantage = card.GetMoves()
+        // Its best element matchup against what the opponent has out: +25% Attack for super effective,
+        // +50% for extremely effective. (Weak matchups aren't counted against it: it can pick another target.)
+        List<BattleCreature> enemies = opponent.Creatures.Where(enemy => !enemy.IsEmpty && !enemy.IsDead).ToList();
+        int bestPercent = card.GetMoves()
             .SelectMany(move => move.Actions)
             .Where(action => action.Effect == EffectType.Damage)
-            .Any(action => opponent.Creatures.Any(enemy => !enemy.IsEmpty && !enemy.IsDead
-                                                           && Battle.IsSuperEffective(action.Element, enemy.Element)));
-        if (hasAdvantage)
-            score += card.Attack / 4;
+            .SelectMany(action => enemies.Select(enemy => Battle.GetElementalPercent(action, enemy)))
+            .DefaultIfEmpty(100)
+            .Max();
+
+        if (bestPercent > 100)
+            score += card.Attack * (bestPercent - 100) / 100;
 
         return score;
     }

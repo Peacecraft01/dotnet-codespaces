@@ -14,6 +14,7 @@
             @foreach (BattleCreature creature in enemy.Creatures)
             {
                 <CreatureSlot Creature="creature" Highlight="IsValidTarget(creature)"
+                              Badge="TargetMatchup(creature)"
                               Acting="creature == actingCreature" Targeted="creature == targetedCreature"
                               Effect="effects.GetValueOrDefault(creature)"
                               OnClick="() => ClickCreature(creature)" />
@@ -120,7 +121,7 @@
             {
                 @if (card is CreatureCard creatureCard)
                 {
-                    <HandCard Card="creatureCard" Selected="card == selectedCard"
+                    <HandCard Card="creatureCard" Selected="card == selectedCard" Enemies="enemy.Creatures"
                               Clickable="battle.Phase == BattlePhase.SetCreatures"
                               OnClick="() => ClickHandCard(card)" />
                 }
@@ -351,6 +352,10 @@
 
         return battle.GetValidTargets(targeting.Value.Creature, targeting.Value.Move.Target).Contains(creature);
     }
+
+    // While picking a target: how well the move would do against this creature
+    private Matchup? TargetMatchup(BattleCreature creature) =>
+        targeting != null && IsValidTarget(creature) ? Matchup.For(targeting.Value.Move, creature) : null;
 
     private void ClickCreature(BattleCreature creature)
     {

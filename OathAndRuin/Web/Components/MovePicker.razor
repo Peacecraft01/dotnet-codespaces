@@ -23,7 +23,8 @@
 
         <button class="move-button @(Creature.ActiveMove == move ? "chosen-move" : "")"
                 disabled="@(reason != "")" @onclick="() => OnPick.InvokeAsync(move)">
-            <MoveText Move="move" Attack="Creature.GetEffectiveAttack()" ExtraHits="Creature.GetExtraHits(move)" />
+            <MoveText Move="move" Attack="Creature.GetEffectiveAttack()" ExtraHits="Creature.GetExtraHits(move)"
+                      Against="Battle.GetEnemies(Creature)" />
             @if (usesLeft != null)
             {
                 <div class="move-limits">Uses left: @usesLeft</div>

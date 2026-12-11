@@ -174,6 +174,7 @@ public class ConsoleGame
                 int? usesLeft = creature.GetUsesLeft(moves[i]);
                 if (usesLeft != null)
                     Console.Write("  Uses left: " + usesLeft + "\n");
+                Console.Write(DescribeMatchups(moves[i]));
                 Console.Write("\n");
             }
             Console.Write((moves.Count + 1) + ") Skip\n");
@@ -258,6 +259,20 @@ public class ConsoleGame
             "\n" +
             PrintField(User) +
             "===========================================================================\n\n";
+    }
+
+    // How the move's element lines up against each enemy, e.g. "  Super effective vs Kraken"
+    // (one line per enemy that doesn't take normal damage)
+    private string DescribeMatchups(CreatureMove move)
+    {
+        Action? damage = move.Actions.FirstOrDefault(action => action.Effect == EffectType.Damage);
+        if (damage == null)
+            return "";
+
+        return string.Concat(battle.GetLivingCreatures(Enemy)
+            .Select(enemy => (enemy, text: TypeChart.Describe(Battle.GetElementalPercent(damage, enemy))))
+            .Where(matchup => matchup.text != "")
+            .Select(matchup => "  " + matchup.text + " vs " + matchup.enemy.Name + "\n"));
     }
 
     // A player's life, card counts and their three zones

@@ -22,6 +22,7 @@ public class BattleCreature
     public int              Armor               { get; private set; } = 0;
     public int              Thorns              { get; private set; } = 0;
     public ElementType      Element             { get; private set; } = ElementType.Neutral;
+    public ElementType      SecondElement       { get; private set; } = ElementType.None;     // for dual-element creatures
     public TribeType        Tribe               { get; private set; } = TribeType.None;
     public List<StatusType> Immunities          { get; private set; } = new();
     public int              Prize               { get; private set; } = 0;
@@ -48,7 +49,7 @@ public class BattleCreature
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth, ElementType element, TribeType tribe, List<StatusType> immunities,
+    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth, ElementType element, ElementType secondElement, TribeType tribe, List<StatusType> immunities,
                           int prize, CreatureMove moveA, CreatureMove moveB,
                           List<Ability> abilities)
     {
@@ -61,6 +62,7 @@ public class BattleCreature
         RebirthsLeft    = rebirths;
         RebirthHealth   = rebirthHealth;
         Element         = element;
+        SecondElement   = secondElement;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
         Prize           = prize;
@@ -434,6 +436,27 @@ public class BattleCreature
         ClearActiveMove();
     }
     
+    // The creature's elements: one, or two for a dual-element creature (Neutral counts as none)
+    public List<ElementType> GetElements()
+    {
+        return new[] { Element, SecondElement }
+            .Where(element => element != ElementType.Neutral && element != ElementType.None)
+            .Distinct()
+            .ToList();
+    }
+
+    public bool HasElement(ElementType element)
+    {
+        return Element == element || SecondElement == element;
+    }
+
+    // e.g. "Fire", "Fire/Rock", or "Neutral"
+    public string GetElementText()
+    {
+        List<ElementType> elements = GetElements();
+        return elements.Count == 0 ? "Neutral" : string.Join("/", elements);
+    }
+
     // How many hits the move has gained on the field (negative if it lost some)
     public int GetExtraHits(CreatureMove move)
     {
@@ -578,7 +601,7 @@ public class BattleCreature
         $"Attack: {Attack:N0} (Base: {BaseAttack:N0})\n" +
         $"Speed:  {Speed:N0} (Base: {BaseSpeed:N0})\n" +
         $"Armor:  {Armor:N0} (Base: {BaseArmor:N0})\n" +
-        $"Element: {Element}\n" +
+        $"Element: {GetElementText()}\n" +
         $"\n" +
         $"--- Move A ---\n" +
         $"{MoveA}\n" +

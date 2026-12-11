@@ -193,15 +193,26 @@ button.primary {
 .el-ground   { border-color: var(--el-ground); }
 .el-poison   { border-color: var(--el-poison); }
 .el-steel    { border-color: var(--el-steel); }
-.el-fire .el-tag     { background: var(--el-fire); color: #1b1410; }
-.el-water .el-tag    { background: var(--el-water); color: #0f1720; }
-.el-electric .el-tag { background: var(--el-electric); color: #1d1a08; }
-.el-ice .el-tag      { background: var(--el-ice); color: #0d1a1d; }
-.el-grass .el-tag    { background: var(--el-grass); color: #0e1a0f; }
-.el-rock .el-tag     { background: var(--el-rock); color: #1a170d; }
-.el-ground .el-tag   { background: var(--el-ground); color: #1a120a; }
-.el-poison .el-tag   { background: var(--el-poison); color: #150a1a; }
-.el-steel .el-tag    { background: var(--el-steel); color: #0f1418; }
+.el-tag.tag-fire       { background: var(--el-fire); color: #1b1410; }
+.el-tag.tag-water      { background: var(--el-water); color: #0f1720; }
+.el-tag.tag-electric   { background: var(--el-electric); color: #1d1a08; }
+.el-tag.tag-ice        { background: var(--el-ice); color: #0d1a1d; }
+.el-tag.tag-grass      { background: var(--el-grass); color: #0e1a0f; }
+.el-tag.tag-rock       { background: var(--el-rock); color: #1a170d; }
+.el-tag.tag-ground     { background: var(--el-ground); color: #1a120a; }
+.el-tag.tag-poison     { background: var(--el-poison); color: #150a1a; }
+.el-tag.tag-steel      { background: var(--el-steel); color: #0f1418; }
+
+/* how a move's element lines up against an enemy: green = strong, red = weak, bolder = doubled */
+.matchup { font-size: 11px; font-weight: 700; margin-top: 2px; }
+.m-strong, .m-strong2 { color: var(--good); }
+.m-weak, .m-weak2 { color: var(--bad); }
+.m-strong2, .m-weak2 { text-transform: uppercase; letter-spacing: 0.3px; }
+.matchup-badge {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 3;
+    padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; white-space: nowrap;
+    background: #15131a; border: 2px solid currentColor;
+}
 
 .card-header {
     display: flex;

@@ -802,7 +802,7 @@ public class Battle
         if (action.Effect != EffectType.Damage || amount == null)
             return 0;
 
-        int elementalModifier = IsSuperEffective(action.Element, target.Element) ? 125 : 100;
+        int elementalModifier = GetElementalPercent(action, target);
         return CalculateDamage(action, actor, target, amount.Value + GetStackBonus(action, target), 100, elementalModifier);
     }
 
@@ -827,7 +827,7 @@ public class Battle
 
         bool elementPassed =
             action.CondElement == ElementType.None ||
-            action.CondElement == subject.Element;
+            subject.HasElement(action.CondElement);
 
         bool statusPassed =
             action.CondStatus == StatusType.None ||
@@ -855,34 +855,22 @@ public class Battle
             return 100;
     }
     
-    // Super effective hits deal 125% damage. The attacking element is on the left,
-    // the elements it's super effective against on the right.
+    // The damage % an action does to this target because of elements (see TypeChart), saying so in the log
     public int GetElementalModifier(Action action, BattleCreature target)
     {
-        if (IsSuperEffective(action.Element, target.Element))
-        {
-            BattleLog.Write("  Super Effective!\n");
-            return 125;
-        }
-        else
-            return 100;
+        int percent = GetElementalPercent(action, target);
+        string text = TypeChart.Describe(percent);
+
+        if (text != "")
+            BattleLog.Write("  " + text + (percent > 100 ? "!" : "...") + "\n");
+
+        return percent;
     }
 
-    public static bool IsSuperEffective(ElementType attacking, ElementType defending)
+    // The damage % an action does to this target because of elements, e.g. 125 for super effective
+    public static int GetElementalPercent(Action action, BattleCreature target)
     {
-        return attacking switch
-        {
-            ElementType.Rock     => defending is ElementType.Fire or ElementType.Poison,
-            ElementType.Ground   => defending is ElementType.Electric or ElementType.Fire or ElementType.Poison or ElementType.Steel,
-            ElementType.Grass    => defending is ElementType.Rock or ElementType.Ground or ElementType.Water,
-            ElementType.Water    => defending is ElementType.Rock or ElementType.Ground or ElementType.Fire,
-            ElementType.Ice      => defending is ElementType.Grass or ElementType.Ground,
-            ElementType.Poison   => defending is ElementType.Grass,
-            ElementType.Fire     => defending is ElementType.Grass or ElementType.Ice or ElementType.Steel,
-            ElementType.Electric => defending is ElementType.Water or ElementType.Ice or ElementType.Steel,
-            ElementType.Steel    => defending is ElementType.Ice or ElementType.Poison or ElementType.Rock,
-            _ => false
-        };
+        return TypeChart.GetDamagePercent(action.Element, target.GetElements());
     }
     
     public bool RollStatusChance(int statusChance)

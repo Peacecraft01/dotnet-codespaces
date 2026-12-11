@@ -1,4 +1,5 @@
-@* A move's name, limits and what each action does *@
+@* A move's name, limits and what each action does, plus how its element lines up against the
+   enemies on the field (Against) if there are any *@
 <div class="move-text">
     <div class="move-name">
         @Move.Name
@@ -15,6 +16,13 @@
     {
         <div class="action-text">@action.Describe(Attack, ExtraHits)</div>
     }
+    @foreach (BattleCreature enemy in Against ?? Enumerable.Empty<BattleCreature>())
+    {
+        if (Matchup.For(Move, enemy) is Matchup matchup)
+        {
+            <div class="matchup @matchup.Css">@matchup.Arrows @matchup.Text vs @enemy.Name</div>
+        }
+    }
 </div>
 
 @code {
@@ -25,4 +33,7 @@
 
     // Hits the move has gained on the field (e.g. from Heat Rising), so "(4 hits)" is the real count
     [Parameter] public int ExtraHits { get; set; }
+
+    // The enemies on the field, to show "▲ Super effective vs Kraken" and the like. Leave out to show none.
+    [Parameter] public IEnumerable<BattleCreature>? Against { get; set; }
 }

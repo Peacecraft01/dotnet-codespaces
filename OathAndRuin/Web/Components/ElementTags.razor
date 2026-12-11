@@ -1,0 +1,9 @@
+@* A creature's element tags, each in its element's color (two for a dual-element creature) *@
+@foreach (ElementType element in Elements)
+{
+    <span class="tag el-tag tag-@element.ToString().ToLower()">@element</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<ElementType> Elements { get; set; } = new();
+}

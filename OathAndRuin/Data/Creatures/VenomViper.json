@@ -1,0 +1,26 @@
+{
+  "Name": "Venom Viper",
+  "HealthRange": 150,
+  "AttackRange": 50,
+  "SpeedRange": 300,
+  "Element": "Poison",
+  "Tribe": "Beast",
+  "Immunities": ["Poison"],
+  "Prize": 1,
+  "MovePossibilities": [
+    {
+      "Name": "Sudden Strike",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Poison",
+          "Status": "Poison",
+          "StatusStacks": 25
+        }
+      ]
+    }
+  ]
+}

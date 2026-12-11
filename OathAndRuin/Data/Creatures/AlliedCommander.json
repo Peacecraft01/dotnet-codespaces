@@ -1,0 +1,70 @@
+{
+  "Name": "Allied Commander",
+  "HealthRange": 400,
+  "AttackRange": 190,
+  "SpeedRange": 215,
+  "Element": "Neutral",
+  "Tribe": "Human",
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Spirited Slash",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Steel"
+        },
+        {
+          "Effect": "StatChange",
+          "Target": "AllAllies",
+          "Stat": "Attack",
+          "Amount": 10,
+          "CondTribe": "Human"
+        }
+      ]
+    },
+    {
+      "Name": "Rally Cry",
+      "Target": "AllAllies",
+      "Slot": "B",
+      "Cooldown": 1,
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 30,
+          "CondTribe": "Human"
+        },
+        {
+          "Effect": "Heal",
+          "Amount": 100,
+          "CondTribe": "Human"
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Allied Banner",
+      "Trigger": "Aura",
+      "Target": "AllAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 20,
+          "CondTribe": "Human"
+        },
+        {
+          "Effect": "StatChange",
+          "Stat": "Speed",
+          "Amount": 20,
+          "CondTribe": "Human"
+        }
+      ]
+    }
+  ]
+}

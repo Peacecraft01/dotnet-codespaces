@@ -1,0 +1,24 @@
+{
+  "Name": "Supply Bot",
+  "HealthRange": 200,
+  "AttackRange": 0,
+  "SpeedRange": 100,
+  "ArmorRange": 10,
+  "Element": "Steel",
+  "Tribe": "Machine",
+  "Prize": 1,
+  "MovePossibilities": [
+    {
+      "Name": "Resupply",
+      "Target": "Self",
+      "Slot": "A",
+      "Priority": 1,
+      "Actions": [
+        {
+          "Effect": "DrawCards",
+          "Amount": 1
+        }
+      ]
+    }
+  ]
+}

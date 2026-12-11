@@ -97,6 +97,7 @@ public enum TribeType
     Human,
     Turret,
     Beast,
+    Totem,
     None
 }
 

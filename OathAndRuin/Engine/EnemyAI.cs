@@ -31,6 +31,9 @@ public static class EnemyAI
     // so e.g. a cure is kept until something needs curing
     private const int MinActionCardScore = 40;
 
+    // What drawing one card is worth (a new creature or Action Card to play later)
+    private const int CardDrawValue = 60;
+
 
 //******************************************************************************************************
 // SET PHASE
@@ -118,22 +121,22 @@ public static class EnemyAI
     // The creature card in hand with the highest score (ties go to a random one)
     private static CreatureCard PickBestCard(Player player, Player opponent)
     {
-        return PickBest(player.Hand.OfType<CreatureCard>().ToList(), card => ScoreCard(card, opponent));
+        return PickBest(player.Hand.OfType<CreatureCard>().ToList(), card => ScoreCard(card, player, opponent));
     }
 
     // Rough worth of a card, judged from the card alone (the battle hasn't happened yet):
     //   its best move + its every-turn abilities + a share of its health (counting rebirths),
     //   plus a bonus if one of its attacks is super effective against a creature the opponent has out
-    private static int ScoreCard(CreatureCard card, Player opponent)
+    private static int ScoreCard(CreatureCard card, Player owner, Player opponent)
     {
         int bestMove = card.GetMoves()
-            .Select(move => move.Actions.Sum(action => ScoreActionOnPaper(action, card)))
+            .Select(move => move.Actions.Sum(action => ScoreActionOnPaper(action, card, owner)))
             .DefaultIfEmpty(0)
             .Max();
 
         int abilities = card.Abilities
             .Where(ability => ability.Trigger is TriggerType.EndOfTurn or TriggerType.Aura)
-            .Sum(ability => ability.Actions.Sum(action => ScoreActionOnPaper(action, card)));
+            .Sum(ability => ability.Actions.Sum(action => ScoreActionOnPaper(action, card, owner)));
 
         int health = card.Health + card.Health * card.Rebirths * card.RebirthHealth / 100;
 
@@ -157,7 +160,7 @@ public static class EnemyAI
 
     // What an action is worth per use, assuming it hits as many creatures as its target type allows
     // and every hit lands. Hitting both enemies counts double, 3 hits count triple, and so on.
-    private static int ScoreActionOnPaper(Action action, CreatureCard card)
+    private static int ScoreActionOnPaper(Action action, CreatureCard card, Player owner)
     {
         bool hitsSelf = action.Target == TargetType.Self;
 
@@ -175,10 +178,49 @@ public static class EnemyAI
             EffectType.ApplyStatus => 50 * action.StatusChance / 100,
             EffectType.CureStatus  => 20,
             EffectType.HitCountChange => card.Attack * action.Amount * 2, // more hits every turn adds up
+            EffectType.DrawCards   => action.Player == PlayerTargetType.Enemy ? 0 : CardDrawValue * action.Amount,
             _                      => 0
         };
 
-        return valuePerTarget * CountPossibleTargets(action.Target);
+        return valuePerTarget * CountTargetsOnPaper(action, card, owner);
+    }
+
+    // How many creatures an action would affect. Actions that only affect a tribe or element
+    // (e.g. "+75 Attack to Beast allies") only count the allies that match: the card itself,
+    // plus the owner's creatures on the field and in hand, up to the number of zones.
+    private static int CountTargetsOnPaper(Action action, CreatureCard card, Player owner)
+    {
+        int possible = CountPossibleTargets(action.Target);
+
+        if (action.CondTribe == TribeType.None && action.CondElement == ElementType.None)
+            return possible;
+
+        bool Matches(TribeType tribe, Func<ElementType, bool> hasElement) =>
+            (action.CondTribe == TribeType.None || tribe == action.CondTribe) &&
+            (action.CondElement == ElementType.None || hasElement(action.CondElement));
+
+        // The condition is about the creature using the action, not the targets
+        if (action.CondSubject == ConditionSubject.Actor)
+            return Matches(card.Tribe, card.HasElement) ? possible : 0;
+
+        bool hitsSelf = action.Target is TargetType.Self or TargetType.SingleAlly or TargetType.RandomAlly or TargetType.AllAllies;
+        bool hitsOtherAllies = action.Target is TargetType.SingleAlly or TargetType.SingleOtherAlly or TargetType.RandomAlly
+                                             or TargetType.RandomOtherAlly or TargetType.AllAllies or TargetType.AllOtherAllies;
+
+        // Conditions on enemies can't be predicted, so count every target
+        if (!hitsSelf && !hitsOtherAllies)
+            return possible;
+
+        int count = hitsSelf && Matches(card.Tribe, card.HasElement) ? 1 : 0;
+
+        if (hitsOtherAllies)
+        {
+            int onField = owner.Creatures.Count(ally => !ally.IsEmpty && !ally.IsDead && Matches(ally.Tribe, ally.HasElement));
+            int inHand = owner.Hand.OfType<CreatureCard>().Count(other => other != card && Matches(other.Tribe, other.HasElement));
+            count += Math.Min(onField + inHand, Player.ZoneCount - 1);
+        }
+
+        return Math.Min(count, possible);
     }
 
     // How many creatures a target type can hit when both fields are full
@@ -316,6 +358,16 @@ public static class EnemyAI
             // Roughly one more (or one less) attack every turn from now on
             case EffectType.HitCountChange:
                 return sign * target.GetEffectiveAttack() * amount;
+
+            // Only the cards that fit in the hand count (the rest are burned)
+            case EffectType.DrawCards:
+            {
+                if (action.Player == PlayerTargetType.Enemy)
+                    return 0;
+                Player owner = battle.GetOwner(actor);
+                int drawn = Math.Min(amount, Math.Min(owner.Deck.Count, Player.MaxHandSize - owner.Hand.Count));
+                return CardDrawValue * Math.Max(0, drawn);
+            }
 
             default:
                 return 0;

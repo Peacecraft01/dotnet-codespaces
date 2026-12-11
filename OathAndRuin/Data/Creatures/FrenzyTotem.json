@@ -1,0 +1,24 @@
+{
+  "Name": "Frenzy Totem",
+  "HealthRange": 200,
+  "AttackRange": 0,
+  "SpeedRange": 20,
+  "Element": "Neutral",
+  "Tribe": "Totem",
+  "Prize": 1,
+  "Abilities": [
+    {
+      "Name": "Beastly Frenzy",
+      "Trigger": "Aura",
+      "Target": "AllAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 75,
+          "CondTribe": "Beast"
+        }
+      ]
+    }
+  ]
+}

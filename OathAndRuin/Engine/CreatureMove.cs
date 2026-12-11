@@ -78,7 +78,7 @@ public class CreatureMove
     }
 
     // The move in words. If the creature's Attack is given, damage shows as real numbers.
-    public string Describe(int? attack = null)
+    public string Describe(int? attack = null, int extraHits = 0)
     {
         string description = Name + "\n";
 
@@ -87,7 +87,7 @@ public class CreatureMove
 
         foreach (Action action in Actions)
         {
-            description += "  " + action.Describe(attack) + "\n";
+            description += "  " + action.Describe(attack, extraHits) + "\n";
         }
 
         return description;

@@ -21,6 +21,7 @@ public class Action
     public List<StatusType>     CureStatuses        { get; init; } = new();
     public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
     public string               Creature            { get; init; } = "";     // CreateCard: the creature's Name
+    public string               Move                { get; init; } = "";     // HitCountChange: the move's Name ("" = every damaging move)
     public CardDestination      Destination         { get; init; } = CardDestination.Hand;
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
@@ -46,8 +47,9 @@ public class Action
     }
 
     // The action in words. If the attacker's Attack is given, damage is shown as the real number
-    // ("Deal 230 damage") instead of a percentage ("Deal 100% damage").
-    public string Describe(int? attack = null)
+    // ("Deal 230 damage") instead of a percentage ("Deal 100% damage"). extraHits is what a creature
+    // on the field has gained for this move (HitCountChange), so "(4 hits)" shows its real hit count.
+    public string Describe(int? attack = null, int extraHits = 0)
     {
         string text;
 
@@ -78,8 +80,9 @@ public class Action
                         text += $" (+{DamagePerStatusStack}{unit} per {CondStatus} stack)";
                 }
 
-                if (HitCount > 1)
-                    text += $" ({HitCount} hits)";
+                int hits = Math.Max(1, HitCount + extraHits);
+                if (hits > 1)
+                    text += $" ({hits} hits)";
 
                 if (IsPiercing)
                     text += " (Piercing)";
@@ -120,6 +123,17 @@ public class Action
                 // e.g. "Cure target ally of Burn, Poison" or "Cure itself of Bleed"
                 string cureTarget = Target == TargetType.Self ? "itself" : GetTargetName();
                 text = $"Cure {cureTarget} of {string.Join(", ", CureStatuses)}";
+                break;
+            }
+
+            case EffectType.HitCountChange:
+            {
+                // e.g. "Plume gains 1 hit" or "Every attack loses 1 hit for all enemies"
+                string moveName = Move == "" ? "Every attack" : Move;
+                string verb = Amount >= 0 ? "gains" : "loses";
+                string hits = Math.Abs(Amount) == 1 ? "hit" : "hits";
+                string forWho = Target == TargetType.Self ? "" : " for " + GetTargetName();
+                text = $"{moveName} {verb} {Math.Abs(Amount)} {hits}{forWho}";
                 break;
             }
 

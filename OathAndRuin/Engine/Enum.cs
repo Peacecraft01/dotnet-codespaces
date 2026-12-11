@@ -12,6 +12,7 @@ public enum EffectType
     DrawCards,
     DiscardCards,
     CreateCard,
+    HitCountChange,     // a move's damage hits one more (or fewer) times from now on, e.g. Heat Rising
     None
 }
 
@@ -93,6 +94,7 @@ public enum TribeType
     Machine,
     Human,
     Turret,
+    Beast,
     None
 }
 

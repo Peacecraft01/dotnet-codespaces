@@ -41,6 +41,7 @@ public class BattleCreature
     // so the counts are kept here and start fresh every time the card is set.
     private Dictionary<CreatureMove, int> usesLeft      = new(); // only moves with a use limit
     private Dictionary<CreatureMove, int> readyOnTurn   = new(); // the turn a move comes off cooldown
+    private Dictionary<CreatureMove, int> extraHits     = new(); // hits gained (or lost) by moves, see ChangeHitCount
 //______________________________________________________________________________________________________
 
 
@@ -203,6 +204,7 @@ public class BattleCreature
         Armor = BaseArmor;
         Thorns = BaseThorns;
         TimedBuffs = new();
+        extraHits.Clear();
         IsDead = false;
     }
     
@@ -432,6 +434,54 @@ public class BattleCreature
         ClearActiveMove();
     }
     
+    // How many hits the move has gained on the field (negative if it lost some)
+    public int GetExtraHits(CreatureMove move)
+    {
+        return extraHits.TryGetValue(move, out int hits) ? hits : 0;
+    }
+
+    // Every hit any of its moves has gained (used to spot a change, e.g. for animations)
+    public int GetTotalExtraHits()
+    {
+        return extraHits.Values.Sum();
+    }
+
+    // How many times one of the move's actions hits right now. Extra hits only add to damage,
+    // so a move like "deal damage, then +20 Attack to self" hits more but still buffs once.
+    // A damaging action always hits at least once.
+    public int GetHitCount(CreatureMove move, Action action)
+    {
+        if (action.Effect != EffectType.Damage)
+            return action.HitCount;
+
+        return Math.Max(1, action.HitCount + GetExtraHits(move));
+    }
+
+    // Gives a move more hits (or fewer, with a negative amount) for as long as the creature is on the field.
+    // moveName "" means every move that deals damage. Rebirth starts the count over.
+    public void ChangeHitCount(string moveName, int amount)
+    {
+        List<CreatureMove> moves = GetMoves()
+            .Where(move => moveName == "" ? move.Actions.Any(action => action.Effect == EffectType.Damage)
+                                          : move.Name == moveName)
+            .ToList();
+
+        if (moves.Count == 0)
+        {
+            BattleLog.Write("  " + Name + " has no " + (moveName == "" ? "attacks" : moveName) + " to change.\n");
+            return;
+        }
+
+        foreach (CreatureMove move in moves)
+        {
+            extraHits[move] = GetExtraHits(move) + amount;
+
+            Action? damage = move.Actions.FirstOrDefault(action => action.Effect == EffectType.Damage);
+            int hits = damage == null ? 1 : GetHitCount(move, damage);
+            BattleLog.Write("  " + Name + "'s " + move.Name + " now hits " + hits + (hits == 1 ? " time" : " times") + "\n");
+        }
+    }
+
     public void ClearActiveMove()
     {
         ActiveMove = new CreatureMove();

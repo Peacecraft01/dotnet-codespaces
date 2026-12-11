@@ -7,7 +7,7 @@ namespace OathAndRuin.Web;
 // was at the step before, and turns the differences into a flash and some floating labels.
 
 // What a creature looked like at one moment, to compare with the next
-public record CreatureSnapshot(int Health, int Attack, int Speed, int Armor, int Thorns,
+public record CreatureSnapshot(int Health, int Attack, int Speed, int Armor, int Thorns, int ExtraHits,
                                Dictionary<StatusType, int> Statuses)
 {
     public static CreatureSnapshot Of(BattleCreature creature) => new(
@@ -16,6 +16,7 @@ public record CreatureSnapshot(int Health, int Attack, int Speed, int Armor, int
         creature.GetEffectiveSpeed(),
         creature.GetEffectiveArmor(),
         creature.GetEffectiveThorns(),
+        creature.GetTotalExtraHits(),
         creature.Statuses.Where(status => status.IsActive()).ToDictionary(status => status.Type, status => status.Stacks));
 }
 
@@ -46,6 +47,7 @@ public class CreatureEffect
         effect.AddStatChange("Spd", before.Speed, after.Speed);
         effect.AddStatChange("Armor", before.Armor, after.Armor);
         effect.AddStatChange("Thorns", before.Thorns, after.Thorns);
+        effect.AddStatChange("Hits", before.ExtraHits, after.ExtraHits);
 
         foreach (var (status, stacks) in after.Statuses)
         {

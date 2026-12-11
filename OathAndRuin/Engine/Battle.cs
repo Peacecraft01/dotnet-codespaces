@@ -521,7 +521,7 @@ public class Battle
             BattleLog.Write(nextCreature.Name + " uses " + move.Name + usesText + "\n");
             yield return BattleStep.Acting(nextCreature, nextCreature.ChosenTarget, nextCreature.Name + " uses " + move.Name);
 
-            ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
+            ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget, move: move);
             nextCreature.ClearActiveMove();
             yield return BattleStep.Result(nextCreature);
 
@@ -586,8 +586,9 @@ public class Battle
     //  - chosenTarget:   the creature picked for Single*/Anyone targets (null if none)
     //  - attacker:       the creature that caused a trigger, for TargetType.Attacker (null if none)
     //  - allowDeadActor: lets a creature finish its actions even though it's dead (OnOwnDeath abilities)
+    //  - move:           the move being used, so hits it has gained count (null for abilities)
     public void ExecuteActionList(BattleCreature actor, List<Action> actionList, BattleCreature? chosenTarget,
-                                  BattleCreature? attacker = null, bool allowDeadActor = false)
+                                  BattleCreature? attacker = null, bool allowDeadActor = false, CreatureMove? move = null)
     {
         // A creature stops acting when it dies (e.g. from thorns), unless it's a death ability
         bool ActorCanAct() => allowDeadActor || !actor.IsDead;
@@ -609,7 +610,9 @@ public class Battle
             if (targets.Count == 0 && IsChosenTargetType(action.Target))
                 BattleLog.Write("  But the target is no longer there!\n");
 
-            for (int hit = 0; hit < action.HitCount; hit++)
+            int hitCount = move == null ? action.HitCount : actor.GetHitCount(move, action);
+
+            for (int hit = 0; hit < hitCount; hit++)
             {
                 // Pick new targets for every hit after the first (e.g. random targets)
                 if (hit > 0 && action.RetargetEachHit)
@@ -678,6 +681,10 @@ public class Battle
             case EffectType.CureStatus:
                 foreach (StatusType status in action.CureStatuses)
                     target.CureStatus(status);
+                break;
+
+            case EffectType.HitCountChange:
+                target.ChangeHitCount(action.Move, amount);
                 break;
         }
 

@@ -13,7 +13,7 @@
     }
     @foreach (var action in Move.Actions)
     {
-        <div class="action-text">@action.Describe(Attack)</div>
+        <div class="action-text">@action.Describe(Attack, ExtraHits)</div>
     }
 </div>
 
@@ -22,4 +22,7 @@
 
     // The creature's Attack, so damage shows as a real number. Leave it out to show percentages.
     [Parameter] public int? Attack { get; set; }
+
+    // Hits the move has gained on the field (e.g. from Heat Rising), so "(4 hits)" is the real count
+    [Parameter] public int ExtraHits { get; set; }
 }

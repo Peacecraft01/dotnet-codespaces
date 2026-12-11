@@ -169,7 +169,7 @@ public class ConsoleGame
             Console.Write("Select which move to use for " + creature.Name + "\n");
             for (int i = 0; i < moves.Count; i++)
             {
-                Console.Write((i + 1) + ") " + moves[i].Describe(creature.GetEffectiveAttack()));
+                Console.Write((i + 1) + ") " + moves[i].Describe(creature.GetEffectiveAttack(), creature.GetExtraHits(moves[i])));
 
                 int? usesLeft = creature.GetUsesLeft(moves[i]);
                 if (usesLeft != null)

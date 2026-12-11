@@ -169,6 +169,7 @@ public static class EnemyAI
             },
             EffectType.ApplyStatus => 50 * action.StatusChance / 100,
             EffectType.CureStatus  => 20,
+            EffectType.HitCountChange => card.Attack * action.Amount * 2, // more hits every turn adds up
             _                      => 0
         };
 
@@ -244,7 +245,7 @@ public static class EnemyAI
             if (targets.Count == 0)
                 continue;
 
-            int total = targets.Sum(target => ScoreAction(battle, actor, action, target)) * action.HitCount;
+            int total = targets.Sum(target => ScoreAction(battle, actor, action, target)) * actor.GetHitCount(move, action);
 
             // A random target type only hits one of them, so count the average
             if (IsRandomTargetType(action.Target))
@@ -306,6 +307,10 @@ public static class EnemyAI
                 int value = action.CureStatuses.Where(target.HasStatus).Count() * 60;
                 return sign * value;
             }
+
+            // Roughly one more (or one less) attack every turn from now on
+            case EffectType.HitCountChange:
+                return sign * target.GetEffectiveAttack() * amount;
 
             default:
                 return 0;

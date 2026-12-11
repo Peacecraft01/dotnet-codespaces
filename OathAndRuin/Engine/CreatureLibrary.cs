@@ -38,6 +38,8 @@ public static class CreatureLibrary
             byName[creature.Name] = creature;
         }
 
+        HashSet<string> moveNames = new(creatures.SelectMany(creature => creature.MovePossibilities).Select(move => move.Name));
+
         foreach (CreatureDefinition creature in creatures)
         {
             foreach (ActionDefinition action in creature.GetAllActions())
@@ -45,6 +47,11 @@ public static class CreatureLibrary
                 if (action.Effect == EffectType.CreateCard && !byName.ContainsKey(action.Creature))
                     throw new InvalidOperationException(
                         $"{creature.Name} has a CreateCard action for '{action.Creature}', but no creature has that Name.");
+
+                // Catches typos in the move's name
+                if (action.Effect == EffectType.HitCountChange && action.Move != "" && !moveNames.Contains(action.Move))
+                    throw new InvalidOperationException(
+                        $"{creature.Name} has a HitCountChange action for '{action.Move}', but no creature has a move with that Name.");
             }
         }
 

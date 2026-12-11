@@ -21,6 +21,7 @@ public class ActionDefinition
     public List<StatusType>     CureStatuses        { get; init; } = new();
     public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
     public string               Creature            { get; init; } = "";     // CreateCard: the creature's Name
+    public string               Move                { get; init; } = "";     // HitCountChange: the move's Name ("" = every damaging move)
     public CardDestination      Destination         { get; init; } = CardDestination.Hand;
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
@@ -70,6 +71,7 @@ public class ActionDefinition
             CureStatuses    =       this.CureStatuses,
             Player          =       this.Player,
             Creature        =       this.Creature,
+            Move            =       this.Move,
             Destination     =       this.Destination,
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,

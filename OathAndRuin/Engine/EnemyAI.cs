@@ -34,6 +34,11 @@ public static class EnemyAI
     // What drawing one card is worth (a new creature or Action Card to play later)
     private const int CardDrawValue = 60;
 
+    // What making the opponent discard one card is worth: from the hand it's a card they were
+    // about to use; from the deck it's one they might have drawn much later
+    private const int HandDiscardValue = 50;
+    private const int DeckDiscardValue = 15;
+
 
 //******************************************************************************************************
 // SET PHASE
@@ -179,6 +184,8 @@ public static class EnemyAI
             EffectType.CureStatus  => 20,
             EffectType.HitCountChange => card.Attack * action.Amount * 2, // more hits every turn adds up
             EffectType.ModifyStatus => 40,
+            EffectType.DiscardCards => (action.Player == PlayerTargetType.Self ? -1 : 1) * action.Amount
+                                       * (action.From == CardSource.Deck ? DeckDiscardValue : HandDiscardValue),
             EffectType.DrawCards   => action.Player == PlayerTargetType.Enemy ? 0 : CardDrawValue * action.Amount,
             _                      => 0
         };
@@ -394,6 +401,25 @@ public static class EnemyAI
                 Player owner = battle.GetOwner(actor);
                 int drawn = Math.Min(amount, Math.Min(owner.Deck.Count, Player.MaxHandSize - owner.Hand.Count));
                 return CardDrawValue * Math.Max(0, drawn);
+            }
+
+            // Only the cards that can actually be discarded count (the AI looks at the real cards,
+            // so it won't waste a "discard a Fire creature" move on an opponent with none)
+            case EffectType.DiscardCards:
+            {
+                Player owner = battle.GetOwner(actor);
+                Player opponent = owner == battle.UserPlayer ? battle.EnemyPlayer : battle.UserPlayer;
+                int valuePerCard = action.From == CardSource.Deck ? DeckDiscardValue : HandDiscardValue;
+
+                int Discardable(Player player) =>
+                    Math.Min(amount, (action.From == CardSource.Deck ? player.Deck.Cards : player.Hand).Count(action.MatchesCard));
+
+                int value = 0;
+                if (action.Player is PlayerTargetType.Enemy or PlayerTargetType.Both)
+                    value += Discardable(opponent) * valuePerCard;
+                if (action.Player is PlayerTargetType.Self or PlayerTargetType.Both)
+                    value -= Discardable(owner) * valuePerCard;
+                return value;
             }
 
             default:

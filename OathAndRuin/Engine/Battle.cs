@@ -227,20 +227,24 @@ public class Battle
         }
     }
 
-    // Discards random cards from a player's hand. Discarded cards are shown to both players.
-    public void DiscardCards(Player player, int count)
+    // Discards random cards from the player's hand or deck, only ones the action allows
+    // (e.g. "1 Fire creature card"). Discarded cards are shown to both players.
+    // Stops early if there are no matching cards left.
+    public void DiscardCards(Player player, Action action, int count)
     {
+        string pile = action.From == CardSource.Deck ? "deck" : "hand";
+
         for (int i = 0; i < count; i++)
         {
-            Card? card = player.DiscardRandomCard();
+            Card? card = player.DiscardRandomCard(action.From, action.MatchesCard);
 
             if (card == null)
             {
-                BattleLog.Write("  " + player.Name + " has no cards left to discard.\n");
+                BattleLog.Write("  " + player.Name + " has no " + action.GetCardTypeText(true) + " left in their " + pile + " to discard.\n");
                 return;
             }
 
-            BattleLog.Write("  " + player.Name + " discarded " + card.Name + ".\n");
+            BattleLog.Write("  " + player.Name + " discarded " + card.Name + " from their " + pile + ".\n");
         }
     }
 //______________________________________________________________________________________________________
@@ -769,7 +773,7 @@ public class Battle
                     break;
 
                 case EffectType.DiscardCards:
-                    DiscardCards(player, conditionalAmount.Value);
+                    DiscardCards(player, action, conditionalAmount.Value);
                     break;
 
                 case EffectType.CreateCard:

@@ -23,6 +23,10 @@ public class Action
     public string               Creature            { get; init; } = "";     // CreateCard: the creature's Name
     public string               Move                { get; init; } = "";     // HitCountChange: the move's Name ("" = every damaging move)
     public CardDestination      Destination         { get; init; } = CardDestination.Hand;
+    public CardSource           From                { get; init; } = CardSource.Hand;   // DiscardCards: the hand or the deck
+    public CardKind             CardKind            { get; init; } = CardKind.Any;      // DiscardCards: only this kind of card
+    public ElementType          CardElement         { get; init; } = ElementType.None;  // DiscardCards: only creatures of this element
+    public TribeType            CardTribe           { get; init; } = TribeType.None;    // DiscardCards: only creatures of this tribe
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
@@ -185,9 +189,15 @@ public class Action
                 text = $"{GetPlayerText("draw", "draws")} {GetCardCountText()}";
                 break;
 
+            // e.g. "Enemy discards 2 cards at random", "Enemy discards 1 Fire creature card at random",
+            //      "Enemy discards 2 cards at random from their deck"
             case EffectType.DiscardCards:
-                text = $"{GetPlayerText("discard", "discards")} {GetCardCountText()} at random";
+            {
+                string from = From != CardSource.Deck ? ""
+                            : Player == PlayerTargetType.Self ? " from your deck" : " from their deck";
+                text = $"{GetPlayerText("discard", "discards")} {GetCardCountText()} at random{from}";
                 break;
+            }
 
             case EffectType.CreateCard:
                 text = GetCreateCardText();
@@ -359,9 +369,43 @@ public class Action
         return $"Add {Amount} {Creature} {cards} to {whose} hand";
     }
 
+    // e.g. "2 cards", "1 Fire creature card", "3 Action cards"
     private string GetCardCountText()
     {
-        return Amount == 1 ? "1 card" : $"{Amount} cards";
+        return $"{Amount} {GetCardTypeText(Amount != 1)}";
+    }
+
+    // e.g. "cards", "Fire creature card", "Action cards"
+    public string GetCardTypeText(bool plural)
+    {
+        string kind = CardKind == CardKind.Action ? "Action card"
+                    : CardKind == CardKind.Creature || CardElement != ElementType.None || CardTribe != TribeType.None ? "creature card"
+                    : "card";
+
+        string filters = (CardElement != ElementType.None ? CardElement + " " : "")
+                       + (CardTribe != TribeType.None ? CardTribe + " " : "");
+
+        return filters + kind + (plural ? "s" : "");
+    }
+
+    // Whether a DiscardCards action can pick this card (its CardKind, CardElement and CardTribe)
+    public bool MatchesCard(Card card)
+    {
+        if (CardKind == CardKind.Action)
+            return card is ActionCard;
+
+        bool needsCreature = CardKind == CardKind.Creature || CardElement != ElementType.None || CardTribe != TribeType.None;
+        if (!needsCreature)
+            return true;
+
+        if (card is not CreatureCard creature)
+            return false;
+
+        // Neutral creatures have no element to list, so "Neutral" means "no element"
+        bool elementMatches = CardElement == ElementType.None
+            || (CardElement == ElementType.Neutral ? creature.GetElements().Count == 0 : creature.HasElement(CardElement));
+
+        return elementMatches && (CardTribe == TribeType.None || creature.Tribe == CardTribe);
     }
 
     // e.g. "to target enemy", "to all allies"

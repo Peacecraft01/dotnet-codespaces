@@ -23,6 +23,10 @@ public class ActionDefinition
     public string               Creature            { get; init; } = "";     // CreateCard: the creature's Name
     public string               Move                { get; init; } = "";     // HitCountChange: the move's Name ("" = every damaging move)
     public CardDestination      Destination         { get; init; } = CardDestination.Hand;
+    public CardSource           From                { get; init; } = CardSource.Hand;   // DiscardCards: the hand or the deck
+    public CardKind             CardKind            { get; init; } = CardKind.Any;      // DiscardCards: only this kind of card
+    public ElementType          CardElement         { get; init; } = ElementType.None;  // DiscardCards: only creatures of this element
+    public TribeType            CardTribe           { get; init; } = TribeType.None;    // DiscardCards: only creatures of this tribe
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
@@ -75,6 +79,10 @@ public class ActionDefinition
             Creature        =       this.Creature,
             Move            =       this.Move,
             Destination     =       this.Destination,
+            From            =       this.From,
+            CardKind        =       this.CardKind,
+            CardElement     =       this.CardElement,
+            CardTribe       =       this.CardTribe,
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
             IsPiercing      =       this.IsPiercing,
@@ -101,6 +109,13 @@ public class ActionDefinition
 
         if (Duration > 0 && Effect != EffectType.StatChange)
             throw new InvalidOperationException($"{where}: only StatChange actions can have a Duration.");
+
+        bool hasCardFilter = CardKind != CardKind.Any || CardElement != ElementType.None || CardTribe != TribeType.None;
+        if (Effect != EffectType.DiscardCards && (hasCardFilter || From != CardSource.Hand))
+            throw new InvalidOperationException($"{where}: From, CardKind, CardElement and CardTribe only work on DiscardCards.");
+
+        if (CardKind == CardKind.Action && (CardElement != ElementType.None || CardTribe != TribeType.None))
+            throw new InvalidOperationException($"{where}: Action Cards have no element or tribe, so CardElement/CardTribe can't go with CardKind Action.");
 
         if (Effect == EffectType.ModifyStatus && Status == StatusType.None)
             throw new InvalidOperationException($"{where}: ModifyStatus needs a Status.");

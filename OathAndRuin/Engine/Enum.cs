@@ -104,6 +104,21 @@ public enum TribeType
     None
 }
 
+// Where a DiscardCards action takes cards from
+public enum CardSource
+{
+    Hand,
+    Deck
+}
+
+// Which kind of card a DiscardCards action can pick (Any = either)
+public enum CardKind
+{
+    Any,
+    Creature,
+    Action
+}
+
 // Where a CreateCard action puts the new card
 public enum CardDestination
 {

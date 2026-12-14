@@ -109,14 +109,18 @@ public class Player
         return 0;
     }
 
-    // Removes a random card from the hand. Returns it, or null if the hand is empty.
-    public Card? DiscardRandomCard()
+    // Removes a random card from the hand or the deck, picking only from the cards that match.
+    // Returns it, or null if there's no matching card.
+    public Card? DiscardRandomCard(CardSource from, Func<Card, bool> matches)
     {
-        if (Hand.Count == 0)
+        List<Card> pile = from == CardSource.Deck ? Deck.Cards : Hand;
+        List<Card> options = pile.Where(matches).ToList();
+
+        if (options.Count == 0)
             return null;
 
-        Card card = Hand[GameRandom.Next(Hand.Count)];
-        Hand.Remove(card);
+        Card card = options[GameRandom.Next(options.Count)];
+        pile.Remove(card);
         return card;
     }
 

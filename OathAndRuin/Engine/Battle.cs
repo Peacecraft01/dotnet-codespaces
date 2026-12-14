@@ -732,6 +732,10 @@ public class Battle
             case EffectType.ResetStat:
                 target.ResetStat(action.Stat);
                 break;
+
+            case EffectType.ModifyStatus:
+                target.ModifyStatus(action.Status, amount, action.Incurable, action.Permanent);
+                break;
         }
 
         // Anything above could have killed an aura's creature or changed an aura's condition
@@ -1155,7 +1159,7 @@ public class Battle
 // AURAS
 //******************************************************************************************************
     // Works out every aura buff from scratch: each living creature's Aura abilities give their
-    // StatChange actions to whoever they currently target (conditions checked live).
+    // StatChange and ModifyStatus actions to whoever they currently target (conditions checked live).
     // Nothing is ever "removed": when an aura's creature dies it just isn't counted next time.
     // Called after every action, status tick and death, so auras are always up to date.
     public void RecalculateAuras()
@@ -1165,8 +1169,12 @@ public class Battle
             .ToList();
 
         Dictionary<BattleCreature, List<AuraBuff>> newBuffs = new();
+        var newStatusModifiers = new Dictionary<BattleCreature, List<(StatusType, int, bool, bool)>>();
         foreach (BattleCreature creature in board)
+        {
             newBuffs[creature] = new();
+            newStatusModifiers[creature] = new();
+        }
 
         foreach (BattleCreature source in GetLivingCreatures(board))
         {
@@ -1178,7 +1186,13 @@ public class Battle
                     {
                         int? amount = GetConditionalAmount(action, source, target);
 
-                        if (amount != null)
+                        if (amount == null)
+                            continue;
+
+                        // e.g. Poisonous Ruin: "Poison deals double damage to all enemies"
+                        if (action.Effect == EffectType.ModifyStatus)
+                            newStatusModifiers[target].Add((action.Status, amount.Value, action.Incurable, action.Permanent));
+                        else
                             newBuffs[target].Add(new AuraBuff(aura.Name, action.Stat, amount.Value, action.Modifier));
                     }
                 }
@@ -1186,7 +1200,10 @@ public class Battle
         }
 
         foreach (BattleCreature creature in board)
+        {
             creature.SetAuraBuffs(newBuffs[creature]);
+            creature.SetAuraStatusModifiers(newStatusModifiers[creature]);
+        }
     }
 //______________________________________________________________________________________________________
 

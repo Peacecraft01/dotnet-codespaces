@@ -61,7 +61,7 @@
                 @foreach (Status status in Creature.Statuses.Where(status => status.IsActive()))
                 {
                     <span class="status status-@status.Type.ToString().ToLower()" title="@StatusTitle(status)">
-                        @status.Name@(status.Stacks > 1 ? " ×" + status.Stacks : "")
+                        @status.Name@(status.Stacks > 1 ? " ×" + status.Stacks : "")@StatusMarks(status)
                     </span>
                 }
             </div>
@@ -103,6 +103,12 @@
     private static string StatClass(int effective, int baseValue) =>
         effective > baseValue ? "buffed" : effective < baseValue ? "debuffed" : "";
 
+    // Short marks after the name for changes to how the status works: "200%", 🔒 incurable, ∞ permanent
+    private static string StatusMarks(Status status) =>
+        (status.GetDamagePercent() != 100 ? " · " + status.GetDamagePercent() + "%" : "") +
+        (status.CanBeCured() ? "" : " 🔒") +
+        (status.NeverWearsOff() ? " ∞" : "");
+
     // Hover text, e.g. "Burn (3 turns left). Removes Frostbite, Freeze when applied"
     private static string StatusTitle(Status status)
     {
@@ -110,6 +116,12 @@
             status.StacksAreTurns ? status.Name + " (" + status.Stacks + (status.Stacks == 1 ? " turn" : " turns") + " left, including this one)" :
             status.CurrentDuration > 50 ? status.Name : status.Name + " (" + status.CurrentDuration + " turns left)";
 
+        if (status.GetDamagePercent() != 100)
+            title += ". Deals " + status.GetDamagePercent() + "% damage";
+        if (!status.CanBeCured())
+            title += ". Can't be cured";
+        if (status.NeverWearsOff())
+            title += ". Never wears off";
         if (status.Removes.Count > 0)
             title += ". Removes " + string.Join(", ", status.Removes) + " when applied";
         return title;

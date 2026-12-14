@@ -26,6 +26,8 @@ public class Action
     public int                  CritChance          { get; init; } = 0;
     public int                  CritMultiplier      { get; init; } = 0;
     public bool                 IsPiercing          { get; init; } = false;
+    public bool                 Incurable           { get; init; } = false;  // ModifyStatus: the status can't be cured
+    public bool                 Permanent           { get; init; } = false;  // ModifyStatus: the status never wears off
     public bool                 FlatDamage          { get; init; } = false;  // Amount is exact damage, not a % of Attack
     public ElementType          CondElement         { get; init; } = ElementType.None;
     public StatusType           CondStatus          { get; init; } = StatusType.None;
@@ -131,6 +133,27 @@ public class Action
                 text = Target == TargetType.Self
                     ? $"Become Elusive for {turns}{notes}"
                     : $"Make {GetTargetName()} Elusive for {turns}{notes}";
+                break;
+            }
+
+            // e.g. "Poison deals double damage to all enemies", "Target enemy can't be cured of Poison"
+            case EffectType.ModifyStatus:
+            {
+                string who = GetTargetName();
+                List<string> parts = new();
+
+                if (Amount != 0)
+                {
+                    string howMuch = Amount == 100 ? "double" : Amount == 200 ? "triple"
+                                   : Amount > 0 ? $"+{Amount}%" : $"{Amount}%";
+                    parts.Add($"{Status} deals {howMuch} damage to {who}");
+                }
+                if (Incurable)
+                    parts.Add($"{Capitalize(who)} can't be cured of {Status}");
+                if (Permanent)
+                    parts.Add($"{Status} never wears off {who}");
+
+                text = string.Join("\n  ", parts);
                 break;
             }
 
@@ -358,6 +381,11 @@ public class Action
 
         string text = "removes " + string.Join(", ", removes);
         return ownBrackets ? $" ({text})" : separator + text;
+    }
+
+    private static string Capitalize(string text)
+    {
+        return text == "" ? text : char.ToUpper(text[0]) + text.Substring(1);
     }
 
     // Who the action affects, e.g. "target enemy", "all allies"

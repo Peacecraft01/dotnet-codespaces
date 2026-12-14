@@ -1,0 +1,56 @@
+{
+  "Name": "Toxic Elemental",
+  "HealthRange": 290,
+  "AttackRange": 80,
+  "SpeedRange": 235,
+  "Element": "Poison",
+  "Tribe": "Elemental",
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Toxic Exposure",
+      "Target": "AllEnemies",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Poison",
+          "Status": "Poison",
+          "StatusStacks": 10
+        }
+      ]
+    },
+    {
+      "Name": "Lingering Poison",
+      "Target": "SingleEnemy",
+      "Slot": "B",
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Poison",
+          "StatusStacks": 10
+        },
+        {
+          "Effect": "ModifyStatus",
+          "Status": "Poison",
+          "Incurable": true
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Poisonous Ruin",
+      "Trigger": "Aura",
+      "Target": "AllEnemies",
+      "Actions": [
+        {
+          "Effect": "ModifyStatus",
+          "Status": "Poison",
+          "Amount": 100
+        }
+      ]
+    }
+  ]
+}

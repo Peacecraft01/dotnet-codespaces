@@ -55,7 +55,7 @@ public class AbilityDefinition
                     $"{where}: Attacked abilities can't deal damage (this prevents infinite loops).");
 
             // Card effects pick a player instead of creatures, so the target rules below don't apply.
-            // Auras still reject them (auras only allow StatChange).
+            // Auras still reject them (auras only allow StatChange and ModifyStatus).
             if (action.IsCardEffect())
             {
                 if (Trigger == TriggerType.Aura)
@@ -84,11 +84,11 @@ public class AbilityDefinition
     // Auras are always-on stat buffs, so only stat changes on fixed groups of creatures make sense
     private void ValidateAuraAction(ActionDefinition action, TargetType target, string where)
     {
-        if (action.Effect != EffectType.StatChange)
+        if (action.Effect is not (EffectType.StatChange or EffectType.ModifyStatus))
             throw new InvalidOperationException(
-                $"{where}: auras can only use StatChange actions, not {action.Effect}.");
+                $"{where}: auras can only use StatChange or ModifyStatus actions, not {action.Effect}.");
 
-        if (action.Stat == StatType.None)
+        if (action.Effect == EffectType.StatChange && action.Stat == StatType.None)
             throw new InvalidOperationException($"{where}: aura StatChange has no Stat.");
 
         if (action.Duration > 0)

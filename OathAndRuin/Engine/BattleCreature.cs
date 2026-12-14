@@ -397,9 +397,14 @@ public class BattleCreature
             
         BattleLog.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
 
-        // Some statuses cancel others, e.g. Burn melts Frostbite (see StatusLibrary)
+        // Some statuses cancel others, e.g. Burn melts Frostbite (see StatusLibrary), unless they can't be cured
         foreach (Status removed in Statuses.Where(status => status.IsActive() && StatusLibrary.GetRemoves(statusType).Contains(status.Type)))
         {
+            if (!removed.CanBeCured())
+            {
+                BattleLog.Write("  " + Name + "'s " + removed.Type + " can't be removed!\n");
+                continue;
+            }
             removed.Cure();
             BattleLog.Write("  The " + statusType + " removed " + Name + "'s " + removed.Type + "\n");
         }
@@ -415,12 +420,47 @@ public class BattleCreature
     
     public void CureStatus(StatusType statusType)
     {
+        Status status = GetStatus(statusType);
+
+        if (status.IsActive() && !status.CanBeCured())
+        {
+            BattleLog.Write("  " + Name + "'s " + statusType + " can't be cured!\n");
+            return;
+        }
+
         BattleLog.Write("  Cured " + Name + " of " + statusType + "\n");
+        status.Cure();
+    }
+
+    // This creature's copy of a status (every creature has one of each, active or not)
+    public Status GetStatus(StatusType statusType)
+    {
+        return Statuses.First(status => status.Type == statusType);
+    }
+
+    // A lasting change to how a status works on this creature (ModifyStatus, e.g. Lingering Poison)
+    public void ModifyStatus(StatusType statusType, int extraDamagePercent, bool incurable, bool permanent)
+    {
+        GetStatus(statusType).Modify(extraDamagePercent, incurable, permanent);
+
+        if (extraDamagePercent != 0)
+            BattleLog.Write("  " + statusType + " now deals " + GetStatus(statusType).GetDamagePercent() + "% damage to " + Name + "\n");
+        if (incurable)
+            BattleLog.Write("  " + Name + " can no longer be cured of " + statusType + "\n");
+        if (permanent)
+            BattleLog.Write("  " + statusType + " will never wear off " + Name + "\n");
+    }
+
+    // Replaces the status changes this creature gets from auras (called by Battle.RecalculateAuras)
+    public void SetAuraStatusModifiers(List<(StatusType Status, int ExtraDamagePercent, bool Incurable, bool Permanent)> modifiers)
+    {
         foreach (Status status in Statuses)
-            if (status.Type == statusType)
-            {
-                status.Cure();
-            }
+        {
+            var forThis = modifiers.Where(modifier => modifier.Status == status.Type).ToList();
+            status.SetAuraModifiers(forThis.Sum(modifier => modifier.ExtraDamagePercent),
+                                    forThis.Any(modifier => modifier.Incurable),
+                                    forThis.Any(modifier => modifier.Permanent));
+        }
     }
     
     public void ApplyCurrentStatuses()
@@ -671,7 +711,10 @@ public class BattleCreature
             if(status.IsActive())
             {
                 hasStatuses = true;
-                statusesString += status.Type + "(" + status.Stacks + ") ";
+                statusesString += status.Type + "(" + status.Stacks
+                    + (status.GetDamagePercent() != 100 ? ", " + status.GetDamagePercent() + "% damage" : "")
+                    + (status.CanBeCured() ? "" : ", incurable")
+                    + (status.NeverWearsOff() ? ", permanent" : "") + ") ";
             }
         }
         statusesString += "\n";

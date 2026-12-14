@@ -14,6 +14,7 @@ public enum EffectType
     CreateCard,
     HitCountChange,     // a move's damage hits one more (or fewer) times from now on, e.g. Heat Rising
     ResetStat,          // a stat goes back to the creature's original value, e.g. Renew
+    ModifyStatus,       // changes how a status works on the target: more damage, can't be cured, never wears off
     None
 }
 

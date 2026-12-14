@@ -26,6 +26,8 @@ public class ActionDefinition
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
+    public bool                 Incurable           { get; init; } = false;  // ModifyStatus: the status can't be cured
+    public bool                 Permanent           { get; init; } = false;  // ModifyStatus: the status never wears off
     public bool                 FlatDamage          { get; init; } = false;  // Damage: Amount is exact damage, not a % of Attack
     public ElementType          CondElement         { get; init; } = ElementType.None;
     public StatusType           CondStatus          { get; init; } = StatusType.None;
@@ -76,6 +78,8 @@ public class ActionDefinition
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
             IsPiercing      =       this.IsPiercing,
+            Incurable       =       this.Incurable,
+            Permanent       =       this.Permanent,
             FlatDamage      =       this.FlatDamage,
             CondElement     =       this.CondElement,
             CondStatus      =       this.CondStatus,
@@ -97,6 +101,12 @@ public class ActionDefinition
 
         if (Duration > 0 && Effect != EffectType.StatChange)
             throw new InvalidOperationException($"{where}: only StatChange actions can have a Duration.");
+
+        if (Effect == EffectType.ModifyStatus && Status == StatusType.None)
+            throw new InvalidOperationException($"{where}: ModifyStatus needs a Status.");
+
+        if (Effect == EffectType.ModifyStatus && Amount.Min == 0 && Amount.Max == 0 && !Incurable && !Permanent)
+            throw new InvalidOperationException($"{where}: ModifyStatus needs an Amount (extra damage %), Incurable or Permanent.");
 
         if (Effect is EffectType.StatChange or EffectType.ResetStat && Stat == StatType.None)
             throw new InvalidOperationException($"{where}: {Effect} needs a Stat.");

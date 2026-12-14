@@ -178,6 +178,7 @@ public static class EnemyAI
             EffectType.ApplyStatus => 50 * action.StatusChance / 100,
             EffectType.CureStatus  => 20,
             EffectType.HitCountChange => card.Attack * action.Amount * 2, // more hits every turn adds up
+            EffectType.ModifyStatus => 40,
             EffectType.DrawCards   => action.Player == PlayerTargetType.Enemy ? 0 : CardDrawValue * action.Amount,
             _                      => 0
         };
@@ -361,13 +362,29 @@ public static class EnemyAI
 
             case EffectType.CureStatus:
             {
-                int value = action.CureStatuses.Where(target.HasStatus).Count() * 60;
+                int value = action.CureStatuses.Count(status => target.HasStatus(status) && target.GetStatus(status).CanBeCured()) * 60;
                 return sign * value;
             }
 
             // Roughly one more (or one less) attack every turn from now on
             case EffectType.HitCountChange:
                 return sign * target.GetEffectiveAttack() * amount;
+
+            // Worth what it adds to the status: the extra damage over a few turns, or keeping it around
+            case EffectType.ModifyStatus:
+            {
+                Status status = target.GetStatus(action.Status);
+                int value = 0;
+
+                if (amount != 0)
+                    value += status.Stacks * status.DamagePerStack * amount / 100 * 3 + 10;
+                if (action.Incurable && status.CanBeCured())
+                    value += status.IsActive() ? 40 : 15;
+                if (action.Permanent && !status.NeverWearsOff())
+                    value += status.IsActive() ? 40 : 15;
+
+                return isEnemy == IsHarmful(action.Status) ? value : -value;
+            }
 
             // Only the cards that fit in the hand count (the rest are burned)
             case EffectType.DrawCards:
@@ -438,7 +455,8 @@ public static class EnemyAI
             return 0; // it won't land, so nothing gets removed
 
         int total = 0;
-        foreach (Status removed in target.Statuses.Where(status => status.IsActive() && StatusLibrary.GetRemoves(applied).Contains(status.Type)))
+        foreach (Status removed in target.Statuses.Where(status => status.IsActive() && status.CanBeCured()
+                                                                   && StatusLibrary.GetRemoves(applied).Contains(status.Type)))
         {
             int worth = ScoreStatus(removed.Type, removed.Stacks, target, battle, actor, countIfPresent: true);
             total += isEnemy == IsHarmful(removed.Type) ? -worth : worth;
@@ -456,14 +474,17 @@ public static class EnemyAI
 
         stacks = Math.Max(1, stacks);
 
+        // Damage statuses hit harder on a creature that takes extra damage from them (e.g. Poisonous Ruin)
+        int damagePercent = target.GetStatus(status).GetDamagePercent();
+
         switch (status)
         {
-            case StatusType.Burn:     return !countIfPresent && target.HasStatus(status) ? 0 : 100;
+            case StatusType.Burn:     return !countIfPresent && target.HasStatus(status) ? 0 : 100 * damagePercent / 100;
             case StatusType.Paralyze: return !countIfPresent && target.HasStatus(status) ? 0 : 80;
             case StatusType.Freeze:   return !countIfPresent && target.HasStatus(status) ? 0 : 60;
-            case StatusType.Poison:   return stacks * 8;
-            case StatusType.Bleed:    return stacks * 8;
-            case StatusType.Frostbite: return stacks * 10;
+            case StatusType.Poison:   return stacks * 8 * damagePercent / 100;
+            case StatusType.Bleed:    return stacks * 8 * damagePercent / 100;
+            case StatusType.Frostbite: return stacks * 10 * damagePercent / 100;
 
             // Blocking is only worth it if the other side can actually hit
             case StatusType.Blocking:

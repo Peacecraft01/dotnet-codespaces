@@ -88,7 +88,7 @@ public class Action
                     text += " (Piercing)";
 
                 if (Status != StatusType.None && StatusChance > 0)
-                    text += $"\n  {StatusChance}% chance to apply {StatusStacks} {Status}";
+                    text += $"\n  {StatusChance}% chance to apply {StatusStacks} {Status}{GetRemovesText(", ", true)}";
 
                 if (CritChance > 0)
                     text += $"\n  {CritChance}% crit chance ({CritMultiplier}% damage)";
@@ -125,16 +125,18 @@ public class Action
             case EffectType.ApplyStatus when Status == StatusType.Elusive:
             {
                 string turns = StatusStacks == 1 ? "this turn" : $"{StatusStacks} turns";
-                string chance = StatusChance < 100 ? $" ({StatusChance}% chance)" : "";
+                string chance = StatusChance < 100 ? $"{StatusChance}% chance" : "";
+                string notes = chance + GetRemovesText(chance == "" ? "" : ", ", false);
+                notes = notes == "" ? "" : $" ({notes})";
                 text = Target == TargetType.Self
-                    ? $"Become Elusive for {turns}{chance}"
-                    : $"Make {GetTargetName()} Elusive for {turns}{chance}";
+                    ? $"Become Elusive for {turns}{notes}"
+                    : $"Make {GetTargetName()} Elusive for {turns}{notes}";
                 break;
             }
 
             case EffectType.ApplyStatus:
                 text = $"Apply {StatusStacks} {Status} {GetTargetText()} " +
-                       $"({StatusChance}% chance)";
+                       $"({StatusChance}% chance{GetRemovesText(", ", false)})";
                 break;
                 
             case EffectType.CureStatus:
@@ -344,6 +346,18 @@ public class Action
     {
         string name = GetTargetName();
         return name == "" ? "" : "to " + name;
+    }
+
+    // The statuses this action's status removes when it lands, e.g. "removes Frostbite, Freeze".
+    // Empty if it removes none. ownBrackets wraps it in brackets; otherwise "separator" goes in front.
+    private string GetRemovesText(string separator, bool ownBrackets)
+    {
+        List<StatusType> removes = StatusLibrary.GetRemoves(Status);
+        if (removes.Count == 0)
+            return "";
+
+        string text = "removes " + string.Join(", ", removes);
+        return ownBrackets ? $" ({text})" : separator + text;
     }
 
     // Who the action affects, e.g. "target enemy", "all allies"

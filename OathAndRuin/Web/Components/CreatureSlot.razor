@@ -103,7 +103,15 @@
     private static string StatClass(int effective, int baseValue) =>
         effective > baseValue ? "buffed" : effective < baseValue ? "debuffed" : "";
 
-    private static string StatusTitle(Status status) =>
-        status.StacksAreTurns ? status.Name + " (" + status.Stacks + (status.Stacks == 1 ? " turn" : " turns") + " left, including this one)" :
-        status.CurrentDuration > 50 ? status.Name : status.Name + " (" + status.CurrentDuration + " turns left)";
+    // Hover text, e.g. "Burn (3 turns left). Removes Frostbite, Freeze when applied"
+    private static string StatusTitle(Status status)
+    {
+        string title =
+            status.StacksAreTurns ? status.Name + " (" + status.Stacks + (status.Stacks == 1 ? " turn" : " turns") + " left, including this one)" :
+            status.CurrentDuration > 50 ? status.Name : status.Name + " (" + status.CurrentDuration + " turns left)";
+
+        if (status.Removes.Count > 0)
+            title += ". Removes " + string.Join(", ", status.Removes) + " when applied";
+        return title;
+    }
 }

@@ -4,6 +4,16 @@ using System.Linq;
 
 public static class StatusLibrary
 {
+    // Which statuses each status removes when it lands, e.g. Burn -> Frostbite, Freeze.
+    // Two statuses that remove each other means whichever was applied last wins.
+    private static readonly Dictionary<StatusType, List<StatusType>> RemovesByType =
+        GenerateStatusList().ToDictionary(status => status.Type, status => status.Removes);
+
+    public static List<StatusType> GetRemoves(StatusType status)
+    {
+        return RemovesByType.TryGetValue(status, out List<StatusType>? removes) ? removes : new List<StatusType>();
+    }
+
     public static List<Status> GenerateStatusList()
     {
         return new List<Status>
@@ -16,7 +26,8 @@ public static class StatusLibrary
                 MaxDuration = 5,
                 DamagePerStack = 50,
                 AttackBuffPerStack = -25,
-                Modifier = StatModifierType.Percentage
+                Modifier = StatModifierType.Percentage,
+                Removes = { StatusType.Frostbite, StatusType.Freeze }   // fire melts ice
             },
             new Status
             {
@@ -51,7 +62,8 @@ public static class StatusLibrary
                 MaxStacks = 99,
                 MaxDuration = 9999,
                 DamagePerStack = 5,
-                SpeedBuffPerStack = -5
+                SpeedBuffPerStack = -5,
+                Removes = { StatusType.Burn }   // ice puts out fire
             },
             new Status
             {
@@ -61,7 +73,8 @@ public static class StatusLibrary
                 Type = StatusType.Freeze,
                 MaxStacks = 1,
                 MaxDuration = 2,
-                SpeedBuffPerStack = -999
+                SpeedBuffPerStack = -999,
+                Removes = { StatusType.Burn }   // ice puts out fire
             },
             new Status
             {
@@ -69,7 +82,8 @@ public static class StatusLibrary
                 Name = "Taunt",
                 Type = StatusType.Taunt,
                 MaxStacks = 1,
-                MaxDuration = 1
+                MaxDuration = 1,
+                Removes = { StatusType.Elusive }    // drawing attacks means being seen
             },
             new Status
             {
@@ -80,7 +94,8 @@ public static class StatusLibrary
                 Type = StatusType.Elusive,
                 MaxStacks = 99,
                 MaxDuration = 9999,
-                StacksAreTurns = true
+                StacksAreTurns = true,
+                Removes = { StatusType.Taunt }      // hiding means no longer drawing attacks
             },
             new Status
             {

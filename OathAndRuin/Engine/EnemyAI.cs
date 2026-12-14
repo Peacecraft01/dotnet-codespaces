@@ -325,6 +325,10 @@ public static class EnemyAI
                 bool kills = damage >= target.Health && target.RebirthsLeft == 0;
                 int score = damage + (kills ? KillBonus : 0);
 
+                // A status it applies can remove one already there (e.g. a Burn melting our Frostbite)
+                if (!kills && action.Status != StatusType.None)
+                    score += ScoreRemovedStatuses(battle, actor, action.Status, target, isEnemy) * action.StatusChance / 100;
+
                 if (isEnemy)
                     return score - target.GetEffectiveThorns(); // thorns hurt the attacker back
 
@@ -349,8 +353,10 @@ public static class EnemyAI
 
             case EffectType.ApplyStatus:
             {
-                int value = ScoreStatus(action.Status, action.StatusStacks, target, battle, actor) * action.StatusChance / 100;
-                return isEnemy == IsHarmful(action.Status) ? value : -value;
+                int value = ScoreStatus(action.Status, action.StatusStacks, target, battle, actor);
+                value = isEnemy == IsHarmful(action.Status) ? value : -value;
+                value += ScoreRemovedStatuses(battle, actor, action.Status, target, isEnemy);
+                return value * action.StatusChance / 100;
             }
 
             case EffectType.CureStatus:
@@ -424,8 +430,26 @@ public static class EnemyAI
         return swaps;
     }
 
-    // Rough worth of a status on a creature (before deciding if that's good or bad for us)
-    private static int ScoreStatus(StatusType status, int stacks, BattleCreature target, Battle battle, BattleCreature actor)
+    // What we gain or lose from the statuses that applying this one would remove (see StatusLibrary),
+    // e.g. burning an enemy covered in our Frostbite throws that Frostbite away
+    private static int ScoreRemovedStatuses(Battle battle, BattleCreature actor, StatusType applied, BattleCreature target, bool isEnemy)
+    {
+        if (target.Immunities.Contains(applied))
+            return 0; // it won't land, so nothing gets removed
+
+        int total = 0;
+        foreach (Status removed in target.Statuses.Where(status => status.IsActive() && StatusLibrary.GetRemoves(applied).Contains(status.Type)))
+        {
+            int worth = ScoreStatus(removed.Type, removed.Stacks, target, battle, actor, countIfPresent: true);
+            total += isEnemy == IsHarmful(removed.Type) ? -worth : worth;
+        }
+        return total;
+    }
+
+    // Rough worth of a status on a creature (before deciding if that's good or bad for us).
+    // Normally a status it already has is worth nothing more; countIfPresent values the one it has.
+    private static int ScoreStatus(StatusType status, int stacks, BattleCreature target, Battle battle, BattleCreature actor,
+                                   bool countIfPresent = false)
     {
         if (target.Immunities.Contains(status))
             return 0;
@@ -434,9 +458,9 @@ public static class EnemyAI
 
         switch (status)
         {
-            case StatusType.Burn:     return target.HasStatus(status) ? 0 : 100;
-            case StatusType.Paralyze: return target.HasStatus(status) ? 0 : 80;
-            case StatusType.Freeze:   return target.HasStatus(status) ? 0 : 60;
+            case StatusType.Burn:     return !countIfPresent && target.HasStatus(status) ? 0 : 100;
+            case StatusType.Paralyze: return !countIfPresent && target.HasStatus(status) ? 0 : 80;
+            case StatusType.Freeze:   return !countIfPresent && target.HasStatus(status) ? 0 : 60;
             case StatusType.Poison:   return stacks * 8;
             case StatusType.Bleed:    return stacks * 8;
             case StatusType.Frostbite: return stacks * 10;
@@ -451,7 +475,7 @@ public static class EnemyAI
             // (they might have aimed elsewhere anyway), a lot more if that would kill it
             case StatusType.Elusive:
             {
-                if (target.HasStatus(status))
+                if (!countIfPresent && target.HasStatus(status))
                     return 0;
 
                 int threat = battle.GetEnemies(target)
@@ -473,7 +497,7 @@ public static class EnemyAI
             // and this creature can take that hit instead
             case StatusType.Taunt:
             {
-                if (target.HasStatus(status))
+                if (!countIfPresent && target.HasStatus(status))
                     return 0;
 
                 int biggestHit = battle.GetEnemies(target)

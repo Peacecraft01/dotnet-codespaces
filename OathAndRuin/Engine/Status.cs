@@ -18,6 +18,7 @@ public class Status
     public int                  ThornsBuffPerStack      { get; init; } = 0;
     public StatModifierType     Modifier                { get; init; } = StatModifierType.Flat;
     public bool                 StacksAreTurns          { get; init; } = false; // each stack is a turn: one wears off at the end of every turn
+    public List<StatusType>     Removes                 { get; init; } = new(); // statuses it cures when it lands (e.g. Burn melts Frostbite)
     public int                  Stacks                  { get; private set; } = 0;
     public int                  CurrentDuration         { get; private set; } = 0;
 //______________________________________________________________________________________________________

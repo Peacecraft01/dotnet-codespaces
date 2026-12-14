@@ -396,7 +396,14 @@ public class BattleCreature
             return;
             
         BattleLog.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
-        
+
+        // Some statuses cancel others, e.g. Burn melts Frostbite (see StatusLibrary)
+        foreach (Status removed in Statuses.Where(status => status.IsActive() && StatusLibrary.GetRemoves(statusType).Contains(status.Type)))
+        {
+            removed.Cure();
+            BattleLog.Write("  The " + statusType + " removed " + Name + "'s " + removed.Type + "\n");
+        }
+
         foreach (Status status in Statuses)
         {
             if (status.Type == statusType)

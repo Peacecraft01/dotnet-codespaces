@@ -71,6 +71,7 @@ public enum StatusType
     Freeze,
     Blocking,
     Taunt,      // single-target moves from enemies hit this creature instead (e.g. Whirlpool)
+    Elusive,    // enemies can't pick it as a target; each stack is one turn (e.g. Return to the Shadows)
     None
 }
 
@@ -143,6 +144,7 @@ public enum TriggerType
     Attacked,
     EndOfTurn,
     EndOfFirstTurn, // the end of the first turn the creature is on the field (once only)
+    OnEnter,        // the moment the creature is set on the field (or appears on it)
     OnOwnDeath,
     OnAllyDeath,
     OnEnemyDeath,

@@ -73,6 +73,17 @@ public static class StatusLibrary
             },
             new Status
             {
+                // Enemies can't pick this creature as the target of a move, and moves already aimed
+                // at it fizzle. Random and all-enemy moves still hit it.
+                // 1 stack = the rest of this turn, 2 = this turn and the next, and so on.
+                Name = "Elusive",
+                Type = StatusType.Elusive,
+                MaxStacks = 99,
+                MaxDuration = 9999,
+                StacksAreTurns = true
+            },
+            new Status
+            {
                 Name = "Blocking",
                 Type = StatusType.Blocking,
                 MaxStacks = 99,

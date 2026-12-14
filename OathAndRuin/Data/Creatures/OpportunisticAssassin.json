@@ -1,0 +1,52 @@
+{
+  "Name": "Opportunistic Assassin",
+  "HealthRange": 200,
+  "AttackRange": 100,
+  "SpeedRange": 295,
+  "Element": "Neutral",
+  "Tribe": "Human",
+  "Prize": 1,
+  "MovePossibilities": [
+    {
+      "Name": "Fatal Dagger",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 300,
+          "Element": "Steel",
+          "CondStatus": "Poison",
+          "CondFailAmount": 100
+        }
+      ]
+    },
+    {
+      "Name": "Return to the Shadows",
+      "Target": "Self",
+      "Slot": "B",
+      "Cooldown": 1,
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Elusive",
+          "StatusStacks": 1
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Unnoticed Entrance",
+      "Trigger": "OnEnter",
+      "Target": "Self",
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Elusive",
+          "StatusStacks": 1
+        }
+      ]
+    }
+  ]
+}

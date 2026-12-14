@@ -447,6 +447,28 @@ public static class EnemyAI
                     ? stacks * 30
                     : 0;
 
+            // Elusive is worth about half of what the enemies could hit it for this turn
+            // (they might have aimed elsewhere anyway), a lot more if that would kill it
+            case StatusType.Elusive:
+            {
+                if (target.HasStatus(status))
+                    return 0;
+
+                int threat = battle.GetEnemies(target)
+                    .Where(enemy => !enemy.IsEmpty && !enemy.IsDead)
+                    .Sum(enemy => battle.GetUsableMoves(enemy)
+                        .Where(move => move.Target is TargetType.SingleEnemy or TargetType.Anyone)
+                        .SelectMany(move => move.Actions.Where(action => action.Effect == EffectType.Damage))
+                        .Select(action => battle.EstimateDamage(action, enemy, target))
+                        .DefaultIfEmpty(0)
+                        .Max());
+
+                int value = Math.Min(threat, target.Health) / 2;
+                if (threat >= target.Health)
+                    value += KillBonus;
+                return value + (stacks - 1) * 20; // extra turns help later
+            }
+
             // Taunt protects allies, so it's worth a lot when an ally could die to one enemy hit
             // and this creature can take that hit instead
             case StatusType.Taunt:
@@ -474,7 +496,7 @@ public static class EnemyAI
     // Statuses you want on enemies rather than on your own creatures
     private static bool IsHarmful(StatusType status)
     {
-        return status is not (StatusType.Blocking or StatusType.Taunt);
+        return status is not (StatusType.Blocking or StatusType.Taunt or StatusType.Elusive);
     }
 
     private static bool IsRandomTargetType(TargetType targetType)

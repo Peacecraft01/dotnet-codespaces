@@ -107,6 +107,9 @@ button.primary {
 }
 .empty-text { color: #5c5668; font-size: 16px; }
 .slot.dead { opacity: 0.4; }
+/* Elusive: faded into the shadows, can't be picked as a target */
+.slot.elusive { border-style: dashed; }
+.slot.elusive .creature-art, .slot.elusive img { opacity: 0.45; filter: grayscale(0.5); }
 .slot.highlight, .card.highlight {
     border-color: var(--highlight);
     box-shadow: 0 0 12px var(--highlight);
@@ -302,6 +305,7 @@ button.primary {
 .status-freeze    { background: #2a8aa8; }
 .status-blocking  { background: #4a5a6a; }
 .status-taunt     { background: #1f6f8a; }
+.status-elusive   { background: #3a3a5a; }
 
 /* move and ability text */
 .move-text, .ability-text { margin-top: 6px; text-align: left; }

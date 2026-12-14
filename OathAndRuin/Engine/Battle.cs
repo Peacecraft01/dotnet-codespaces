@@ -281,6 +281,9 @@ public class Battle
 
         player.SetCreature(card, zone);
         player.Creatures[zone - 1].EnterField(Turn); // it can pick a move this turn
+
+        QueueTrigger(TriggerType.OnEnter, player.Creatures[zone - 1]);
+        ResolveDeathsAndTriggers();
         return true;
     }
 
@@ -410,12 +413,17 @@ public class Battle
             case TargetType.AllOtherAllies:
                 return allies.Where(creature => creature != actor).ToList();
 
+            // Elusive enemies can't be picked, but random and all-enemy moves still hit them
             case TargetType.SingleEnemy:
+                return enemies.Where(CanBePicked).ToList();
+
             case TargetType.RandomEnemy:
             case TargetType.AllEnemies:
                 return enemies;
 
             case TargetType.Anyone:
+                return allies.Concat(enemies.Where(CanBePicked)).ToList();
+
             case TargetType.All:
                 return everyone;
 
@@ -467,6 +475,25 @@ public class Battle
         return validTargets;
     }
 
+    // Whether an enemy can pick this creature as the target of a move (not if it's Elusive)
+    private static bool CanBePicked(BattleCreature creature)
+    {
+        return !creature.HasStatus(StatusType.Elusive);
+    }
+
+    // True if the move was aimed at an enemy that has become Elusive since, so it fizzles.
+    // (Unless a Taunt pulls it onto another creature: then it goes off as usual.)
+    private bool TargetSlippedAway(BattleCreature actor, CreatureMove move, BattleCreature? chosenTarget)
+    {
+        if (!IsChosenTargetType(move.Target) || chosenTarget == null || chosenTarget.IsDead)
+            return false;
+
+        if (!GetEnemies(actor).Contains(chosenTarget) || CanBePicked(chosenTarget))
+            return false;
+
+        return FindTaunter(actor, move.Target, chosenTarget) == null;
+    }
+
     // A living enemy with Taunt (e.g. from Whirlpool) that pulls this single-target move onto itself,
     // or null if there isn't one. Only moves aimed at the taunter's side are pulled; moves on
     // your own allies and random-target moves aren't.
@@ -478,7 +505,9 @@ public class Battle
         if (!aimedAtEnemy)
             return null;
 
-        return GetLivingCreatures(GetEnemies(actor)).FirstOrDefault(creature => creature.HasStatus(StatusType.Taunt));
+        // An Elusive creature can't draw attacks: nobody can target it
+        return GetLivingCreatures(GetEnemies(actor))
+            .FirstOrDefault(creature => creature.HasStatus(StatusType.Taunt) && CanBePicked(creature));
     }
 
     public Player GetOwner(BattleCreature creature)
@@ -531,7 +560,10 @@ public class Battle
             BattleLog.Write(nextCreature.Name + " uses " + move.Name + usesText + "\n");
             yield return BattleStep.Acting(nextCreature, nextCreature.ChosenTarget, nextCreature.Name + " uses " + move.Name);
 
-            ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget, move: move);
+            if (TargetSlippedAway(nextCreature, move, nextCreature.ChosenTarget))
+                BattleLog.Write("  " + nextCreature.ChosenTarget!.Name + " is Elusive, so " + move.Name + " fizzles!\n");
+            else
+                ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget, move: move);
             nextCreature.ClearActiveMove();
             yield return BattleStep.Result(nextCreature);
 
@@ -780,6 +812,7 @@ public class Battle
                 creature.EnterField(Turn + 1); // it can't pick a move until next turn
                 player.AddCreature(zone, creature);
                 BattleLog.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
+                QueueTrigger(TriggerType.OnEnter, creature); // runs with the other pending abilities
             }
         }
     }
@@ -952,7 +985,7 @@ public class Battle
                 reactingCreatures = GetLivingCreatures(GetEnemies(subject));
                 break;
 
-            default: // Attacked, EndOfTurn, OnOwnDeath
+            default: // Attacked, EndOfTurn, EndOfFirstTurn, OnOwnDeath, OnEnter
                 reactingCreatures = new() { subject };
                 break;
         }

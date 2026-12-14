@@ -121,6 +121,17 @@ public class Action
                 break;
             }
 
+            // e.g. "Become Elusive for this turn" or "Make target ally Elusive for 2 turns"
+            case EffectType.ApplyStatus when Status == StatusType.Elusive:
+            {
+                string turns = StatusStacks == 1 ? "this turn" : $"{StatusStacks} turns";
+                string chance = StatusChance < 100 ? $" ({StatusChance}% chance)" : "";
+                text = Target == TargetType.Self
+                    ? $"Become Elusive for {turns}{chance}"
+                    : $"Make {GetTargetName()} Elusive for {turns}{chance}";
+                break;
+            }
+
             case EffectType.ApplyStatus:
                 text = $"Apply {StatusStacks} {Status} {GetTargetText()} " +
                        $"({StatusChance}% chance)";

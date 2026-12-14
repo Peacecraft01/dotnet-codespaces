@@ -17,6 +17,7 @@ public class Status
     public int                  ArmorBuffPerStack       { get; init; } = 0;
     public int                  ThornsBuffPerStack      { get; init; } = 0;
     public StatModifierType     Modifier                { get; init; } = StatModifierType.Flat;
+    public bool                 StacksAreTurns          { get; init; } = false; // each stack is a turn: one wears off at the end of every turn
     public int                  Stacks                  { get; private set; } = 0;
     public int                  CurrentDuration         { get; private set; } = 0;
 //______________________________________________________________________________________________________
@@ -61,6 +62,12 @@ public class Status
     
     public void DecrementTurn()
     {
+        if (StacksAreTurns)
+        {
+            Stacks--;
+            return;
+        }
+
         CurrentDuration--;
         if (CurrentDuration < 1)
             Stacks = 0;

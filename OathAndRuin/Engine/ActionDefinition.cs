@@ -125,6 +125,10 @@ public class ActionDefinition
 
         if (Effect is EffectType.StatChange or EffectType.ResetStat && Stat == StatType.None)
             throw new InvalidOperationException($"{where}: {Effect} needs a Stat.");
+
+        // A Kill either happens or misses, so there's no partial amount to fall back on
+        if (Effect == EffectType.Kill && CondFailAmount != null)
+            throw new InvalidOperationException($"{where}: Kill can't have a CondFailAmount (it either kills or misses).");
     }
 //______________________________________________________________________________________________________
 }

@@ -680,7 +680,12 @@ public class Battle
 
         int? conditionalAmount = GetConditionalAmount(action, actor, target);
         if (conditionalAmount == null)
+        {
+            // A Kill that fails its condition is a miss, e.g. Final Blow on a creature above half health
+            if (action.Effect == EffectType.Kill)
+                BattleLog.Write("  It missed! It only works if " + action.GetConditionRequirement() + ".\n");
             return;
+        }
         int amount = conditionalAmount.Value;
 
         // Calculate the stack bonus before subsequent actions can cure the status.
@@ -708,6 +713,20 @@ public class Battle
                 break;
             }
             
+            // No damage is dealt, but it still counts as being hit: thorns and Attacked abilities happen
+            case EffectType.Kill:
+            {
+                bool isSelf = actor == target;
+                target.KillOutright();
+
+                if (!isSelf)
+                {
+                    actor.ApplyDamage(target.GetEffectiveThorns(), DamageSource.Thorns);
+                    QueueTrigger(TriggerType.Attacked, target, actor);
+                }
+                break;
+            }
+
             case EffectType.StatChange:
                 target.ApplyStatChange(action.Stat, amount, action.Modifier, action.Duration);
                 break;

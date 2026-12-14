@@ -1,0 +1,36 @@
+{
+  "Name": "Royal Executioner",
+  "HealthRange": 290,
+  "AttackRange": 260,
+  "SpeedRange": 225,
+  "Element": "Neutral",
+  "Tribe": "Human",
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Heavy Swing",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Status": "Bleed",
+          "StatusStacks": 5
+        }
+      ]
+    },
+    {
+      "Name": "Final Blow",
+      "Target": "SingleEnemy",
+      "Slot": "B",
+      "Uses": 1,
+      "Actions": [
+        {
+          "Effect": "Kill",
+          "CondState": "BelowHalfHealth"
+        }
+      ]
+    }
+  ]
+}

@@ -184,6 +184,7 @@ public static class EnemyAI
             EffectType.CureStatus  => 20,
             EffectType.HitCountChange => card.Attack * action.Amount * 2, // more hits every turn adds up
             EffectType.ModifyStatus => 40,
+            EffectType.Kill        => KillBonus,
             EffectType.DiscardCards => (action.Player == PlayerTargetType.Self ? -1 : 1) * action.Amount
                                        * (action.From == CardSource.Deck ? DeckDiscardValue : HandDiscardValue),
             EffectType.DrawCards   => action.Player == PlayerTargetType.Enemy ? 0 : CardDrawValue * action.Amount,
@@ -342,6 +343,24 @@ public static class EnemyAI
 
                 // Hurting itself or an ally: fine if it survives, very bad if it doesn't
                 return kills ? -KillBonus * 3 : -damage / 2;
+            }
+
+            // Worth the target's remaining HP plus the kill. Not worth spending a limited move on
+            // a creature a normal attack would finish anyway (e.g. save Final Blow).
+            case EffectType.Kill:
+            {
+                if (!isEnemy)
+                    return -KillBonus * 3;
+
+                bool normalAttackKills = battle.GetUsableMoves(actor)
+                    .Where(move => !move.HasUseLimit)
+                    .SelectMany(move => move.Actions.Where(a => a.Effect == EffectType.Damage && a.Target != TargetType.Self))
+                    .Any(a => battle.EstimateDamage(a, actor, target) >= target.Health);
+                if (normalAttackKills)
+                    return 1;
+
+                int kill = target.RebirthsLeft == 0 ? KillBonus : 0;
+                return target.Health + kill - target.GetEffectiveThorns();
             }
 
             case EffectType.Heal:

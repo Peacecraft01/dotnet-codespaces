@@ -185,6 +185,11 @@ public class Action
                 break;
             }
 
+            // e.g. "Instantly kill target enemy"
+            case EffectType.Kill:
+                text = $"Instantly kill {GetTargetName()}";
+                break;
+
             case EffectType.DrawCards:
                 text = $"{GetPlayerText("draw", "draws")} {GetCardCountText()}";
                 break;
@@ -263,6 +268,14 @@ public class Action
         if (CondFailAmount == null)
             return $"Only if {subject} {conditions}";
         return $"If {subject} {conditions}; otherwise {GetAmountText(CondFailAmount.Value)}";
+    }
+
+    // What has to be true for a single-target action, e.g. "the target is below half health"
+    public string GetConditionRequirement()
+    {
+        bool checksActor = CondSubject == ConditionSubject.Actor || IsCardEffect() || Target == TargetType.Self;
+        string subject = checksActor ? "this creature" : "the target";
+        return $"{subject} {GetConditionPhrase(plural: false)}";
     }
 
     // e.g. "is Grass and has Poison" (or "are Grass and have Poison" for groups)

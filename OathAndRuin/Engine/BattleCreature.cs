@@ -505,6 +505,15 @@ public class BattleCreature
         Health = Math.Clamp(Health, 1, newMaxHealth);
     }
 
+    // Kills the creature whatever its HP (the Kill effect). Death abilities and rebirths still happen.
+    public void KillOutright()
+    {
+        if (IsDead) return;
+
+        Health = 0;
+        Kill();
+    }
+
     public void Kill()
     {
         BattleLog.Write("  " + Name + " has been killed!\n");

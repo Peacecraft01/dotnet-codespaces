@@ -1,0 +1,56 @@
+{
+  "Name": "Fire Bird",
+  "HealthRange": 450,
+  "AttackRange": 230,
+  "SpeedRange": 250,
+  "Element": "Fire",
+  "SecondElement": "Flying",
+  "Tribe": "Beast",
+  "Immunities": ["Burn"],
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Flamethrower",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Fire",
+          "Status": "Burn",
+          "StatusChance": 50
+        }
+      ]
+    },
+    {
+      "Name": "Scorched Earth",
+      "Target": "AllEnemies",
+      "Slot": "B",
+      "Cooldown": 2,
+      "StartsOnCooldown": true,
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Fire"
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Heat Wave",
+      "Trigger": "Aura",
+      "Target": "AllOtherAllies",
+      "Actions": [
+        {
+          "Effect": "StatChange",
+          "Stat": "Attack",
+          "Amount": 30,
+          "CondElement": "Fire"
+        }
+      ]
+    }
+  ]
+}

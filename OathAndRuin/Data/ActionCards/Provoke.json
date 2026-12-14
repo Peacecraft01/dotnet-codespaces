@@ -1,0 +1,10 @@
+{
+  "Name": "Provoke",
+  "Target": "SingleAlly",
+  "Actions": [
+    {
+      "Effect": "ApplyStatus",
+      "Status": "Taunt"
+    }
+  ]
+}

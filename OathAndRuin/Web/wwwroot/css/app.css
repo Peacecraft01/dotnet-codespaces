@@ -24,6 +24,8 @@
     --el-ground: #b9824a;
     --el-poison: #a65fc4;
     --el-steel: #9fb0c0;
+    --el-flying: #9fb4f0;
+    --el-dragon: #7a5ce0;
 }
 
 * { box-sizing: border-box; }
@@ -105,6 +107,9 @@ button.primary {
 }
 .empty-text { color: #5c5668; font-size: 16px; }
 .slot.dead { opacity: 0.4; }
+/* Elusive: faded into the shadows, can't be picked as a target */
+.slot.elusive { border-style: dashed; }
+.slot.elusive .creature-art, .slot.elusive img { opacity: 0.45; filter: grayscale(0.5); }
 .slot.highlight, .card.highlight {
     border-color: var(--highlight);
     box-shadow: 0 0 12px var(--highlight);
@@ -193,15 +198,30 @@ button.primary {
 .el-ground   { border-color: var(--el-ground); }
 .el-poison   { border-color: var(--el-poison); }
 .el-steel    { border-color: var(--el-steel); }
-.el-fire .el-tag     { background: var(--el-fire); color: #1b1410; }
-.el-water .el-tag    { background: var(--el-water); color: #0f1720; }
-.el-electric .el-tag { background: var(--el-electric); color: #1d1a08; }
-.el-ice .el-tag      { background: var(--el-ice); color: #0d1a1d; }
-.el-grass .el-tag    { background: var(--el-grass); color: #0e1a0f; }
-.el-rock .el-tag     { background: var(--el-rock); color: #1a170d; }
-.el-ground .el-tag   { background: var(--el-ground); color: #1a120a; }
-.el-poison .el-tag   { background: var(--el-poison); color: #150a1a; }
-.el-steel .el-tag    { background: var(--el-steel); color: #0f1418; }
+.el-flying   { border-color: var(--el-flying); }
+.el-dragon   { border-color: var(--el-dragon); }
+.el-tag.tag-fire       { background: var(--el-fire); color: #1b1410; }
+.el-tag.tag-water      { background: var(--el-water); color: #0f1720; }
+.el-tag.tag-electric   { background: var(--el-electric); color: #1d1a08; }
+.el-tag.tag-ice        { background: var(--el-ice); color: #0d1a1d; }
+.el-tag.tag-grass      { background: var(--el-grass); color: #0e1a0f; }
+.el-tag.tag-rock       { background: var(--el-rock); color: #1a170d; }
+.el-tag.tag-ground     { background: var(--el-ground); color: #1a120a; }
+.el-tag.tag-poison     { background: var(--el-poison); color: #150a1a; }
+.el-tag.tag-steel      { background: var(--el-steel); color: #0f1418; }
+.el-tag.tag-flying     { background: var(--el-flying); color: #0e1220; }
+.el-tag.tag-dragon     { background: var(--el-dragon); color: #f0eaff; }
+
+/* how a move's element lines up against an enemy: green = strong, red = weak, bolder = doubled */
+.matchup { font-size: 11px; font-weight: 700; margin-top: 2px; }
+.m-strong, .m-strong2 { color: var(--good); }
+.m-weak, .m-weak2 { color: var(--bad); }
+.m-strong2, .m-weak2 { text-transform: uppercase; letter-spacing: 0.3px; }
+.matchup-badge {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 3;
+    padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; white-space: nowrap;
+    background: #15131a; border: 2px solid currentColor;
+}
 
 .card-header {
     display: flex;
@@ -285,6 +305,7 @@ button.primary {
 .status-freeze    { background: #2a8aa8; }
 .status-blocking  { background: #4a5a6a; }
 .status-taunt     { background: #1f6f8a; }
+.status-elusive   { background: #3a3a5a; }
 
 /* move and ability text */
 .move-text, .ability-text { margin-top: 6px; text-align: left; }
@@ -328,6 +349,14 @@ button.primary {
     padding: 4px 4px 12px;
 }
 .hand-card { flex: 0 0 210px; }
+
+/* Action Cards: a parchment-gold frame so they don't read as creatures */
+.action-card {
+    border-color: var(--gold);
+    background: linear-gradient(#2a2418, var(--panel) 45%);
+}
+.action-card .card-name { color: var(--gold); }
+.action-tag { background: var(--gold); color: #1d1608; }
 .hand-card.clickable { cursor: pointer; }
 .hand-card.clickable:hover { transform: translateY(-3px); }
 .empty-hand { color: var(--muted); padding: 20px; }

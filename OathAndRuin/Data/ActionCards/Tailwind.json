@@ -1,0 +1,11 @@
+{
+  "Name": "Tailwind",
+  "Target": "AllAllies",
+  "Actions": [
+    {
+      "Effect": "StatChange",
+      "Stat": "Speed",
+      "Amount": 20
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "Name": "Purify",
+  "Target": "SingleAlly",
+  "Actions": [
+    {
+      "Effect": "CureStatus",
+      "CureStatuses": [ "Burn", "Poison", "Paralyze", "Bleed", "Frostbite", "Freeze" ]
+    }
+  ]
+}

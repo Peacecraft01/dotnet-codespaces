@@ -13,6 +13,8 @@ public class Battle
     public BattlePhase  Phase               { get; private set; } = BattlePhase.NotStarted;
 
     public const int    OpeningHandSize     = 5;
+    public const int    OpeningCreatures    = 4;    // at least this many of the opening hand are creatures
+    public const int    TurnLimit           = 100;  // if nobody has won after this many turns, the game is a draw
 
     // Abilities that have been triggered but haven't gone off yet
     private List<TriggeredAbility>  PendingAbilities    = new();
@@ -43,6 +45,7 @@ public class Battle
     //   StartMatch()                      deals opening hands, starts turn 1      -> SetCreatures
     //   (draw phase happens automatically at the start of every turn)
     //   SetCreature(player, card, zone)   any number of times, for both players
+    //   PlayActionCard(player, card, target)  any number of times, for both players
     //   FinishSetPhase()                  empty field check, auras                -> ChooseMoves
     //   ChooseMove(creature, move, target) for each creature (skipped ones do nothing)
     //   ResolveTurn()                     battle, status effects, end of turn,
@@ -59,13 +62,24 @@ public class Battle
         foreach (Player player in new[] { UserPlayer, EnemyPlayer })
         {
             player.Deck.Shuffle();
-
-            for (int i = 0; i < OpeningHandSize; i++)
-                player.DrawCard();
+            DealOpeningHand(player);
         }
 
         BattleLog.Write("Both players draw " + OpeningHandSize + " cards.\n");
         StartTurn();
+    }
+
+    // OpeningHandSize cards, at least OpeningCreatures of them creatures (if the deck has that many):
+    // the first creatures from the top of the shuffled deck, then the top cards, whatever they are
+    private void DealOpeningHand(Player player)
+    {
+        for (int i = 0; i < OpeningCreatures; i++)
+            player.DrawFirstCreature();
+
+        while (player.Hand.Count < OpeningHandSize && player.DrawCard() != null)
+        {
+            // keep drawing until the hand is full or the deck runs out
+        }
     }
 
     // Ends the set phase for both players. A player with nothing on the field loses (no stalling).
@@ -124,17 +138,28 @@ public class Battle
         foreach (BattleStep step in TriggerEndOfTurnAbilities())
             yield return step;
 
-        Turn++;
-
         if (WeHaveAWinner())
+        {
             Phase = BattlePhase.GameOver;
-        else
-            StartTurn();
+            yield break;
+        }
+
+        if (Turn >= TurnLimit)
+        {
+            BattleLog.Write("\nThe turn limit (" + TurnLimit + ") was reached. The game is a draw!\n");
+            Phase = BattlePhase.GameOver;
+            yield break;
+        }
+
+        Turn++;
+        StartTurn();
     }
 
     private void StartTurn()
     {
         ExecuteDrawPhase();
+        DrawCreatureIfFieldIsEmpty(UserPlayer);
+        DrawCreatureIfFieldIsEmpty(EnemyPlayer);
 
         BattleLog.Write("\n===== TURN " + Turn + ": CREATURE SET PHASE =====\n");
         Phase = BattlePhase.SetCreatures;
@@ -160,6 +185,24 @@ public class Battle
         DrawCards(EnemyPlayer, 1);
     }
 
+    // Safety net: a player with no creatures on the field and none in hand would lose at the end
+    // of the set phase, even with a hand full of Action Cards. So they get the first creature in
+    // their deck. Only a player whose deck has no creatures left can lose this way.
+    private void DrawCreatureIfFieldIsEmpty(Player player)
+    {
+        if (!player.NoMoreCreatures() || player.HasCreatureInHand())
+            return;
+
+        CreatureCard? card = player.DrawFirstCreature();
+
+        if (card == null)
+            BattleLog.Write("  " + player.Name + " has no creatures left, not even in their deck!\n");
+        else if (player == UserPlayer)
+            BattleLog.Write("  Your field is empty, so you draw a creature from your deck: " + card.ToShortString() + "\n");
+        else
+            BattleLog.Write("  " + player.Name + "'s field is empty, so they draw a creature from their deck.\n");
+    }
+
     // Draws cards one at a time for a player, explaining what happened to each.
     // Used by the Draw Phase and by DrawCards actions.
     public void DrawCards(Player player, int count)
@@ -167,7 +210,7 @@ public class Battle
         for (int i = 0; i < count; i++)
         {
             bool handWasFull = player.IsHandFull();
-            CreatureCard? card = player.DrawCard();
+            Card? card = player.DrawCard();
 
             if (card == null)
             {
@@ -184,20 +227,24 @@ public class Battle
         }
     }
 
-    // Discards random cards from a player's hand. Discarded cards are shown to both players.
-    public void DiscardCards(Player player, int count)
+    // Discards random cards from the player's hand or deck, only ones the action allows
+    // (e.g. "1 Fire creature card"). Discarded cards are shown to both players.
+    // Stops early if there are no matching cards left.
+    public void DiscardCards(Player player, Action action, int count)
     {
+        string pile = action.From == CardSource.Deck ? "deck" : "hand";
+
         for (int i = 0; i < count; i++)
         {
-            CreatureCard? card = player.DiscardRandomCard();
+            Card? card = player.DiscardRandomCard(action.From, action.MatchesCard);
 
             if (card == null)
             {
-                BattleLog.Write("  " + player.Name + " has no cards left to discard.\n");
+                BattleLog.Write("  " + player.Name + " has no " + action.GetCardTypeText(true) + " left in their " + pile + " to discard.\n");
                 return;
             }
 
-            BattleLog.Write("  " + player.Name + " discarded " + card.Name + ".\n");
+            BattleLog.Write("  " + player.Name + " discarded " + card.Name + " from their " + pile + ".\n");
         }
     }
 //______________________________________________________________________________________________________
@@ -238,7 +285,58 @@ public class Battle
 
         player.SetCreature(card, zone);
         player.Creatures[zone - 1].EnterField(Turn); // it can pick a move this turn
+
+        QueueTrigger(TriggerType.OnEnter, player.Creatures[zone - 1]);
+        ResolveDeathsAndTriggers();
         return true;
+    }
+
+    // Plays an Action Card from the player's hand. Cards that need a target (SingleAlly) go on one
+    // of the player's own living creatures; the rest affect all of them and take null.
+    // Returns false (and changes nothing) if that isn't allowed.
+    public bool PlayActionCard(Player player, ActionCard card, BattleCreature? target)
+    {
+        RequirePhase(BattlePhase.SetCreatures);
+
+        if (!player.Hand.Contains(card))
+            return false;
+
+        List<BattleCreature> targets = GetActionCardTargets(player, card, target);
+        if (targets.Count == 0)
+            return false;
+
+        string onWho = card.NeedsTarget() ? " on " + targets[0].Name : "";
+        string who = player == UserPlayer ? "You" : player.Name;
+        BattleLog.Write(who + " played " + card.Name + onWho + ".\n");
+
+        player.Hand.Remove(card);
+
+        // There's no other creature involved, so each target counts as using the action on itself
+        foreach (Action action in card.Actions)
+        {
+            foreach (BattleCreature creature in targets)
+            {
+                for (int hit = 0; hit < action.HitCount; hit++)
+                    ApplyAction(action, creature, creature);
+            }
+        }
+
+        BattleLog.Write("\n");
+        return true;
+    }
+
+    // Who an Action Card would affect: the chosen creature if it's one of the player's own living
+    // creatures, or all of them for cards without a target. Empty if the card can't be played that way.
+    public List<BattleCreature> GetActionCardTargets(Player player, ActionCard card, BattleCreature? target)
+    {
+        List<BattleCreature> living = GetLivingCreatures(player);
+
+        if (!card.NeedsTarget())
+            return living;
+
+        return target != null && living.Contains(target)
+            ? new List<BattleCreature> { target }
+            : new List<BattleCreature>();
     }
 //______________________________________________________________________________________________________
 
@@ -319,12 +417,17 @@ public class Battle
             case TargetType.AllOtherAllies:
                 return allies.Where(creature => creature != actor).ToList();
 
+            // Elusive enemies can't be picked, but random and all-enemy moves still hit them
             case TargetType.SingleEnemy:
+                return enemies.Where(CanBePicked).ToList();
+
             case TargetType.RandomEnemy:
             case TargetType.AllEnemies:
                 return enemies;
 
             case TargetType.Anyone:
+                return allies.Concat(enemies.Where(CanBePicked)).ToList();
+
             case TargetType.All:
                 return everyone;
 
@@ -376,6 +479,25 @@ public class Battle
         return validTargets;
     }
 
+    // Whether an enemy can pick this creature as the target of a move (not if it's Elusive)
+    private static bool CanBePicked(BattleCreature creature)
+    {
+        return !creature.HasStatus(StatusType.Elusive);
+    }
+
+    // True if the move was aimed at an enemy that has become Elusive since, so it fizzles.
+    // (Unless a Taunt pulls it onto another creature: then it goes off as usual.)
+    private bool TargetSlippedAway(BattleCreature actor, CreatureMove move, BattleCreature? chosenTarget)
+    {
+        if (!IsChosenTargetType(move.Target) || chosenTarget == null || chosenTarget.IsDead)
+            return false;
+
+        if (!GetEnemies(actor).Contains(chosenTarget) || CanBePicked(chosenTarget))
+            return false;
+
+        return FindTaunter(actor, move.Target, chosenTarget) == null;
+    }
+
     // A living enemy with Taunt (e.g. from Whirlpool) that pulls this single-target move onto itself,
     // or null if there isn't one. Only moves aimed at the taunter's side are pulled; moves on
     // your own allies and random-target moves aren't.
@@ -387,7 +509,9 @@ public class Battle
         if (!aimedAtEnemy)
             return null;
 
-        return GetLivingCreatures(GetEnemies(actor)).FirstOrDefault(creature => creature.HasStatus(StatusType.Taunt));
+        // An Elusive creature can't draw attacks: nobody can target it
+        return GetLivingCreatures(GetEnemies(actor))
+            .FirstOrDefault(creature => creature.HasStatus(StatusType.Taunt) && CanBePicked(creature));
     }
 
     public Player GetOwner(BattleCreature creature)
@@ -440,7 +564,10 @@ public class Battle
             BattleLog.Write(nextCreature.Name + " uses " + move.Name + usesText + "\n");
             yield return BattleStep.Acting(nextCreature, nextCreature.ChosenTarget, nextCreature.Name + " uses " + move.Name);
 
-            ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget);
+            if (TargetSlippedAway(nextCreature, move, nextCreature.ChosenTarget))
+                BattleLog.Write("  " + nextCreature.ChosenTarget!.Name + " is Elusive, so " + move.Name + " fizzles!\n");
+            else
+                ExecuteActionList(nextCreature, move.Actions, nextCreature.ChosenTarget, move: move);
             nextCreature.ClearActiveMove();
             yield return BattleStep.Result(nextCreature);
 
@@ -505,8 +632,9 @@ public class Battle
     //  - chosenTarget:   the creature picked for Single*/Anyone targets (null if none)
     //  - attacker:       the creature that caused a trigger, for TargetType.Attacker (null if none)
     //  - allowDeadActor: lets a creature finish its actions even though it's dead (OnOwnDeath abilities)
+    //  - move:           the move being used, so hits it has gained count (null for abilities)
     public void ExecuteActionList(BattleCreature actor, List<Action> actionList, BattleCreature? chosenTarget,
-                                  BattleCreature? attacker = null, bool allowDeadActor = false)
+                                  BattleCreature? attacker = null, bool allowDeadActor = false, CreatureMove? move = null)
     {
         // A creature stops acting when it dies (e.g. from thorns), unless it's a death ability
         bool ActorCanAct() => allowDeadActor || !actor.IsDead;
@@ -528,7 +656,9 @@ public class Battle
             if (targets.Count == 0 && IsChosenTargetType(action.Target))
                 BattleLog.Write("  But the target is no longer there!\n");
 
-            for (int hit = 0; hit < action.HitCount; hit++)
+            int hitCount = move == null ? action.HitCount : actor.GetHitCount(move, action);
+
+            for (int hit = 0; hit < hitCount; hit++)
             {
                 // Pick new targets for every hit after the first (e.g. random targets)
                 if (hit > 0 && action.RetargetEachHit)
@@ -579,7 +709,7 @@ public class Battle
             }
             
             case EffectType.StatChange:
-                target.ApplyStatChange(action.Stat, amount, action.Modifier);
+                target.ApplyStatChange(action.Stat, amount, action.Modifier, action.Duration);
                 break;
             
             case EffectType.Heal:
@@ -597,6 +727,18 @@ public class Battle
             case EffectType.CureStatus:
                 foreach (StatusType status in action.CureStatuses)
                     target.CureStatus(status);
+                break;
+
+            case EffectType.HitCountChange:
+                target.ChangeHitCount(action.Move, amount);
+                break;
+
+            case EffectType.ResetStat:
+                target.ResetStat(action.Stat);
+                break;
+
+            case EffectType.ModifyStatus:
+                target.ModifyStatus(action.Status, amount, action.Incurable, action.Permanent);
                 break;
         }
 
@@ -631,7 +773,7 @@ public class Battle
                     break;
 
                 case EffectType.DiscardCards:
-                    DiscardCards(player, conditionalAmount.Value);
+                    DiscardCards(player, action, conditionalAmount.Value);
                     break;
 
                 case EffectType.CreateCard:
@@ -678,6 +820,7 @@ public class Battle
                 creature.EnterField(Turn + 1); // it can't pick a move until next turn
                 player.AddCreature(zone, creature);
                 BattleLog.Write("  A " + card.Name + " appears in " + player.Name + "'s zone " + zone + "!\n");
+                QueueTrigger(TriggerType.OnEnter, creature); // runs with the other pending abilities
             }
         }
     }
@@ -714,7 +857,7 @@ public class Battle
         if (action.Effect != EffectType.Damage || amount == null)
             return 0;
 
-        int elementalModifier = IsSuperEffective(action.Element, target.Element) ? 125 : 100;
+        int elementalModifier = GetElementalPercent(action, target);
         return CalculateDamage(action, actor, target, amount.Value + GetStackBonus(action, target), 100, elementalModifier);
     }
 
@@ -739,7 +882,7 @@ public class Battle
 
         bool elementPassed =
             action.CondElement == ElementType.None ||
-            action.CondElement == subject.Element;
+            subject.HasElement(action.CondElement);
 
         bool statusPassed =
             action.CondStatus == StatusType.None ||
@@ -767,34 +910,22 @@ public class Battle
             return 100;
     }
     
-    // Super effective hits deal 125% damage. The attacking element is on the left,
-    // the elements it's super effective against on the right.
+    // The damage % an action does to this target because of elements (see TypeChart), saying so in the log
     public int GetElementalModifier(Action action, BattleCreature target)
     {
-        if (IsSuperEffective(action.Element, target.Element))
-        {
-            BattleLog.Write("  Super Effective!\n");
-            return 125;
-        }
-        else
-            return 100;
+        int percent = GetElementalPercent(action, target);
+        string text = TypeChart.Describe(percent);
+
+        if (text != "")
+            BattleLog.Write("  " + text + (percent > 100 ? "!" : "...") + "\n");
+
+        return percent;
     }
 
-    public static bool IsSuperEffective(ElementType attacking, ElementType defending)
+    // The damage % an action does to this target because of elements, e.g. 125 for super effective
+    public static int GetElementalPercent(Action action, BattleCreature target)
     {
-        return attacking switch
-        {
-            ElementType.Rock     => defending is ElementType.Fire or ElementType.Poison,
-            ElementType.Ground   => defending is ElementType.Electric or ElementType.Fire or ElementType.Poison or ElementType.Steel,
-            ElementType.Grass    => defending is ElementType.Rock or ElementType.Ground or ElementType.Water,
-            ElementType.Water    => defending is ElementType.Rock or ElementType.Ground or ElementType.Fire,
-            ElementType.Ice      => defending is ElementType.Grass or ElementType.Ground,
-            ElementType.Poison   => defending is ElementType.Grass,
-            ElementType.Fire     => defending is ElementType.Grass or ElementType.Ice or ElementType.Steel,
-            ElementType.Electric => defending is ElementType.Water or ElementType.Ice or ElementType.Steel,
-            ElementType.Steel    => defending is ElementType.Ice or ElementType.Poison or ElementType.Rock,
-            _ => false
-        };
+        return TypeChart.GetDamagePercent(action.Element, target.GetElements());
     }
     
     public bool RollStatusChance(int statusChance)
@@ -819,6 +950,7 @@ public class Battle
             if (!creature.IsDead && !creature.IsEmpty)
             {
                 creature.ApplyCurrentStatuses();
+                creature.CountDownTimedBuffs();
                 RecalculateAuras();
                 yield return BattleStep.Result(text: "Status effects");
             }
@@ -861,7 +993,7 @@ public class Battle
                 reactingCreatures = GetLivingCreatures(GetEnemies(subject));
                 break;
 
-            default: // Attacked, EndOfTurn, OnOwnDeath
+            default: // Attacked, EndOfTurn, EndOfFirstTurn, OnOwnDeath, OnEnter
                 reactingCreatures = new() { subject };
                 break;
         }
@@ -1031,7 +1163,7 @@ public class Battle
 // AURAS
 //******************************************************************************************************
     // Works out every aura buff from scratch: each living creature's Aura abilities give their
-    // StatChange actions to whoever they currently target (conditions checked live).
+    // StatChange and ModifyStatus actions to whoever they currently target (conditions checked live).
     // Nothing is ever "removed": when an aura's creature dies it just isn't counted next time.
     // Called after every action, status tick and death, so auras are always up to date.
     public void RecalculateAuras()
@@ -1041,8 +1173,12 @@ public class Battle
             .ToList();
 
         Dictionary<BattleCreature, List<AuraBuff>> newBuffs = new();
+        var newStatusModifiers = new Dictionary<BattleCreature, List<(StatusType, int, bool, bool)>>();
         foreach (BattleCreature creature in board)
+        {
             newBuffs[creature] = new();
+            newStatusModifiers[creature] = new();
+        }
 
         foreach (BattleCreature source in GetLivingCreatures(board))
         {
@@ -1054,7 +1190,13 @@ public class Battle
                     {
                         int? amount = GetConditionalAmount(action, source, target);
 
-                        if (amount != null)
+                        if (amount == null)
+                            continue;
+
+                        // e.g. Poisonous Ruin: "Poison deals double damage to all enemies"
+                        if (action.Effect == EffectType.ModifyStatus)
+                            newStatusModifiers[target].Add((action.Status, amount.Value, action.Incurable, action.Permanent));
+                        else
                             newBuffs[target].Add(new AuraBuff(aura.Name, action.Stat, amount.Value, action.Modifier));
                     }
                 }
@@ -1062,7 +1204,10 @@ public class Battle
         }
 
         foreach (BattleCreature creature in board)
+        {
             creature.SetAuraBuffs(newBuffs[creature]);
+            creature.SetAuraStatusModifiers(newStatusModifiers[creature]);
+        }
     }
 //______________________________________________________________________________________________________
 

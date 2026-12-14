@@ -21,10 +21,17 @@ public class ActionDefinition
     public List<StatusType>     CureStatuses        { get; init; } = new();
     public PlayerTargetType     Player              { get; init; } = PlayerTargetType.Self;
     public string               Creature            { get; init; } = "";     // CreateCard: the creature's Name
+    public string               Move                { get; init; } = "";     // HitCountChange: the move's Name ("" = every damaging move)
     public CardDestination      Destination         { get; init; } = CardDestination.Hand;
+    public CardSource           From                { get; init; } = CardSource.Hand;   // DiscardCards: the hand or the deck
+    public CardKind             CardKind            { get; init; } = CardKind.Any;      // DiscardCards: only this kind of card
+    public ElementType          CardElement         { get; init; } = ElementType.None;  // DiscardCards: only creatures of this element
+    public TribeType            CardTribe           { get; init; } = TribeType.None;    // DiscardCards: only creatures of this tribe
     public ValueRange           CritChance          { get; init; } = new ValueRange();
     public int                  CritMultiplier      { get; init; } = 150;
     public bool                 IsPiercing          { get; init; } = false;
+    public bool                 Incurable           { get; init; } = false;  // ModifyStatus: the status can't be cured
+    public bool                 Permanent           { get; init; } = false;  // ModifyStatus: the status never wears off
     public bool                 FlatDamage          { get; init; } = false;  // Damage: Amount is exact damage, not a % of Attack
     public ElementType          CondElement         { get; init; } = ElementType.None;
     public StatusType           CondStatus          { get; init; } = StatusType.None;
@@ -33,6 +40,8 @@ public class ActionDefinition
     public ConditionSubject     CondSubject         { get; init; } = ConditionSubject.Target;
     public ValueRange?          CondFailAmount      { get; init; } = null;
     public ValueRange           DamagePerStatusStack { get; init; } = new ValueRange();
+    // StatChange: how many turns the change lasts (1 = until the end of this turn). 0 = for good.
+    public int                  Duration            { get; init; } = 0;
 //______________________________________________________________________________________________________
 
 
@@ -68,10 +77,17 @@ public class ActionDefinition
             CureStatuses    =       this.CureStatuses,
             Player          =       this.Player,
             Creature        =       this.Creature,
+            Move            =       this.Move,
             Destination     =       this.Destination,
+            From            =       this.From,
+            CardKind        =       this.CardKind,
+            CardElement     =       this.CardElement,
+            CardTribe       =       this.CardTribe,
             CritChance      =       this.CritChance.Roll(),
             CritMultiplier  =       this.CritMultiplier,
             IsPiercing      =       this.IsPiercing,
+            Incurable       =       this.Incurable,
+            Permanent       =       this.Permanent,
             FlatDamage      =       this.FlatDamage,
             CondElement     =       this.CondElement,
             CondStatus      =       this.CondStatus,
@@ -79,8 +95,36 @@ public class ActionDefinition
             CondTribe       =       this.CondTribe,
             CondSubject     =       this.CondSubject,
             CondFailAmount  =       this.CondFailAmount?.Roll(),
-            DamagePerStatusStack = this.DamagePerStatusStack.Roll()
+            DamagePerStatusStack = this.DamagePerStatusStack.Roll(),
+            Duration        =       this.Duration
         };
+    }
+
+    // Checks the settings that only make sense together. Throws an error explaining the problem if not.
+    // "where" says what the action belongs to, e.g. "Move 'Whirlpool' on Water Elemental".
+    public void Validate(string where)
+    {
+        if (Duration < 0)
+            throw new InvalidOperationException($"{where}: Duration can't be negative.");
+
+        if (Duration > 0 && Effect != EffectType.StatChange)
+            throw new InvalidOperationException($"{where}: only StatChange actions can have a Duration.");
+
+        bool hasCardFilter = CardKind != CardKind.Any || CardElement != ElementType.None || CardTribe != TribeType.None;
+        if (Effect != EffectType.DiscardCards && (hasCardFilter || From != CardSource.Hand))
+            throw new InvalidOperationException($"{where}: From, CardKind, CardElement and CardTribe only work on DiscardCards.");
+
+        if (CardKind == CardKind.Action && (CardElement != ElementType.None || CardTribe != TribeType.None))
+            throw new InvalidOperationException($"{where}: Action Cards have no element or tribe, so CardElement/CardTribe can't go with CardKind Action.");
+
+        if (Effect == EffectType.ModifyStatus && Status == StatusType.None)
+            throw new InvalidOperationException($"{where}: ModifyStatus needs a Status.");
+
+        if (Effect == EffectType.ModifyStatus && Amount.Min == 0 && Amount.Max == 0 && !Incurable && !Permanent)
+            throw new InvalidOperationException($"{where}: ModifyStatus needs an Amount (extra damage %), Incurable or Permanent.");
+
+        if (Effect is EffectType.StatChange or EffectType.ResetStat && Stat == StatType.None)
+            throw new InvalidOperationException($"{where}: {Effect} needs a Stat.");
     }
 //______________________________________________________________________________________________________
 }

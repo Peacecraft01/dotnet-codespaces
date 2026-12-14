@@ -1,5 +1,5 @@
 @* A card in the player's hand: the full rolled card, so you can read everything before setting it *@
-<div class="card hand-card el-@Card.Element.ToString().ToLower() @(Selected ? "selected" : "") @(Clickable ? "clickable" : "")"
+<div class="card hand-card el-@Card.GetElements().FirstOrDefault().ToString().ToLower() @(Selected ? "selected" : "") @(Clickable ? "clickable" : "")"
      @onclick="OnClick">
     <div class="card-header">
         <span class="card-name">@Card.Name</span>
@@ -7,7 +7,7 @@
     </div>
     <CreatureArt Name="@Card.Name" />
     <div class="card-tags">
-        @if (Card.Element != ElementType.Neutral) { <span class="tag el-tag">@Card.Element</span> }
+        <ElementTags Elements="Card.GetElements()" />
         @if (Card.Tribe != TribeType.None) { <span class="tag">@Card.Tribe</span> }
         @foreach (StatusType immunity in Card.Immunities) { <span class="tag">Immune: @immunity</span> }
     </div>
@@ -22,7 +22,7 @@
     <div class="card-body">
         @foreach (CreatureMove move in Card.GetMoves())
         {
-            <MoveText Move="move" Attack="Card.Attack" />
+            <MoveText Move="move" Attack="Card.Attack" Against="Enemies" />
         }
         @foreach (Ability ability in Card.Abilities)
         {
@@ -33,6 +33,9 @@
 
 @code {
     [Parameter, EditorRequired] public CreatureCard Card { get; set; } = default!;
+
+    // The enemies on the field, so its moves show how they'd do against them
+    [Parameter] public IEnumerable<BattleCreature>? Enemies { get; set; }
     [Parameter] public bool Selected { get; set; }
     [Parameter] public bool Clickable { get; set; }
     [Parameter] public EventCallback OnClick { get; set; }

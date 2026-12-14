@@ -1,0 +1,11 @@
+{
+  "Name": "Iron Hide",
+  "Target": "SingleAlly",
+  "Actions": [
+    {
+      "Effect": "StatChange",
+      "Stat": "Armor",
+      "Amount": 20
+    }
+  ]
+}

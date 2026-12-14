@@ -1,0 +1,54 @@
+{
+  "Name": "Great Volcano Turtle",
+  "HealthRange": 600,
+  "AttackRange": 60,
+  "SpeedRange": 135,
+  "ArmorRange": 30,
+  "Element": "Fire",
+  "Tribe": "Beast",
+  "Immunities": ["Burn"],
+  "Prize": 2,
+  "MovePossibilities": [
+    {
+      "Name": "Plume",
+      "Target": "RandomEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Fire",
+          "RetargetEachHit": true
+        }
+      ]
+    },
+    {
+      "Name": "Shell Retreat",
+      "Target": "Self",
+      "Slot": "B",
+      "Priority": 1,
+      "Cooldown": 1,
+      "Actions": [
+        {
+          "Effect": "ApplyStatus",
+          "Status": "Blocking",
+          "StatusStacks": 2
+        }
+      ]
+    }
+  ],
+  "Abilities": [
+    {
+      "Name": "Heat Rising",
+      "Trigger": "EndOfTurn",
+      "Target": "Self",
+      "Actions": [
+        {
+          "Effect": "HitCountChange",
+          "Move": "Plume",
+          "Amount": 1
+        }
+      ]
+    }
+  ]
+}

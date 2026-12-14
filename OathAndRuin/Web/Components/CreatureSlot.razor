@@ -1,7 +1,7 @@
 @* One zone on the field: the creature in it (with live health, stats and statuses) or an empty spot.
    ChildContent is extra content the page puts underneath, like the move buttons.
    While a turn plays out, Acting/Targeted/Effect show who is doing what to whom. *@
-<div class="slot @(Creature.IsEmpty ? "empty" : "card el-" + Creature.Element.ToString().ToLower()) @(Highlight ? "highlight" : "") @(Selected ? "selected" : "") @(Creature.IsDead ? "dead" : "") @(Acting ? "acting" : "") @(Targeted ? "targeted" : "") @Effect?.Flash"
+<div class="slot @(Creature.IsEmpty ? "empty" : "card el-" + Creature.GetElements().FirstOrDefault().ToString().ToLower()) @(Highlight ? "highlight" : "") @(Selected ? "selected" : "") @(Creature.IsDead ? "dead" : "") @(Creature.HasStatus(StatusType.Elusive) ? "elusive" : "") @(Acting ? "acting" : "") @(Targeted ? "targeted" : "") @Effect?.Flash"
      @onclick="OnClick">
     @if (Effect != null)
     {
@@ -11,6 +11,10 @@
                 <span class="popup popup-@popup.Kind">@popup.Text</span>
             }
         </div>
+    }
+    @if (Badge != null)
+    {
+        <div class="matchup-badge @Badge.Css">@Badge.Arrows @Badge.Text</div>
     }
     @if (Creature.IsEmpty)
     {
@@ -26,7 +30,7 @@
                     <span class="prize" title="Prize: life its owner loses when it dies">@Creature.Prize</span>
                 </div>
                 <div class="card-tags">
-                    @if (Creature.Element != ElementType.Neutral) { <span class="tag el-tag">@Creature.Element</span> }
+                    <ElementTags Elements="Creature.GetElements()" />
                     @if (Creature.Tribe != TribeType.None) { <span class="tag">@Creature.Tribe</span> }
                     @if (Creature.RebirthsLeft > 0) { <span class="tag" title="Rebirths left">♻ @Creature.RebirthsLeft</span> }
                 </div>
@@ -57,7 +61,7 @@
                 @foreach (Status status in Creature.Statuses.Where(status => status.IsActive()))
                 {
                     <span class="status status-@status.Type.ToString().ToLower()" title="@StatusTitle(status)">
-                        @status.Name@(status.Stacks > 1 ? " ×" + status.Stacks : "")
+                        @status.Name@(status.Stacks > 1 ? " ×" + status.Stacks : "")@StatusMarks(status)
                     </span>
                 }
             </div>
@@ -87,6 +91,7 @@
     [Parameter] public bool Acting { get; set; }               // it's the one acting right now
     [Parameter] public bool Targeted { get; set; }             // the acting creature is aiming at it
     [Parameter] public CreatureEffect? Effect { get; set; }    // what just happened to it
+    [Parameter] public Matchup? Badge { get; set; }            // while aiming a move at it: how effective the move would be
 
     private int HealthPercent()
     {
@@ -98,6 +103,27 @@
     private static string StatClass(int effective, int baseValue) =>
         effective > baseValue ? "buffed" : effective < baseValue ? "debuffed" : "";
 
-    private static string StatusTitle(Status status) =>
-        status.CurrentDuration > 50 ? status.Name : status.Name + " (" + status.CurrentDuration + " turns left)";
+    // Short marks after the name for changes to how the status works: "200%", 🔒 incurable, ∞ permanent
+    private static string StatusMarks(Status status) =>
+        (status.GetDamagePercent() != 100 ? " · " + status.GetDamagePercent() + "%" : "") +
+        (status.CanBeCured() ? "" : " 🔒") +
+        (status.NeverWearsOff() ? " ∞" : "");
+
+    // Hover text, e.g. "Burn (3 turns left). Removes Frostbite, Freeze when applied"
+    private static string StatusTitle(Status status)
+    {
+        string title =
+            status.StacksAreTurns ? status.Name + " (" + status.Stacks + (status.Stacks == 1 ? " turn" : " turns") + " left, including this one)" :
+            status.CurrentDuration > 50 ? status.Name : status.Name + " (" + status.CurrentDuration + " turns left)";
+
+        if (status.GetDamagePercent() != 100)
+            title += ". Deals " + status.GetDamagePercent() + "% damage";
+        if (!status.CanBeCured())
+            title += ". Can't be cured";
+        if (status.NeverWearsOff())
+            title += ". Never wears off";
+        if (status.Removes.Count > 0)
+            title += ". Removes " + string.Join(", ", status.Removes) + " when applied";
+        return title;
+    }
 }

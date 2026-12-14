@@ -1,0 +1,11 @@
+{
+  "Name": "Sharpen Fangs",
+  "Target": "SingleAlly",
+  "Actions": [
+    {
+      "Effect": "StatChange",
+      "Stat": "Attack",
+      "Amount": 30
+    }
+  ]
+}

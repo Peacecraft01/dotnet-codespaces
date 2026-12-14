@@ -1,0 +1,39 @@
+{
+  "Name": "Disruptive Bot",
+  "HealthRange": 200,
+  "AttackRange": 0,
+  "SpeedRange": 150,
+  "ArmorRange": 10,
+  "Element": "Steel",
+  "Tribe": "Machine",
+  "Prize": 1,
+  "MovePossibilities": [
+    {
+      "Name": "Hand Disruption",
+      "Target": "Self",
+      "Slot": "A",
+      "Priority": 1,
+      "Actions": [
+        {
+          "Effect": "DiscardCards",
+          "Player": "Enemy",
+          "Amount": 2
+        }
+      ]
+    },
+    {
+      "Name": "Deck Disruption",
+      "Target": "Self",
+      "Slot": "B",
+      "Priority": 1,
+      "Actions": [
+        {
+          "Effect": "DiscardCards",
+          "Player": "Enemy",
+          "From": "Deck",
+          "Amount": 2
+        }
+      ]
+    }
+  ]
+}

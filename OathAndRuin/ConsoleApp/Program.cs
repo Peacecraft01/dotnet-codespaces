@@ -1,7 +1,8 @@
 public class Program
 {
     const int StartingLife  = 10;
-    const int DeckSize      = 15;
+    const int CreatureCount = Deck.MinCreatureCards;
+    const int ActionCount   = 5;
 
     public static void Main()
     {
@@ -10,8 +11,12 @@ public class Program
             .Where(creature => creature.Collectible)
             .ToList();
 
-        Player user = new Player("Sam", StartingLife, Deck.CreateRandom(creatures, DeckSize));
-        Player enemy = new Player("Enemy", StartingLife, Deck.CreateRandom(creatures, DeckSize));
+        List<ActionCardDefinition> actionCards = ActionCardLibrary.LoadAll()
+            .Where(card => card.Collectible)
+            .ToList();
+
+        Player user = new Player("Sam", StartingLife, Deck.CreateRandom(creatures, actionCards, CreatureCount, ActionCount));
+        Player enemy = new Player("Enemy", StartingLife, Deck.CreateRandom(creatures, actionCards, CreatureCount, ActionCount));
 
         new ConsoleGame(new Battle(user, enemy)).Run();
     }

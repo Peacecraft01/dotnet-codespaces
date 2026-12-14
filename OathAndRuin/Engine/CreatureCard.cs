@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public class CreatureCard
+public class CreatureCard : Card
 {
 //******************************************************************************************************
 // PROPERTIES
 //******************************************************************************************************
-    public string               Name            { get; private set; } = "Empty";
     public int                  Health          { get; private set; } = 0;
     public int                  Attack          { get; private set; } = 0;
     public int                  Speed           { get; private set; } = 0;
@@ -16,6 +15,7 @@ public class CreatureCard
     public int                  Rebirths        { get; private set; } = 0;
     public int                  RebirthHealth   { get; private set; } = 0;
     public ElementType          Element         { get; private set; } = ElementType.Neutral;
+    public ElementType          SecondElement   { get; private set; } = ElementType.None;     // for dual-element creatures
     public TribeType            Tribe           { get; private set; } = TribeType.None;
     public List<StatusType>     Immunities      { get; private set; } = new();
     public int                  Prize           { get; private set; } = 0;
@@ -29,7 +29,7 @@ public class CreatureCard
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
     public CreatureCard(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth,
-                        ElementType element, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB,
+                        ElementType element, ElementType secondElement, TribeType tribe, List<StatusType> immunities, int prize, CreatureMove moveA, CreatureMove moveB,
                         List<Ability> abilities)
     {
         Name            = name;
@@ -41,6 +41,7 @@ public class CreatureCard
         Rebirths        = rebirths;
         RebirthHealth   = rebirthHealth;
         Element         = element;
+        SecondElement   = secondElement;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
         Prize           = prize;
@@ -67,6 +68,7 @@ public class CreatureCard
             Rebirths,
             RebirthHealth,
             Element, 
+            SecondElement,
             Tribe, 
             Immunities, 
             Prize, 
@@ -74,6 +76,32 @@ public class CreatureCard
             MoveB,
             Abilities
         );
+    }
+//______________________________________________________________________________________________________
+
+
+//******************************************************************************************************
+// ELEMENTS
+//******************************************************************************************************
+    // The creature's elements: one, or two for a dual-element creature (Neutral counts as none)
+    public List<ElementType> GetElements()
+    {
+        return new[] { Element, SecondElement }
+            .Where(element => element != ElementType.Neutral && element != ElementType.None)
+            .Distinct()
+            .ToList();
+    }
+
+    public bool HasElement(ElementType element)
+    {
+        return Element == element || SecondElement == element;
+    }
+
+    // e.g. "Fire", "Fire/Rock", or "Neutral"
+    public string GetElementText()
+    {
+        List<ElementType> elements = GetElements();
+        return elements.Count == 0 ? "Neutral" : string.Join("/", elements);
     }
 //______________________________________________________________________________________________________
 
@@ -104,7 +132,7 @@ public class CreatureCard
         $"Armor:   {Armor}\n" +
         $"Thorns:  {Thorns}\n" +
         $"Rebirths: {Rebirths} (at {RebirthHealth}% health)\n" +
-        $"Element: {Element}\n" +
+        $"Element: {GetElementText()}\n" +
         $"Prize:   {Prize}\n" +
         $"\n" +
         $"--- Move A ---\n" +
@@ -116,7 +144,7 @@ public class CreatureCard
     
     // One line for hand listings, e.g.
     // "Stone Golem - HP 1,150 / Atk 270 / Spd 120 / Prize 3 - Crushing Fist, Ancient Harden"
-    public string ToShortString()
+    public override string ToShortString()
     {
         string text = $"{Name} - HP {Health:N0} / Atk {Attack:N0} / Spd {Speed:N0} / Prize {Prize}";
 
@@ -136,7 +164,7 @@ public class CreatureCard
         return text;
     }
 
-    public string ToCardString()
+    public override string ToCardString()
     {
         const int width = 42;
 
@@ -196,8 +224,8 @@ public class CreatureCard
         output += Line($"  ATTACK : {Attack:N0}") + "\n";
         output += Line($"  SPEED  : {Speed:N0}") + "\n";
         output += Line($"  PRIZE  : {Prize:N0}") + "\n";
-        if (Element != ElementType.Neutral)
-            output += Line($"  ELEMENT: {Element}") + "\n";
+        if (GetElements().Count > 0)
+            output += Line($"  ELEMENT: {GetElementText()}") + "\n";
         if (Tribe != TribeType.None)
             output += Line($"  TRIBE  : {Tribe}") + "\n";
         if (Armor > 0)

@@ -1,0 +1,26 @@
+{
+  "Name": "Fire Detection Bot",
+  "HealthRange": 150,
+  "AttackRange": 0,
+  "SpeedRange": 150,
+  "ArmorRange": 10,
+  "Element": "Steel",
+  "Tribe": "Machine",
+  "Prize": 0,
+  "MovePossibilities": [
+    {
+      "Name": "Fire Extinguish",
+      "Target": "Self",
+      "Slot": "A",
+      "Priority": 1,
+      "Actions": [
+        {
+          "Effect": "DiscardCards",
+          "Player": "Enemy",
+          "Amount": 1,
+          "CardElement": "Fire"
+        }
+      ]
+    }
+  ]
+}

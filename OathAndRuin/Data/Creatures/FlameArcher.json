@@ -1,0 +1,26 @@
+{
+  "Name": "Flame Archer",
+  "HealthRange": 300,
+  "AttackRange": 160,
+  "SpeedRange": 265,
+  "Element": "Neutral",
+  "Tribe": "Human",
+  "Prize": 1,
+  "MovePossibilities": [
+    {
+      "Name": "Flaming Arrow",
+      "Target": "SingleEnemy",
+      "Slot": "A",
+      "Actions": [
+        {
+          "Effect": "Damage",
+          "Amount": 100,
+          "Element": "Fire",
+          "IsPiercing": true,
+          "Status": "Burn",
+          "StatusChance": 20
+        }
+      ]
+    }
+  ]
+}

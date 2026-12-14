@@ -22,6 +22,7 @@ public class BattleCreature
     public int              Armor               { get; private set; } = 0;
     public int              Thorns              { get; private set; } = 0;
     public ElementType      Element             { get; private set; } = ElementType.Neutral;
+    public ElementType      SecondElement       { get; private set; } = ElementType.None;     // for dual-element creatures
     public TribeType        Tribe               { get; private set; } = TribeType.None;
     public List<StatusType> Immunities          { get; private set; } = new();
     public int              Prize               { get; private set; } = 0;
@@ -34,19 +35,21 @@ public class BattleCreature
     public CreatureMove     ActiveMove          { get; private set; } = new CreatureMove();
     public BattleCreature?  ChosenTarget        { get; private set; } = null;
     public List<AuraBuff>   AuraBuffs           { get; private set; } = new();
+    public List<TimedBuff>  TimedBuffs          { get; private set; } = new();   // stat changes that only last a few turns
     public int              FirstTurn           { get; private set; } = 0;   // first turn it could pick a move
 
     // Move limits for this battle. The moves themselves belong to the card (and are shared with it),
     // so the counts are kept here and start fresh every time the card is set.
     private Dictionary<CreatureMove, int> usesLeft      = new(); // only moves with a use limit
     private Dictionary<CreatureMove, int> readyOnTurn   = new(); // the turn a move comes off cooldown
+    private Dictionary<CreatureMove, int> extraHits     = new(); // hits gained (or lost) by moves, see ChangeHitCount
 //______________________________________________________________________________________________________
 
 
 //******************************************************************************************************
 // CONSTRUCTORS AND GETTERS/SETTERS
 //******************************************************************************************************
-    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth, ElementType element, TribeType tribe, List<StatusType> immunities,
+    public BattleCreature(string name, int health, int attack, int speed, int armor, int thorns, int rebirths, int rebirthHealth, ElementType element, ElementType secondElement, TribeType tribe, List<StatusType> immunities,
                           int prize, CreatureMove moveA, CreatureMove moveB,
                           List<Ability> abilities)
     {
@@ -59,6 +62,7 @@ public class BattleCreature
         RebirthsLeft    = rebirths;
         RebirthHealth   = rebirthHealth;
         Element         = element;
+        SecondElement   = secondElement;
         Tribe           = tribe;
         Immunities      = immunities ?? new();
         Prize           = prize;
@@ -96,7 +100,7 @@ public class BattleCreature
     public int GetEffectiveThorns() => GetEffectiveStat(StatType.Thorns);
     public int GetEffectiveMaxHealth() => Math.Max(1, GetEffectiveStat(StatType.MaxHealth));
 
-    // The stat's current value after applying buffs/debuffs from active statuses and auras
+    // The stat's current value after applying buffs/debuffs from active statuses, auras and timed buffs
     public int GetEffectiveStat(StatType stat)
     {
         int currentValue = GetCurrentStat(stat);
@@ -124,6 +128,12 @@ public class BattleCreature
             if (buff.Modifier == StatModifierType.Percentage)
                 percentModifier += buff.Amount;
             else
+                flatModifier += buff.Amount;
+        }
+
+        foreach (TimedBuff buff in TimedBuffs)
+        {
+            if (buff.Stat == stat)
                 flatModifier += buff.Amount;
         }
 
@@ -195,6 +205,8 @@ public class BattleCreature
         Speed = BaseSpeed;
         Armor = BaseArmor;
         Thorns = BaseThorns;
+        TimedBuffs = new();
+        extraHits.Clear();
         IsDead = false;
     }
     
@@ -230,12 +242,20 @@ public class BattleCreature
             Kill();
     }
     
-    public void ApplyStatChange(StatType stat, int amount, StatModifierType modifier)
+    // Changes a stat for good, or for a number of turns if duration is above 0 (see TimedBuff)
+    public void ApplyStatChange(StatType stat, int amount, StatModifierType modifier, int duration = 0)
     {
         string direction = amount >= 0 ? "increased" : "decreased";
         string percentSign = modifier == StatModifierType.Percentage ? "%" : "";
-        BattleLog.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + "\n");
-            
+        string forHowLong = duration == 1 ? " for this turn" : duration > 1 ? " for " + duration + " turns" : "";
+        BattleLog.Write("  " + Name + "'s " + stat + " was " + direction + " by " + Math.Abs(amount) + percentSign + forHowLong + "\n");
+
+        if (duration > 0)
+        {
+            AddTimedBuff(stat, CalculateStatChange(GetCurrentStat(stat), GetBaseStat(stat), amount, modifier), duration);
+            return;
+        }
+
         switch (stat)
         {
             case StatType.Attack:
@@ -292,6 +312,76 @@ public class BattleCreature
         BattleLog.Write("  " + Name + " has been healed by " + healed + ", Health = " + Health + "\n");
     }
 
+    private void AddTimedBuff(StatType stat, int change, int duration)
+    {
+        int oldMaxHealth = GetEffectiveMaxHealth();
+        TimedBuffs.Add(new TimedBuff(stat, change, duration));
+
+        // Like a permanent change: more max health also means more health, less can't kill
+        if (stat == StatType.MaxHealth)
+            Health = Math.Clamp(Health + GetEffectiveMaxHealth() - oldMaxHealth, 1, GetEffectiveMaxHealth());
+    }
+
+    // Counts down the timed buffs at the end of a turn and removes the ones that ran out.
+    // Losing max health this way lowers health only if it's now above the max, and can never kill.
+    public void CountDownTimedBuffs()
+    {
+        foreach (TimedBuff buff in TimedBuffs.ToList())
+        {
+            if (!buff.CountDown())
+                continue;
+
+            TimedBuffs.Remove(buff);
+            string sign = buff.Amount >= 0 ? "+" : "";
+            BattleLog.Write("  " + Name + "'s " + sign + buff.Amount + " " + buff.Stat + " wore off\n");
+        }
+
+        if (!IsDead)
+            Health = Math.Clamp(Health, 1, GetEffectiveMaxHealth());
+    }
+
+    // Puts a stat back to the creature's original value: every change to it is undone, timed ones too.
+    // Auras and statuses still count, since they come from somewhere else (e.g. Renew).
+    public void ResetStat(StatType stat)
+    {
+        TimedBuffs.RemoveAll(buff => buff.Stat == stat);
+
+        switch (stat)
+        {
+            case StatType.MaxHealth:    MaxHealth = BaseMaxHealth;  break;
+            case StatType.Attack:       Attack = BaseAttack;        break;
+            case StatType.Speed:        Speed = BaseSpeed;          break;
+            case StatType.Armor:        Armor = BaseArmor;          break;
+            case StatType.Thorns:       Thorns = BaseThorns;        break;
+        }
+
+        // Losing max health this way can't kill, like a timed buff wearing off
+        if (stat == StatType.MaxHealth)
+            Health = Math.Clamp(Health, 1, GetEffectiveMaxHealth());
+
+        BattleLog.Write("  " + Name + "'s " + stat + " was reset to its original " + GetBaseStat(stat) + "\n");
+    }
+
+    // How much ResetStat would change the stat right now (positive if it had been lowered)
+    public int GetResetChange(StatType stat)
+    {
+        int timedChange = TimedBuffs.Where(buff => buff.Stat == stat).Sum(buff => buff.Amount);
+        return GetBaseStat(stat) - GetCurrentStat(stat) - timedChange;
+    }
+
+    private int GetBaseStat(StatType stat)
+    {
+        switch (stat)
+        {
+            case StatType.MaxHealth:    return BaseMaxHealth;
+            case StatType.Attack:       return BaseAttack;
+            case StatType.Speed:        return BaseSpeed;
+            case StatType.Armor:        return BaseArmor;
+            case StatType.Thorns:       return BaseThorns;
+            default:                    return 0;
+        }
+    }
+
     private int CalculateStatChange(int currentStat, int baseStat, int amount, StatModifierType type)
     {
         if (type == StatModifierType.Percentage)
@@ -306,7 +396,19 @@ public class BattleCreature
             return;
             
         BattleLog.Write("  Applied " + statusType + "(" + stacks + ")" + " to " + Name + "\n");
-        
+
+        // Some statuses cancel others, e.g. Burn melts Frostbite (see StatusLibrary), unless they can't be cured
+        foreach (Status removed in Statuses.Where(status => status.IsActive() && StatusLibrary.GetRemoves(statusType).Contains(status.Type)))
+        {
+            if (!removed.CanBeCured())
+            {
+                BattleLog.Write("  " + Name + "'s " + removed.Type + " can't be removed!\n");
+                continue;
+            }
+            removed.Cure();
+            BattleLog.Write("  The " + statusType + " removed " + Name + "'s " + removed.Type + "\n");
+        }
+
         foreach (Status status in Statuses)
         {
             if (status.Type == statusType)
@@ -318,12 +420,47 @@ public class BattleCreature
     
     public void CureStatus(StatusType statusType)
     {
+        Status status = GetStatus(statusType);
+
+        if (status.IsActive() && !status.CanBeCured())
+        {
+            BattleLog.Write("  " + Name + "'s " + statusType + " can't be cured!\n");
+            return;
+        }
+
         BattleLog.Write("  Cured " + Name + " of " + statusType + "\n");
+        status.Cure();
+    }
+
+    // This creature's copy of a status (every creature has one of each, active or not)
+    public Status GetStatus(StatusType statusType)
+    {
+        return Statuses.First(status => status.Type == statusType);
+    }
+
+    // A lasting change to how a status works on this creature (ModifyStatus, e.g. Lingering Poison)
+    public void ModifyStatus(StatusType statusType, int extraDamagePercent, bool incurable, bool permanent)
+    {
+        GetStatus(statusType).Modify(extraDamagePercent, incurable, permanent);
+
+        if (extraDamagePercent != 0)
+            BattleLog.Write("  " + statusType + " now deals " + GetStatus(statusType).GetDamagePercent() + "% damage to " + Name + "\n");
+        if (incurable)
+            BattleLog.Write("  " + Name + " can no longer be cured of " + statusType + "\n");
+        if (permanent)
+            BattleLog.Write("  " + statusType + " will never wear off " + Name + "\n");
+    }
+
+    // Replaces the status changes this creature gets from auras (called by Battle.RecalculateAuras)
+    public void SetAuraStatusModifiers(List<(StatusType Status, int ExtraDamagePercent, bool Incurable, bool Permanent)> modifiers)
+    {
         foreach (Status status in Statuses)
-            if (status.Type == statusType)
-            {
-                status.Cure();
-            }
+        {
+            var forThis = modifiers.Where(modifier => modifier.Status == status.Type).ToList();
+            status.SetAuraModifiers(forThis.Sum(modifier => modifier.ExtraDamagePercent),
+                                    forThis.Any(modifier => modifier.Incurable),
+                                    forThis.Any(modifier => modifier.Permanent));
+        }
     }
     
     public void ApplyCurrentStatuses()
@@ -375,6 +512,75 @@ public class BattleCreature
         ClearActiveMove();
     }
     
+    // The creature's elements: one, or two for a dual-element creature (Neutral counts as none)
+    public List<ElementType> GetElements()
+    {
+        return new[] { Element, SecondElement }
+            .Where(element => element != ElementType.Neutral && element != ElementType.None)
+            .Distinct()
+            .ToList();
+    }
+
+    public bool HasElement(ElementType element)
+    {
+        return Element == element || SecondElement == element;
+    }
+
+    // e.g. "Fire", "Fire/Rock", or "Neutral"
+    public string GetElementText()
+    {
+        List<ElementType> elements = GetElements();
+        return elements.Count == 0 ? "Neutral" : string.Join("/", elements);
+    }
+
+    // How many hits the move has gained on the field (negative if it lost some)
+    public int GetExtraHits(CreatureMove move)
+    {
+        return extraHits.TryGetValue(move, out int hits) ? hits : 0;
+    }
+
+    // Every hit any of its moves has gained (used to spot a change, e.g. for animations)
+    public int GetTotalExtraHits()
+    {
+        return extraHits.Values.Sum();
+    }
+
+    // How many times one of the move's actions hits right now. Extra hits only add to damage,
+    // so a move like "deal damage, then +20 Attack to self" hits more but still buffs once.
+    // A damaging action always hits at least once.
+    public int GetHitCount(CreatureMove move, Action action)
+    {
+        if (action.Effect != EffectType.Damage)
+            return action.HitCount;
+
+        return Math.Max(1, action.HitCount + GetExtraHits(move));
+    }
+
+    // Gives a move more hits (or fewer, with a negative amount) for as long as the creature is on the field.
+    // moveName "" means every move that deals damage. Rebirth starts the count over.
+    public void ChangeHitCount(string moveName, int amount)
+    {
+        List<CreatureMove> moves = GetMoves()
+            .Where(move => moveName == "" ? move.Actions.Any(action => action.Effect == EffectType.Damage)
+                                          : move.Name == moveName)
+            .ToList();
+
+        if (moves.Count == 0)
+        {
+            BattleLog.Write("  " + Name + " has no " + (moveName == "" ? "attacks" : moveName) + " to change.\n");
+            return;
+        }
+
+        foreach (CreatureMove move in moves)
+        {
+            extraHits[move] = GetExtraHits(move) + amount;
+
+            Action? damage = move.Actions.FirstOrDefault(action => action.Effect == EffectType.Damage);
+            int hits = damage == null ? 1 : GetHitCount(move, damage);
+            BattleLog.Write("  " + Name + "'s " + move.Name + " now hits " + hits + (hits == 1 ? " time" : " times") + "\n");
+        }
+    }
+
     public void ClearActiveMove()
     {
         ActiveMove = new CreatureMove();
@@ -471,7 +677,7 @@ public class BattleCreature
         $"Attack: {Attack:N0} (Base: {BaseAttack:N0})\n" +
         $"Speed:  {Speed:N0} (Base: {BaseSpeed:N0})\n" +
         $"Armor:  {Armor:N0} (Base: {BaseArmor:N0})\n" +
-        $"Element: {Element}\n" +
+        $"Element: {GetElementText()}\n" +
         $"\n" +
         $"--- Move A ---\n" +
         $"{MoveA}\n" +
@@ -485,7 +691,7 @@ public class BattleCreature
             return Name;
             
         return Name + ": HP(" + Health + "/" + GetEffectiveMaxHealth() + ") - Atk(" + GetEffectiveAttack() +
-         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings() + GetAuraStrings();
+         ") - Spd(" + GetEffectiveSpeed() + ") - Armor(" + GetEffectiveArmor() + ")" + " - Thorns(" + GetEffectiveThorns() + ")" + GetRebirthString() + GetStatusStrings() + GetAuraStrings() + GetTimedBuffStrings();
     }
 
     public string GetRebirthString()
@@ -505,7 +711,10 @@ public class BattleCreature
             if(status.IsActive())
             {
                 hasStatuses = true;
-                statusesString += status.Type + "(" + status.Stacks + ") ";
+                statusesString += status.Type + "(" + status.Stacks
+                    + (status.GetDamagePercent() != 100 ? ", " + status.GetDamagePercent() + "% damage" : "")
+                    + (status.CanBeCured() ? "" : ", incurable")
+                    + (status.NeverWearsOff() ? ", permanent" : "") + ") ";
             }
         }
         statusesString += "\n";
@@ -522,6 +731,14 @@ public class BattleCreature
             return "";
 
         return "\n     Auras: " + string.Join(" ", AuraBuffs) + "\n";
+    }
+
+    public string GetTimedBuffStrings()
+    {
+        if (TimedBuffs.Count == 0)
+            return "";
+
+        return "\n     Buffs: " + string.Join(" ", TimedBuffs) + "\n";
     }
 //______________________________________________________________________________________________________
 }

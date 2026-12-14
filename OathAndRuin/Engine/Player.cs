@@ -12,7 +12,7 @@ public class Player
     public bool                     IsDead          { get; private set; } = false;
     public List<BattleCreature>     Creatures       { get; private set; } = CreateEmptyZones();
     public Deck                     Deck            { get; private set; } = new Deck();
-    public List<CreatureCard>       Hand            { get; private set; } = new();
+    public List<Card>               Hand            { get; private set; } = new();
 
     public const int                MaxHandSize     = 10;
     public const int                ZoneCount       = 2;     // creatures each player can have on the field
@@ -60,9 +60,9 @@ public class Player
 
     // Takes the top card of the deck and adds it to the hand. If the hand is already full,
     // the card is burned (lost for good) instead. Returns the card, or null if the deck is empty.
-    public CreatureCard? DrawCard()
+    public Card? DrawCard()
     {
-        CreatureCard? card = Deck.Draw();
+        Card? card = Deck.Draw();
 
         if (card != null)
             AddCardToHand(card);
@@ -71,13 +71,30 @@ public class Player
     }
 
     // Adds a card to the hand. Returns false if the hand was full, in which case the card is burned.
-    public bool AddCardToHand(CreatureCard card)
+    public bool AddCardToHand(Card card)
     {
         if (IsHandFull())
             return false;
 
         Hand.Add(card);
         return true;
+    }
+
+    // Takes the first creature in the deck (skipping Action Cards) and adds it to the hand.
+    // It's never burned, even if the hand is full. Returns null if the deck has no creatures left.
+    public CreatureCard? DrawFirstCreature()
+    {
+        CreatureCard? card = Deck.DrawFirstCreature();
+
+        if (card != null)
+            Hand.Add(card);
+
+        return card;
+    }
+
+    public bool HasCreatureInHand()
+    {
+        return Hand.OfType<CreatureCard>().Any();
     }
 
     // The first empty zone (1 to ZoneCount), or 0 if every zone is taken.
@@ -92,14 +109,18 @@ public class Player
         return 0;
     }
 
-    // Removes a random card from the hand. Returns it, or null if the hand is empty.
-    public CreatureCard? DiscardRandomCard()
+    // Removes a random card from the hand or the deck, picking only from the cards that match.
+    // Returns it, or null if there's no matching card.
+    public Card? DiscardRandomCard(CardSource from, Func<Card, bool> matches)
     {
-        if (Hand.Count == 0)
+        List<Card> pile = from == CardSource.Deck ? Deck.Cards : Hand;
+        List<Card> options = pile.Where(matches).ToList();
+
+        if (options.Count == 0)
             return null;
 
-        CreatureCard card = Hand[GameRandom.Next(Hand.Count)];
-        Hand.Remove(card);
+        Card card = options[GameRandom.Next(options.Count)];
+        pile.Remove(card);
         return card;
     }
 

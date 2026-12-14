@@ -48,6 +48,9 @@ public class CreatureMoveDefinition
 
         if (StartsOnCooldown && Cooldown.Min < 1)
             throw new InvalidOperationException($"{where} has StartsOnCooldown, but its Cooldown can roll 0.");
+
+        foreach (ActionDefinition action in Actions)
+            action.Validate(where);
     }
 //______________________________________________________________________________________________________
 }
